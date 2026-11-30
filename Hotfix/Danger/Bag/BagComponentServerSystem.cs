@@ -1537,11 +1537,6 @@ namespace ET
             return 0;
         }
 
-        public static void OnGmGaoJi(this BagComponentServer self, int level)
-        {
-          
-        
-        }
 
         public static void GetEquipAttribute(this BagComponentServer self, List<AttributeItem> equipAttribute)
         {

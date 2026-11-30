@@ -16,14 +16,6 @@ namespace ET
     public static class HomeComponentServerSystem
     {
 
-
-
-        public static void OnGmGaoJi(this HomeComponentServer self)
-        {
-
-        }
-
-
         /// <summary>
         /// 老的农场作物 过了24个小时自动去掉
         /// </summary>

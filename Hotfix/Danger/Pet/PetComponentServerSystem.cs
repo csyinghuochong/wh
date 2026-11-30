@@ -500,10 +500,6 @@ namespace ET
             //self.PetFubenInfos.Add(new PetFubenInfo() { PetFubenId = petfubenId, Star = star, Reward = 0 });
         }
 
-        public static void OnGmGaoJi(this PetComponentServer self)
-        {
-
-        }
 
         public static bool HavePetConfigId(this PetComponentServer self, int configId)
         {

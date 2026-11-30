@@ -1155,36 +1155,6 @@ namespace ET
             return ServerHelper.DateDiff_Time(TimeHelper.ServerNow(), self.RoleInfo.CreateTime);
         }
 
-        /// <summary>
-        /// 高级是1  中级是2
-        /// </summary>
-        /// <param name="self"></param>
-        /// <param name="level"></param>
-        public static void OnGmGaoJi(this RoleInfoComponentServer self, int level)
-        {
-            int lv = level == 1 ? 70 - self.RoleInfo.Lv : 40 - self.RoleInfo.Lv;
-            self.UpdateRoleData(UserDataType.Level, lv.ToString());
-
-            LDHome maxHomeLv = null;
-            Dictionary<int, LDHome> allHome = LDHomeCategory.Instance.GetAll();
-            foreach ((int jiayualv, LDHome ldHomeConfig) in allHome)
-            {
-                maxHomeLv = ldHomeConfig;
-            }
-            self.GetParent<Unit>().GetComponent<HomeComponentServer>().HomeLv = maxHomeLv.Id;
-
-            /*
-            SeasonLevelConfig maxseason = null;
-            Dictionary<int, SeasonLevelConfig> allseason = SeasonLevelConfigCategory.Instance.GetAll(); 
-            foreach ((int seasonid, SeasonLevelConfig seasonLevelConfig) in allseason )
-            {
-                maxseason = seasonLevelConfig;
-            }
-          
-            self.RoleInfo.SeasonLevel = maxseason.Id;
-        */
-        }
-
     }
 
 }

@@ -120,14 +120,6 @@ namespace ET
             return 0;
         }
 
-        public static void OnGmGaoJi(this TitleComponentServer self)
-        {
-            Dictionary<int, LDTitle> allTitle = LDTitleCategory.Instance.GetAll();
-            foreach (var key in allTitle.Keys) 
-            {
-                self.OnActiveTile( key );
-            }
-        }
 
         public static void OnActiveTile(this TitleComponentServer self, int titleId)
         {
