@@ -170,6 +170,12 @@ namespace ET
                         {
                             GateSessionActorId = 0
                         });
+                        if (reqEnter.Error != ErrorCode.ERR_Success)
+                        {
+                            response.Error = reqEnter.Error;
+                            reply();
+                            return;
+                        }
                         player.RemoveComponent<GateMapComponent>();
                         player.PlayerState = PlayerState.None;
                     }

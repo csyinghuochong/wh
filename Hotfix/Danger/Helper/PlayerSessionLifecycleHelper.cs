@@ -157,10 +157,12 @@ namespace ET
                 try
                 {
                     await self.UpdateCacheDBAsync();
+                    // 最终存档成功后等待缓存清理完成，再允许旧角色退出和后续重登。
+                    await DBHelper.DeleteUnitCache(UnitZoneHelper.GetHomeZone(unit), unit.Id);
                 }
                 catch
                 {
-                    // BeforeTransfer 已移除邮箱；失败时恢复入口，允许停服任务重试该角色。
+                    // 存档或缓存清理失败时恢复邮箱，保留角色供退出流程重试。
                     if (!unit.IsDisposed)
                     {
                         unit.AddComponent<MailBoxComponent>();
@@ -170,7 +172,7 @@ namespace ET
                 AntiCheatAuditHelper.LogSession(unit, roleInfo, "移除");
             }
 
-            // 最终存档成功后再摘位置和销毁，存档失败时保留玩家实体以便重试。
+            // 存档与缓存清理完成后再摘位置和销毁，失败时保留玩家实体以便重试。
             await unit.RemoveLocation();
             long unitId = unit.Id;
             unit.GetParent<UnitComponent>().Remove(unitId);

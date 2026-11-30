@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 
 namespace ET
 {
@@ -24,6 +25,19 @@ namespace ET
                 return;
             }
 
+            // 开发注册身份证号 666666YYYYMMDD8888 仅限内网或 StartConfig/BanHao，中间八位必须是有效年月日。
+            bool isDevelopmentIdCard = request.IdCardNO.StartsWith("666666", StringComparison.Ordinal)
+                && request.IdCardNO.EndsWith("8888", StringComparison.Ordinal);
+            bool isBanHao = Game.Options.StartConfig.Replace('\\', '/').TrimEnd('/')
+                .Equals("StartConfig/BanHao", StringComparison.OrdinalIgnoreCase);
+            if (isDevelopmentIdCard && ((!CommonHelper.IsInnerNet() && !isBanHao)
+                || !DateTime.TryParseExact(request.IdCardNO.Substring(6, 8), "yyyyMMdd",
+                    CultureInfo.InvariantCulture, DateTimeStyles.None, out _)))
+            {
+                reply();
+                return;
+            }
+
             // 外部核验可能超过接入连接的 5 秒超时；同账号的实名请求依次执行。
             session.RemoveComponent<SessionAcceptTimeoutComponent>();
             using (await CoroutineLockComponent.Instance.Wait(CoroutineLockType.LoginAccount, request.AccountId))
@@ -43,8 +57,8 @@ namespace ET
                     return;
                 }
 
-                // 内网沿用测试放行；外网直接等待阿里云核验，只有明确认证通过才保存实名信息。
-                if (!CommonHelper.IsInnerNet())
+                // 开发注册专用身份证跳过真实认证；其他身份证沿用内网放行、外网阿里云核验。
+                if (!isDevelopmentIdCard && !CommonHelper.IsInnerNet())
                 {
                     RealNameCode result = await FangChenMiHelper.OnDoFangchenmi_2(request.IdCardNO, request.Name);
                     if (session.IsDisposed || result == null || result.errcode != 0

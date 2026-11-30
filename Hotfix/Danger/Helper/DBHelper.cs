@@ -240,7 +240,11 @@ namespace ET
         {
             M2D_DeleteUnit message = new M2D_DeleteUnit() { UnitId = unitId };
             long instanceId = GetUnitCacheConfig(unitId);
-            await MessageHelper.CallActor(instanceId, message);
+            D2M_DeleteUnit response = (D2M_DeleteUnit)await MessageHelper.CallActor(instanceId, message);
+            if (response.Error != ErrorCode.ERR_Success)
+            {
+                throw new Exception($"玩家缓存清理失败：UnitId={unitId} Error={response.Error}");
+            }
         }
         
         /// <summary>归属服 DBCache ActorId。</summary>
@@ -263,7 +267,7 @@ namespace ET
             return null;
         }
         
-        /// <summary>写玩家组件缓存（DBCache）。zone 参数忽略，以 UnitId 归属服为准。</summary>
+        /// <summary>由归属服 DBCache 保存玩家组件；等待落库完成，已有缓存同步更新。zone 参数忽略。</summary>
         public static async ETTask SaveComponentCache(int zone, long unitId, Entity entity)
         {
             long dbCacheId = GetUnitCacheConfig(unitId);
@@ -272,6 +276,10 @@ namespace ET
                 EntityByte =MongoHelper.ToBson(entity),
                 ComponentType = entity.GetType().Name
             });
+            if (d2GSave.Error != ErrorCode.ERR_Success)
+            {
+                throw new Exception($"玩家组件保存失败：UnitId={unitId} Error={d2GSave.Error}");
+            }
         }
 
         /// <summary>直连 Mongo 读实体。zone 由调用方指定。</summary>
@@ -294,7 +302,7 @@ namespace ET
         }
 
         /// <summary>
-        /// 离线读玩家组件：先 DBCache，没有再 Mongo。登录走缓存，刚下线必须以缓存为准。
+        /// 离线读玩家组件：经 DBCache 读取最新存档，缓存未命中时由缓存服查 Mongo。
         /// 公会文档等非 IUnitCache 不要走这里。
         /// </summary>
         public static async ETTask<T> GetPlayerComponent<T>(long unitId) where T : Entity, IUnitCache
@@ -309,7 +317,7 @@ namespace ET
         }
 
         /// <summary>
-        /// 离线写玩家组件：Mongo 和 DBCache 一起改。在线请打 Unit，不要走这里。
+        /// 离线写玩家组件：由 DBCache 统一落库并更新已有缓存，未命中时只落库。在线请打 Unit。
         /// </summary>
         public static async ETTask SavePlayerComponent(long unitId, Entity entity)
         {
@@ -318,7 +326,6 @@ namespace ET
                 return;
             }
             int homeZone = UnitZoneHelper.GetHomeZone(unitId);
-            await SaveComponent(homeZone, unitId, entity);
             await SaveComponentCache(homeZone, unitId, entity);
         }
 

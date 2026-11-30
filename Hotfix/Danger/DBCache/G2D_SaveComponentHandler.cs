@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 
 namespace ET
 {
@@ -8,10 +8,13 @@ namespace ET
         {
             try
             {
-                DBCacheComponent db = scene.Domain.GetComponent<DBCacheComponent>();
-                db.AddOrUpdate(request.UnitId, MongoHelper.Deserialize<Entity>(request.EntityByte)).Coroutine();
-                reply();
-                await ETTask.CompletedTask;
+                // 保存、读取和删除按玩家串行；落库完成后才回包。
+                using (await CoroutineLockComponent.Instance.Wait(CoroutineLockType.DBCache, request.UnitId))
+                {
+                    DBCacheComponent db = scene.Domain.GetComponent<DBCacheComponent>();
+                    await db.AddOrUpdate(request.UnitId, MongoHelper.Deserialize<Entity>(request.EntityByte));
+                    reply();
+                }
             }
             catch (Exception e)
             {

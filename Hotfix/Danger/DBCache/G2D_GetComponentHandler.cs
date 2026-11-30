@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 
 namespace ET
 {
@@ -8,11 +8,13 @@ namespace ET
         {
             try
             {
-                DBCacheComponent db = scene.Domain.GetComponent<DBCacheComponent>();
-                Entity entity = await db.Get(request.UnitId, request.Component);
-                response.Component = entity;
-                reply();
-                await ETTask.CompletedTask;
+                using (await CoroutineLockComponent.Instance.Wait(CoroutineLockType.DBCache, request.UnitId))
+                {
+                    DBCacheComponent db = scene.Domain.GetComponent<DBCacheComponent>();
+                    Entity entity = await db.Get(request.UnitId, request.Component);
+                    response.Component = entity;
+                    reply();
+                }
             }
             catch (Exception e)
             {
