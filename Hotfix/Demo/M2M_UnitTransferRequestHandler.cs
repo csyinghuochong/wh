@@ -118,18 +118,7 @@ namespace ET
                     case MapTypeEnum.Happy:
                         unit.AddComponent<PathfindingComponent, string>(scene.GetComponent<MapComponent>().NavMeshId);
                         ldScene = LDSceneCategory.Instance.Get(request.ChapterId);
-
 						int happcellIndex = unit.GetComponent<UnitInfoComponent>().UnitCellIndex;
-						if (happcellIndex > 0)
-						{
-                            unit.Position = HappyFubenConfig.PositionList[happcellIndex - 1];
-                        }
-						else
-						{
-                            int randomPosition = RandomHelper.RandomNumber(0, HappyFubenConfig.PositionList.Count);
-                            unit.GetComponent<UnitInfoComponent>().UnitCellIndex = randomPosition + 1;
-                            unit.Position = HappyFubenConfig.PositionList[randomPosition];
-                        }
                         unit.Rotation = Quaternion.identity;
 
                         aoiValue = 2 * 1000;

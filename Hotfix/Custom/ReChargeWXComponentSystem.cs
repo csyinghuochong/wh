@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -37,7 +37,7 @@ namespace ET
             long nowTime = TimeHelper.ServerNow();
             int r_num = RandomHelper.RandomNumber(1000, 9999);
 
-            int tolalFee = GettotalFeeTool.WeChatGettotalFee(msg[1], msg[2]);
+            int tolalFee = int.Parse(msg[1]) * 100;
             string dingDanID = "wxpay" + r_num + self.orderNumber + nowTime + "_" + tolalFee.ToString();
             //第一步:签名计算=>获取向微信服务器请求的参数
             //将订单转换成Xml格式准备传入服务器

@@ -127,7 +127,7 @@ namespace ET
                     return;
                 }
 
-                if (message.GMMsg.Contains("alladdbuff#"))
+                if (message.GMMsg.Contains("alladdff#"))
                 {
                     if (!TryGetSecondHashNumber(message.GMMsg, out int buffId)
                         || buffId <= 0 || !LDSkill_Battle_BuffCategory.Instance.Contain(buffId))
@@ -173,7 +173,7 @@ namespace ET
                     return;
                 }
 
-                if (message.GMMsg.Contains("addbuff#"))
+                if (message.GMMsg.Contains("addff#"))
                 {
                     if (!TryGetSecondHashNumber(message.GMMsg, out int buffid))
                     {

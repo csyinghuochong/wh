@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -55,7 +55,7 @@ namespace ET
         {
             TimerComponent.Instance.Remove(ref self.Timer);
 
-            self.Timer = TimerComponent.Instance.NewRepeatedTimer(HappyFubenConfig.ItemFreshTime, TimerType.HappyDungeonTimer, self);
+            //self.Timer = TimerComponent.Instance.NewRepeatedTimer(HappyFubenConfig.ItemFreshTime, TimerType.HappyDungeonTimer, self);
 
             //先刷新一次
             self.OnTimer();
@@ -101,45 +101,6 @@ namespace ET
 
             List<RewardItem> rewardist = new List<RewardItem>();
             UnitComponent unitComponent = self.DomainScene().GetComponent<UnitComponent>();
-            for (int p = 0; p < HappyFubenConfig.PositionList.Count; p++)
-            {
-                //空格子的概率
-                if (RandomHelper.RandFloat01() < 0.3f)
-                {
-                    continue;
-                }
-                //该格子有道具
-                if (dropcells.Contains(p + 1))
-                {
-                    continue;
-                }
-
-                rewardist.Clear();
-                DropHelper.DropIDToDropItem(dropid, rewardist);
-                if (rewardist.Count > 100)
-                {
-                    Log.Error($"rewardist.Count > 100:   {dropid}");
-                    break;
-                }
-
-                List<DropInfo> drops = DropItemHelper.CreateDropInfos(rewardist);
-                for (int i = 0; i < drops.Count; i++)
-                {
-                    Unit dropitem = unitComponent.AddChildWithId<Unit, int>(drops[i].UnitId, 1);
-                    unitComponent.Add(dropitem);
-                    dropitem.AddComponent<UnitInfoComponent>();
-                    dropitem.Type = UnitType.DropItem;
-                    DropComponent dropComponent = dropitem.AddComponent<DropComponent>();
-                    dropComponent.DropInfo = drops[i];
-                    dropComponent.SetCellIndex(p + 1);
-                    dropitem.ConfigId = drops[i].ItemID;
-                    Vector3 vector3 = HappyFubenConfig.PositionList[p];
-                    dropitem.Position = vector3;
-                    dropitem.AddComponent<AOIEntity, int, Vector3>(2 * 1000, dropitem.Position);
-                    dropComponent.InitDropInfo(dropitem);
-                }
-            }
-
             List<Unit> unitlist = UnitHelper.GetUnitList(self.DomainScene(), UnitType.Player);
         }
 

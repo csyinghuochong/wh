@@ -1,4 +1,4 @@
-﻿using Alipay.AopSdk.Core;
+using Alipay.AopSdk.Core;
 using Alipay.AopSdk.Core.Domain;
 using Alipay.AopSdk.Core.Request;
 using Alipay.AopSdk.Core.Response;
@@ -30,7 +30,7 @@ namespace ET
         public static string AliPay(this ReChargeAliComponent self, M2R_RechargeRequest request)
         {
             //第一步:获取支付的价格
-            int totalFee = GettotalFeeTool.AliGettotalFee(request.RechargeNumber, 1);
+            int totalFee = request.RechargeNumber * 100;
 
             //唯一订单号
             //string nowTime = TimeTool.ConvertDateTimeInt(DateTime.Now).ToString();

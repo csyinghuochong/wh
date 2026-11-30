@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
@@ -27,7 +27,7 @@ namespace ET
         public static string QudaoPay(this ReChargeQDComponent self, M2R_RechargeRequest request)
         {
             //第一步:获取支付的价格
-            int totalFee = GettotalFeeTool.AliGettotalFee(request.RechargeNumber, 1);
+            int totalFee = request.RechargeNumber * 100;
 
             //唯一订单号
             string nowTime = TimeHelper.ClientNow().ToString();
