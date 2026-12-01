@@ -1789,6 +1789,7 @@ namespace ET
             m2C_TaskUpdate.GroupIds.Clear();
             m2C_TaskUpdate.NextTask1_Id = self.NextTask1_Id;
             m2C_TaskUpdate.NextUnionWorkTaskId = self.NextUnionWorkTaskId;
+            m2C_TaskUpdate.RoleComoleteTaskList_1 = new List<int>(self.RoleComoleteTaskList_1);
 
             List<TaskPro> task1List = new List<TaskPro>(self.RoleTaskList_1.Count);
             for (int i = 0; i < self.RoleTaskList_1.Count; i++)

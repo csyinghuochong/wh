@@ -49,10 +49,10 @@ namespace ET
             self.ActionPosition = new Vector3(skillcmd.PosX, skillcmd.PosY, skillcmd.PosZ);
             self.ICheckShape = self.CreateCheckShape(self.SkillInfo.TargetAngle);
 
-            if (SkillDispatcherComponent.EnableSkillTimingLog && ldSkill.Id == 1001 && (Options.Instance.Console == 1 || Log.IsDebugEnabled))
-            {
-                Log.Console($"[技能计时][服务端][开始] 时间={TimeHelper.DateTimeNow():HH:mm:ss.fff} skill={ldSkill.Id} caster={theUnitFrom.Id} target={skillcmd.TargetID}");
-            }
+            //if (SkillDispatcherComponent.EnableSkillTimingLog && ldSkill.Id == 1001 && (Options.Instance.Console == 1 || Log.IsDebugEnabled))
+            //{
+            //    Log.Console($"[技能计时][服务端][开始] 时间={TimeHelper.DateTimeNow():HH:mm:ss.fff} skill={ldSkill.Id} caster={theUnitFrom.Id} target={skillcmd.TargetID}");
+            //}
         }
 
         /// <summary>已结束或打断的技能不再执行；运行中的技能到达时间门槛后执行技能树。</summary>
@@ -135,10 +135,10 @@ namespace ET
 
         static void ExecuteSkillTreeOnce(this Skill_TreeEditor self)
         {
-            if (SkillDispatcherComponent.EnableSkillTimingLog && self.LdSkillConf.Id == 1001 && (Options.Instance.Console == 1 || Log.IsDebugEnabled))
-            {
-                Log.Console($"[技能计时][服务端][触发] 时间={TimeHelper.DateTimeNow():HH:mm:ss.fff} skill={self.LdSkillConf.Id} caster={self.TheUnitFrom.Id} target={self.SkillInfo.TargetID}");
-            }
+            //if (SkillDispatcherComponent.EnableSkillTimingLog && self.LdSkillConf.Id == 1001 && (Options.Instance.Console == 1 || Log.IsDebugEnabled))
+            //{
+            //    Log.Console($"[技能计时][服务端][触发] 时间={TimeHelper.DateTimeNow():HH:mm:ss.fff} skill={self.LdSkillConf.Id} caster={self.TheUnitFrom.Id} target={self.SkillInfo.TargetID}");
+            //}
 
             if (LDSkillHelper.IsBulletSkill(self.LdSkillConf))
             {

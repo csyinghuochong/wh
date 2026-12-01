@@ -353,10 +353,10 @@ namespace ET
             useSkill.SkillInfos = skillList;
             useSkill.CDEndTime = skillCd != null ? skillCd.CDEndTime : 0;
             useSkill.PublicCDTime = groupCdEnd;
-            if (SkillDispatcherComponent.EnableSkillTimingLog && weaponLdSkill.Id == 1001 && (Options.Instance.Console == 1 || Log.IsDebugEnabled))
-            {
-                Log.Console($"[技能计时][服务端][释放技能并广播] 时间={TimeHelper.DateTimeNow():HH:mm:ss.fff} skill={weaponLdSkill.Id} caster={unit.Id} target={skillcmd.TargetID}");
-            }
+            //if (SkillDispatcherComponent.EnableSkillTimingLog && weaponLdSkill.Id == 1001 && (Options.Instance.Console == 1 || Log.IsDebugEnabled))
+            //{
+            //    Log.Console($"[技能计时][服务端][释放技能并广播] 时间={TimeHelper.DateTimeNow():HH:mm:ss.fff} skill={weaponLdSkill.Id} caster={unit.Id} target={skillcmd.TargetID}");
+            //}
 
             self.BroadcastSkill(unit, useSkill);
 

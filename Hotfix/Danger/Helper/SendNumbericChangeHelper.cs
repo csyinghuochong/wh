@@ -53,10 +53,10 @@
                 return;
             }
 
-            if (SkillDispatcherComponent.EnableSkillTimingLog && M2C_InformClientHit.SkillId == 1001 && (Options.Instance.Console == 1 || Log.IsDebugEnabled))
-            {
-                Log.Console($"[技能计时][服务端][通知飘字] 时间={TimeHelper.DateTimeNow():HH:mm:ss.fff} skill={M2C_InformClientHit.SkillId} target={M2C_InformClientHit.UnitId} receiver={playerId} value={M2C_InformClientHit.HitValue}");
-            }
+            //if (SkillDispatcherComponent.EnableSkillTimingLog && M2C_InformClientHit.SkillId == 1001 && (Options.Instance.Console == 1 || Log.IsDebugEnabled))
+            //{
+            //    Log.Console($"[技能计时][服务端][通知飘字] 时间={TimeHelper.DateTimeNow():HH:mm:ss.fff} skill={M2C_InformClientHit.SkillId} target={M2C_InformClientHit.UnitId} receiver={playerId} value={M2C_InformClientHit.HitValue}");
+            //}
 
             MessageHelper.SendToClient(player, M2C_InformClientHit);
         }
@@ -85,11 +85,11 @@
             m2C_UnitNumericUpdate.SkillId = args.SkillId;
             m2C_UnitNumericUpdate.DamgeType = args.DamgeType;
             m2C_UnitNumericUpdate.AttackId = args.Attack != null ? args.Attack.Id : 0;
-            if (SkillDispatcherComponent.EnableSkillTimingLog && args.SkillId == 1001 && args.NumericType == NumericType.HP_Current_8 && args.NewValue < args.OldValue
-                && (Options.Instance.Console == 1 || Log.IsDebugEnabled))
-            {
-                Log.Console($"[技能计时][服务端][广播扣血] 时间={TimeHelper.DateTimeNow():HH:mm:ss.fff} skill={args.SkillId} caster={m2C_UnitNumericUpdate.AttackId} target={args.Defend.Id} damage={args.OldValue - args.NewValue}");
-            }
+            //if (SkillDispatcherComponent.EnableSkillTimingLog && args.SkillId == 1001 && args.NumericType == NumericType.HP_Current_8 && args.NewValue < args.OldValue
+            //    && (Options.Instance.Console == 1 || Log.IsDebugEnabled))
+            //{
+            //    Log.Console($"[技能计时][服务端][广播扣血] 时间={TimeHelper.DateTimeNow():HH:mm:ss.fff} skill={args.SkillId} caster={m2C_UnitNumericUpdate.AttackId} target={args.Defend.Id} damage={args.OldValue - args.NewValue}");
+            //}
 
             MessageHelper.Broadcast(args.Defend, m2C_UnitNumericUpdate);
         }
@@ -117,11 +117,11 @@
             m2C_UnitNumericUpdate.SkillId = args.SkillId;
             m2C_UnitNumericUpdate.DamgeType = args.DamgeType;
             m2C_UnitNumericUpdate.AttackId = 0;
-            if (SkillDispatcherComponent.EnableSkillTimingLog && args.SkillId == 1001 && args.NumericType == NumericType.HP_Current_8 && args.NewValue < args.OldValue
-                && (Options.Instance.Console == 1 || Log.IsDebugEnabled))
-            {
-                Log.Console($"[技能计时][服务端][通知扣血] 时间={TimeHelper.DateTimeNow():HH:mm:ss.fff} skill={args.SkillId} target={args.Defend.Id} damage={args.OldValue - args.NewValue}");
-            }
+            //if (SkillDispatcherComponent.EnableSkillTimingLog && args.SkillId == 1001 && args.NumericType == NumericType.HP_Current_8 && args.NewValue < args.OldValue
+            //    && (Options.Instance.Console == 1 || Log.IsDebugEnabled))
+            //{
+            //    Log.Console($"[技能计时][服务端][通知扣血] 时间={TimeHelper.DateTimeNow():HH:mm:ss.fff} skill={args.SkillId} target={args.Defend.Id} damage={args.OldValue - args.NewValue}");
+            //}
 
             MessageHelper.SendToClient(args.Defend, m2C_UnitNumericUpdate);
         }

@@ -193,13 +193,13 @@ namespace ET
             ctx.SetVariable("damageTotal", totalDamage);
             ApplyDamage(caster, target, targetNumeric, totalDamage, skillId, ignoreShield, damageType);
 
-            if (SkillDispatcherComponent.EnableSkillTimingLog && skillId == 1001 && (Options.Instance.Console == 1 || Log.IsDebugEnabled))
-            {
-                long now = TimeHelper.ServerNow();
-                long begin = ctx.Handler.SkillBeginTime;
-                long time1Ms = (long)(1000 * Math.Max(0, ctx.Handler.LdSkillConf.Time_1));
-                Log.Console($"[技能计时][服务端][扣血] 时间={TimeHelper.DateTimeNow():HH:mm:ss.fff} skill={skillId} caster={caster.Id} target={target.Id} 实际耗时={now - begin}ms Time_1={time1Ms}ms damage={totalDamage} hp={targetNumeric.GetAsLong(NumericType.HP_Current_8)}");
-            }
+            //if (SkillDispatcherComponent.EnableSkillTimingLog && skillId == 1001 && (Options.Instance.Console == 1 || Log.IsDebugEnabled))
+            //{
+            //    long now = TimeHelper.ServerNow();
+            //    long begin = ctx.Handler.SkillBeginTime;
+            //    long time1Ms = (long)(1000 * Math.Max(0, ctx.Handler.LdSkillConf.Time_1));
+            //    Log.Console($"[技能计时][服务端][扣血] 时间={TimeHelper.DateTimeNow():HH:mm:ss.fff} skill={skillId} caster={caster.Id} target={target.Id} 实际耗时={now - begin}ms Time_1={time1Ms}ms damage={totalDamage} hp={targetNumeric.GetAsLong(NumericType.HP_Current_8)}");
+            //}
 
             // 参数 32~34：三类伤害的吸血比例
             ApplyLifeSteal(caster, casterNumeric, normalDamage, GetParamDouble(ctx, 32, 0d), skillId);

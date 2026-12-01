@@ -133,23 +133,20 @@ namespace ET
 		/// <summary>其他任务全清</summary>
 		[ProtoMember(18)]
 		public int Is_All_Other_Task { get; set; }
-		/// <summary>职业ID 包含转职</summary>
-		[ProtoMember(19)]
-		public int Occupation { get; set; }
 		/// <summary>技能 0、null=初始技能 1=全部解锁技能1级 2=全部解锁技能满级</summary>
-		[ProtoMember(20)]
+		[ProtoMember(19)]
 		public int Skill { get; set; }
 		/// <summary>生活技能</summary>
-		[ProtoMember(21)]
+		[ProtoMember(20)]
 		public int Life_Skill { get; set; }
 		/// <summary>坐骑全解锁</summary>
-		[ProtoMember(22)]
+		[ProtoMember(21)]
 		public int Is_All_Mount { get; set; }
 		/// <summary>坐骑等级</summary>
-		[ProtoMember(23)]
+		[ProtoMember(22)]
 		public int Mount_Level { get; set; }
-		/// <summary>宠物ID+等级+星级+技能数</summary>
-		[ProtoMember(24)]
+		/// <summary>宠物ID+等级+星级+技能栏位数 随机技能数</summary>
+		[ProtoMember(23)]
 		public string Pet { get; set; }
 
 	}

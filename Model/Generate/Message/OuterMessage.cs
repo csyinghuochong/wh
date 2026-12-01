@@ -9234,6 +9234,9 @@ namespace ET
 		[ProtoMember(7)]
 		public int NextUnionWorkTaskId { get; set; }
 
+		[ProtoMember(8)]
+		public List<int> RoleComoleteTaskList_1 = new List<int>();
+
 	}
 
 //任务列表

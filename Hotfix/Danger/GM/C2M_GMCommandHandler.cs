@@ -44,7 +44,6 @@ namespace ET
 				{
 					return;
 				}
-
                 if (message.GMMsg == "fillbag#")
                 {
                     if (unit.Type != UnitType.Player)
@@ -111,22 +110,6 @@ namespace ET
                     return;
                 }
 
-                if (message.GMMsg == "chatsystem#")
-                {
-                    M2C_SyncChatInfo m2C_SyncChatInfo = new M2C_SyncChatInfo()
-                    {
-                        ChatInfo = new ChatInfo()
-                        {
-                            UserId = unit.Id,
-                            ChannelId = ChannelEnum.System,
-                            ChatMsg = $"测试系统消息:{TimeHelper.ServerNow()}",
-                            Time = TimeHelper.ServerNow(),
-                        }
-                    };
-                    MessageHelper.SendToClient(unit, m2C_SyncChatInfo);
-                    return;
-                }
-
                 if (message.GMMsg.Contains("alladdff#"))
                 {
                     if (!TryGetSecondHashNumber(message.GMMsg, out int buffId)
@@ -189,57 +172,7 @@ namespace ET
                     buffManager.BuffFactory(buffData_2, unit, null);
                     return;
                 }
-                if (message.GMMsg.Contains("testequip#"))
-                {
-                    // testequip#1010500
-                    if (!TryGetSecondHashNumber(message.GMMsg, out int equipId))
-                    {
-                        return;
-                    }
 
-                    if (!LDEquipCategory.Instance.Contain(equipId))
-                    {
-                        Log.Warning($"testequip equip not found:{equipId}");
-                        return;
-                    }
-
-                    List<string> lines = new List<string>();
-                    for (int i = 0; i < 1000; i++)
-                    {
-                        List<AttributeItem> attrs = LDEquipCategory.Instance.GetEquipAttribute(equipId);
-                        string line = string.Empty;
-                        for (int a = 0; a < attrs.Count; a++)
-                        {
-                            if (a > 0)
-                            {
-                                line += "\t";
-                            }
-
-                            line += $"{attrs[a].AttributeID}:{attrs[a].AttributeValue}";
-                        }
-
-                        lines.Add(line);
-                    }
-
-                    LogHelper.WriteLogList(lines, "../Logs/WJ_EquipAttri.txt", false);
-                    Log.Warning($"testequip {equipId} count:{lines.Count} -> ../Logs/WJ_EquipAttri.txt");
-                    return;
-                }
-
-                if (message.GMMsg == "allmonster#")
-				{
-					foreach (LDMonster monsterConfig in LDMonsterCategory.Instance.GetAll().Values)
-					{
-						await TimerComponent.Instance.WaitAsync(1);
-						Vector3 pos = unit.Position;
-						Vector3 vector3 = new Vector3(pos.x + RandomHelper.RandFloat01() * 1, pos.y, pos.z + RandomHelper.RandFloat01() * 1);
-						Unit monster = UnitFactory.CreateMonster(unit.DomainScene(), monsterConfig.Id, vector3, new CreateMonsterInfo()
-						{
-							Camp = CampEnum.CampMonster1
-						});
-					}
-					return;
-				}
                 if (message.GMMsg == "fashionallopen#")
                 {
                     // fashionallopen#：激活全部时装，保留已有激活记录和当前穿戴。
@@ -770,6 +703,15 @@ namespace ET
 						}
 						await WarZoneTourHelper.TourToZone(unit, int.Parse(commands[1]));
 						break;
+                    case "30":
+                        if (commands.Length != 2 || !int.TryParse(commands[1], out int accountConfigId))
+                        {
+                            Log.Warning("gmaccount 用法：gmaccount#TestAccount_GM.Id");
+                            return;
+                        }
+
+                        GMAccountHelper.Apply(unit, accountConfigId).Coroutine();
+                        break;
 					default:
 						break;
 				}
