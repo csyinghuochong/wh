@@ -18,7 +18,7 @@ namespace ET
 
             if (request.ActivityId < 1 || request.ActivityId > 3)
             {
-                response.Error = 11505; /// LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail);
+                response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail);
                 reply();
                 return;
             }
@@ -34,7 +34,7 @@ namespace ET
                     return;
                 }
 
-                List<RewardItem> rewards = ItemNewHelper.GetRewardItems("3~4000~10|3~4401~10|3~4501~10|3~4530~10");
+                List<RewardItem> rewards = ItemNewHelper.GetRewardItems("3~4000~10~1|3~4401~10~1|3~4501~10~1|3~4530~10~1");
                 if (!unit.GetComponent<BagComponentServer>().OnAddItemData(rewards, $"{ItemGetWay.Serial}_{TimeHelper.ServerNow()}"))
                 {
                     response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Bag_Full);
