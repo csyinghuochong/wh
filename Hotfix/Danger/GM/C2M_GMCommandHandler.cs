@@ -712,6 +712,31 @@ namespace ET
 
                         GMAccountHelper.Apply(unit, accountConfigId).Coroutine();
                         break;
+                    case "40": // 40#0：清空当前角色全部组队副本的每日、每周已进入次数。
+                    {
+                        if (commands.Length != 2 || commands[1] != "0" || unit.Type != UnitType.Player)
+                        {
+                            return;
+                        }
+
+                        RoleDailyDataComponentServer dailyData = unit.GetComponent<RoleDailyDataComponentServer>();
+                        RoleDailyData data = dailyData.GetDailyData();
+                        // 现有组队副本配置以 Limit_Player=5 区分，只移除对应场景的次数记录。
+                        foreach (LDScene scene in LDSceneCategory.Instance.GetAll().Values)
+                        {
+                            if (scene.Limit_Player != 5)
+                            {
+                                continue;
+                            }
+
+                            data.DayFubenTimes.RemoveAll(pair => pair.KeyId == scene.Id);
+                            data.WeekFubenTimes.RemoveAll(pair => pair.KeyId == scene.Id);
+                        }
+
+                        dailyData.NotifyUpdate();
+                        await DBHelper.SaveComponentCache(UnitZoneHelper.GetHomeZone(unit), unit.Id, dailyData);
+                        break;
+                    }
 					default:
 						break;
 				}
