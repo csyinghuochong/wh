@@ -15,7 +15,7 @@ namespace ET
             BagComponentServer bag = unit.GetComponent<BagComponentServer>();
             RoleInfoComponentServer roleInfo = unit.GetComponent<RoleInfoComponentServer>();
 
-            string reward = "3~4000~10|3~4401~10|3~4501~10|3~4530~10";
+            string reward = $"3~4000~10~{ItemTradeStatus.Tradable}|3~4401~10~{ItemTradeStatus.Tradable}|3~4501~10~{ItemTradeStatus.Tradable}|3~4530~10~{ItemTradeStatus.Tradable}";
             List<RewardItem> rewardItems = ItemNewHelper.GetRewardItems(reward);
 
             if (!bag.CanAddItemData(rewardItems))
