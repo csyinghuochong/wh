@@ -1020,6 +1020,7 @@ namespace ET
 			}
 		}
 
+		/// <summary>转职后补入职业技能，初始为 0 级未学习，后续通过技能升级学习。</summary>
 		public static void AddOccTwoSkills(this SkillSetComponentServer self, int[] skills)
 		{
 			if (skills == null)
@@ -1042,7 +1043,7 @@ namespace ET
 
 				SkillPro skillPro = self.AddSkillPro(skillId, SkillSetEnum.Skill, SkillSourceEnum.Occupation);
 				skillPro.Actived = 0;
-				skillPro.Level = 1;
+				skillPro.Level = 0;
 			}
 		}
 
