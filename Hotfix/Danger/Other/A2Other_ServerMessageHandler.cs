@@ -146,6 +146,9 @@ namespace ET
                         }
                         else if (messagevalue[0] == "1" && messagevalue.Length == 1)
                         {
+                            // 指令 1 恢复运营：先重新禁用关闭按钮，再允许登录，避免产生新数据后被直接关闭。
+                            // 内网未启用关闭保护，SetCloseEnabled 在内网不会执行任何操作。
+                            ConsoleShutdownGuard.SetCloseEnabled(false);
                             scene.GetComponent<CenterServerComponent>().StopServer = false;
                         }
                         else if (messagevalue[0] == "2" && messagevalue.Length == 1)

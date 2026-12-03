@@ -210,6 +210,11 @@ namespace ET
 
             if (Game.Options.Console == 1)
             {
+                if (Game.Options.AppType == AppType.Server)
+                {
+                    ConsoleShutdownGuard.Initialize(!CommonHelper.IsInnerNet());
+                }
+
                 Game.Scene.AddComponent<ConsoleComponent>();
             }
         }

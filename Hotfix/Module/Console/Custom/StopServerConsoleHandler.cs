@@ -3,6 +3,20 @@ using System;
 
 namespace ET
 {
+#if SERVER
+    /// <summary>
+    /// 关闭保护启用后，Ctrl+C/Ctrl+Break 会先取消直接退出，再由 ConsoleShutdownGuard 投递此事件到主线程。
+    /// 这里复用 stopserver 0 立即停服：禁止新登录、让玩家下线并存档，全部保存成功后才恢复关闭按钮。
+    /// </summary>
+    [Event]
+    public class ConsoleStopRequestedEvent : AEvent<EventType.ConsoleStopRequested>
+    {
+        protected override void Run(EventType.ConsoleStopRequested args)
+        {
+            StopServerConsoleHandler.Execute("stopserver 0").Coroutine();
+        }
+    }
+#endif
 
     [ConsoleHandler(ConsoleMode.StopServer)]
     public class StopServerConsoleHandler : IConsoleHandler
@@ -64,6 +78,7 @@ namespace ET
             }
 
             center.StopServer = true;
+            ConsoleShutdownGuard.SetCloseEnabled(false);
             stopPending = true;
             long stopAt = TimeHelper.ServerNow() + minutes * TimeHelper.Minute;
             response.Message = minutes == 0 ? "已进入全服维护，正在执行停服存档。" : $"已进入全服维护，{minutes}分钟后执行停服存档。";
@@ -133,6 +148,7 @@ namespace ET
                 }
                 Log.Warning("全部停服存档完成，可以关闭服务器进程。服务器仍保持维护状态。");
                 Log.Console("全部停服存档完成，可以关闭服务器进程。服务器仍保持维护状态。");
+                ConsoleShutdownGuard.SetCloseEnabled(true);
             }
             catch (Exception e)
             {
