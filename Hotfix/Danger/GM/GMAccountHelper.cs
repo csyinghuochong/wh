@@ -272,6 +272,8 @@ namespace ET
                 skill.Level = skill.Actived == 0 ? 0 : config.Skill == 2
                     ? LDSkill_Battle_LvCategory.Instance.GetSkillMaxLv(skill.SkillID) : 1;
             }
+            // 满级仍受当前角色等级限制；同步前按 Skill_Battle_Lv.Learn_Lv 下调超限技能。
+            skills.CheckSkillLearnLevel();
             skills.UpdateSkillSet();
 
             // 测试账号全部学习制造类型和已开放配方，Life_Skill 当前为 0 的行也按此规则处理。

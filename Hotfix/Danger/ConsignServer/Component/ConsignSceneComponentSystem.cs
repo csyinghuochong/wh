@@ -446,7 +446,8 @@ namespace ET
 
  
 
-        public static async ETTask SaveDB(this ConsignSceneComponent self)
+        /// <summary>逐个保存上架和求购分类；定时存档分批等待，停服传 false 跳过人为间隔，仍等待每次数据库写入完成。</summary>
+        public static async ETTask SaveDB(this ConsignSceneComponent self, bool waitBetweenSaves = true)
         {
 
             foreach (KeyValuePair<int, DBConsignInfo> kv in new List<KeyValuePair<int, DBConsignInfo>>(self.ShangJiaByBelongId))
@@ -456,13 +457,19 @@ namespace ET
                     ConsignStorageHelper.MoveExpiredItems(kv.Value);
                     await self.SavePaiMaiData(kv.Value);
                 }
-                await TimerComponent.Instance.WaitAsync(RandomHelper.RandomNumber(1000, 5000));
+                if (waitBetweenSaves)
+                {
+                    await TimerComponent.Instance.WaitAsync(RandomHelper.RandomNumber(1000, 5000));
+                }
             }
 
             foreach (KeyValuePair<long, DBConsignWantBuy> kv in new List<KeyValuePair<long, DBConsignWantBuy>>(self.WantBuyByItemKey))
             {
                 await self.SaveWantBuyData(kv.Value);
-                await TimerComponent.Instance.WaitAsync(RandomHelper.RandomNumber(1000, 3000));
+                if (waitBetweenSaves)
+                {
+                    await TimerComponent.Instance.WaitAsync(RandomHelper.RandomNumber(1000, 3000));
+                }
             }
         }
 

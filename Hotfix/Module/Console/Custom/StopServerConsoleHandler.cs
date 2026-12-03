@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System;
+using System.Diagnostics;
 
 namespace ET
 {
@@ -167,19 +168,27 @@ namespace ET
             // 保留通信地址，同时打印配置中的区服、服务名称和进程，便于确认每个存档节点。
             long actorId = config.InstanceId;
             string serverInfo = $"区服ID={config.Zone} 服务={config.Name} 类型={config.Type} 进程ID={config.Process} 场景ID={config.Id} ActorId={actorId}";
+            Stopwatch watch = Stopwatch.StartNew();
+            Log.Console($"开始停服存档：{serverInfo}");
             try
             {
                 Other2A_ServerMessageRResponse response = await SendStopMessage(actorId, "save");
+                long nextProgressTime = 5000;
                 while (response.Message == "saving")
                 {
                     await TimerComponent.Instance.WaitAsync(1000);
                     response = await SendStopMessage(actorId, "status");
+                    if (response.Message == "saving" && watch.ElapsedMilliseconds >= nextProgressTime)
+                    {
+                        Log.Console($"正在等待停服存档：{serverInfo} 已用 {watch.Elapsed.TotalSeconds:F1} 秒");
+                        nextProgressTime = watch.ElapsedMilliseconds + 5000;
+                    }
                 }
                 if (response.Message != "saved")
                 {
                     throw new Exception($"停服存档状态异常：{response.Message}");
                 }
-                Log.Console($"停服存档完成：{serverInfo}");
+                Log.Console($"停服存档完成：{serverInfo} 耗时 {watch.Elapsed.TotalSeconds:F1} 秒");
                 return true;
             }
             catch (Exception e)
@@ -229,7 +238,7 @@ namespace ET
                         await scene.GetComponent<WZRankSceneComponent>().SaveDB();
                         break;
                     case SceneType.Consign:
-                        await scene.GetComponent<ConsignSceneComponent>().SaveDB();
+                        await scene.GetComponent<ConsignSceneComponent>().SaveDB(waitBetweenSaves: false);
                         break;
                     case SceneType.Mail:
                         await scene.GetComponent<MailSceneComponent>().SaveDB();

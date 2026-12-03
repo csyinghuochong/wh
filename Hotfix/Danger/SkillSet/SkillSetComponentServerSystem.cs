@@ -521,6 +521,7 @@ namespace ET
 			self.OnAddItemSkill(skills);
         }
 
+		/// <summary>登录时先清理失效技能，再按角色等级修复超限职业技能，最后刷新装备套装技能；修复结果随登录存档保存。</summary>
 		public static void OnLogin(this SkillSetComponentServer self, int occ)
 		{
             for (int k = self.SkillList.Count - 1; k >= 0; k--)
@@ -548,8 +549,54 @@ namespace ET
 	            }
             }
 
+            self.CheckSkillLearnLevel();
             self.RefreshEquipSuitSkills(false);
         }
+
+		/// <summary>
+		/// 按当前角色等级和 Skill_Battle_Lv.Learn_Lv 下调超限职业技能，不自动升级或激活正常技能。
+		/// 一级也不能学习时保留技能记录，降为 0 级未学习并清除两套技能栏；没有等级配置的技能保持原样。
+		/// </summary>
+		public static void CheckSkillLearnLevel(this SkillSetComponentServer self)
+		{
+			int roleLevel = self.GetParent<Unit>().GetComponent<RoleInfoComponentServer>().RoleInfo.Lv;
+			HashSet<int> unlearnedSkills = new HashSet<int>();
+			foreach (SkillPro skill in self.SkillList)
+			{
+				if (skill.SkillSource != SkillSourceEnum.Occupation || skill.SkillSetType != SkillSetEnum.Skill)
+				{
+					continue;
+				}
+
+				if (!LDSkill_Battle_LvCategory.Instance.ConsumeList.TryGetValue(skill.SkillID, out List<LDSkill_Battle_Lv> levels))
+				{
+					continue;
+				}
+
+				int maxLevel = 0;
+				foreach (LDSkill_Battle_Lv level in levels)
+				{
+					if (level.Learn_Lv <= roleLevel && level.Skill_Battle_Lv > maxLevel)
+					{
+						maxLevel = level.Skill_Battle_Lv;
+					}
+				}
+
+				if (skill.Level > maxLevel)
+				{
+					skill.Level = maxLevel;
+				}
+
+				if (skill.Level == 0)
+				{
+					skill.Actived = 0;
+					unlearnedSkills.Add(skill.SkillID);
+				}
+			}
+
+			ClearBarSkills(self.SkillBarList0, unlearnedSkills);
+			ClearBarSkills(self.SkillBarList1, unlearnedSkills);
+		}
 
 		public static void UpdateTalentToSkill(this SkillSetComponentServer self)
 		{
