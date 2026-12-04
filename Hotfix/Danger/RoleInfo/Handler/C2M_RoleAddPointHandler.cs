@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 
 
 namespace ET
@@ -55,17 +55,22 @@ namespace ET
                 int[] fixPoints = RoleAddPointHelper.GetCumulativeFixedPointsByLevel(level);
                 
                 NumericComponent numericComponent = unit.GetComponent<NumericComponent>();
+                // 先校验全部六维，再统一写入，避免旧等级点数校验失败时只修改部分属性。
                 for (int i = 0; i < RoleAddPointHelper.PointNumericTypes.Length; i++)
                 {
-                    int freeOnStat = assignedPoints[i] - initPoints[i] - fixPoints[i];
-                    if (freeOnStat < 0)
+                    assignedPoints[i] -= initPoints[i] + fixPoints[i];
+                    if (assignedPoints[i] < 0)
                     {
                         response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Invalid_Data);
                         reply();
                         return;
                     }
 
-                    numericComponent.ApplyValue(RoleAddPointHelper.PointNumericTypes[i], freeOnStat);
+                }
+
+                for (int i = 0; i < RoleAddPointHelper.PointNumericTypes.Length; i++)
+                {
+                    numericComponent.ApplyValue(RoleAddPointHelper.PointNumericTypes[i], assignedPoints[i]);
                 }
 
                 numericComponent.ApplyValue(NumericType.PointRemain, remainPoint);
