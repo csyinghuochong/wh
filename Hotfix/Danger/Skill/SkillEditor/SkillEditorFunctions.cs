@@ -1,8 +1,10 @@
 using Alipay.AopSdk.Core.Domain;
 using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Globalization;
 using System.Linq;
+using System.Text.RegularExpressions;
 using UnityEngine;
 
 namespace ET
@@ -71,6 +73,7 @@ namespace ET
             // ------  设置属性  ------
             SkillEditorFunctionRegistry.Register("CHANGE_CURRENT_HP", ChangeCurrentHp);        //修改生命值
             SkillEditorFunctionRegistry.Register("CHANGE_UNIT_ATTRIBUTE_ADD", ChangeUnitAttributeAdd);        //修改属性
+            SkillEditorFunctionRegistry.Register("CHANGE_UNIT_SPEED", ChangeUnitSpeed);        //修改速度（按配置倍率连乘）
             SkillEditorFunctionRegistry.Register("CHANGE_GLOBAL_CD", ChangeGlobalCd);        //修改公共CD
             SkillEditorFunctionRegistry.Register("CHANGE_SKILL_CURRENT_CD", ChangeSkillCurrentCd);        //修改技能当前CD
             SkillEditorFunctionRegistry.Register("CHANGE_SKILL_CURRENT_CD_MULTIPLE", ChangeSkillCurrentCdMultiple);        //修改技能当前CD-批量
@@ -1296,6 +1299,57 @@ namespace ET
         }
 
         /// <summary>
+        /// 修改速度（CHANGE_UNIT_SPEED）：按编辑器配置的直接倍率修改移动速度。
+        /// 0 施法者（默认 [BUFF施法者] buff.parent）
+        /// 1 目标（默认 [自己] caster）
+        /// 2 直接倍率或含 level 的四则表达式：1.2=加速20%，0.7=减速30%，1=不变，不按千分比转换。
+        /// 通用加速：附加配置 1+0.01*level，移除配置 1/(1+0.01*level)；通用减速同理使用减号。
+        /// 各次调用按倍率连乘，BUFF 结束不自动恢复，必须由 Skill_Remove / Skill_TimeEnd 的配置乘倒数恢复。
+        /// 例：100×1.2×1.3=156；移除30%时乘1/1.3得120，再移除20%时乘1/1.2恢复100。
+        /// 不修改16、17的原规则，不作用于迅驰或骑乘后的坐骑速度；无效表达式、非正数、非有限倍率不生效。
+        /// </summary>
+        private static void ChangeUnitSpeed(SkillEditorFunctionContext ctx)
+        {
+            Unit target = ctx.ResolveUnit(ctx.GetParamRaw(1));
+            if (target == null || target.IsDisposed)
+            {
+                return;
+            }
+
+            string expression = ctx.ResolveParam(ctx.GetParamRaw(2));
+            if (string.IsNullOrWhiteSpace(expression) || expression.Length > 512)
+            {
+                return;
+            }
+
+            expression = Regex.Replace(expression, @"\blevel\b", ctx.SkillLevel.ToString(CultureInfo.InvariantCulture));
+            if (!Regex.IsMatch(expression, @"\A[0-9eE+\-*/().\s]+\z"))
+            {
+                return;
+            }
+
+            // 只计算本函数明确使用的倍率表达式，不改变其他属性函数的参数解析。
+            double multiplier;
+            try
+            {
+                using DataTable table = new DataTable { Locale = CultureInfo.InvariantCulture };
+                multiplier = Convert.ToDouble(table.Compute(expression, string.Empty), CultureInfo.InvariantCulture);
+            }
+            catch (DataException)
+            {
+                // 编辑器表达式不合法时不修改速度。
+                return;
+            }
+            catch (ArithmeticException)
+            {
+                // 除零或数值溢出时不修改速度。
+                return;
+            }
+
+            target.GetComponent<NumericComponent>().MultiplySpeed(multiplier);
+        }
+
+        /// <summary>
         /// 修改公共CD（CHANGE_GLOBAL_CD）
         /// 0 对象（默认 [自己] caster）
         /// 1 时间（毫秒）正加负减
@@ -1399,16 +1453,46 @@ namespace ET
             Unit tauntSource = ctx.ResolveUnit(ctx.GetParamRaw(0));
             Unit mockedUnit = ctx.ResolveUnit(ctx.GetParamRaw(1));
             Unit mockTarget = ctx.ResolveUnit(ctx.GetParamRaw(2));
-            if (mockedUnit == null || mockTarget == null)
+            if (mockedUnit == null || mockTarget == null || mockTarget.IsDisposed || !mockedUnit.IsCanAttackUnit(mockTarget))
             {
                 return;
             }
 
             AIComponent ai = mockedUnit.GetComponent<AIComponent>();
-            ai?.ChangeTarget(mockTarget.Id);
-            if (mockedUnit.Type == UnitType.Monster || mockedUnit.Type == UnitType.Pet)
+            if (mockedUnit.Type == UnitType.Player)
             {
-                mockedUnit.GetComponent<StateComponent>()?.StateTypeAdd(StateTypeEnum.ChaoFeng);
+                if (ai == null)
+                {
+                    ai = mockedUnit.AddComponent<AIComponent, int>(0);
+                }
+                int occ = mockedUnit.GetComponent<RoleInfoComponentServer>().RoleInfo.Occ;
+                int normalSkillId = LDOccupationCategory.Instance.Get(occ).Skill_Normal_Default;
+                ai.AISkillIDList.Clear();
+                ai.ActDistance = 0f;
+                if (LDSkill_BattleCategory.Instance.Contain(normalSkillId))
+                {
+                    ai.AISkillIDList.Add(normalSkillId);
+                    ai.ActDistance = (float)LDSkill_BattleCategory.Instance.Get(normalSkillId).Cast_Range;
+                }
+            }
+            if (ai == null)
+            {
+                return;
+            }
+
+            ai.ChangeTarget(mockTarget.Id, isMock: true);
+            StateComponent state = mockedUnit.GetComponent<StateComponent>();
+            if (!state.StateTypeGet(StateTypeEnum.Mock))
+            {
+                state.StateTypeAdd(StateTypeEnum.Mock);
+            }
+            if (mockedUnit.Type == UnitType.Player)
+            {
+                ai.IsRetreat = 0;
+                ai.AIDelay = 0;
+                mockedUnit.Stop(0);
+                ai.Begin();
+                ai.Check();
             }
 
             if (Log.IsDebugEnabled) Log.Debug($"SET_UNIT_MOCK_TARGET source={(tauntSource?.Id ?? 0)} mocked={mockedUnit.Id} target={mockTarget.Id}");
@@ -1426,8 +1510,7 @@ namespace ET
                 return;
             }
 
-            mockedUnit.GetComponent<StateComponent>()?.StateTypeRemove(StateTypeEnum.ChaoFeng);
-            mockedUnit.GetComponent<AIComponent>()?.ChangeTarget(0);
+            mockedUnit.GetComponent<StateComponent>()?.StateTypeRemove(StateTypeEnum.Mock);
         }
 
         // ------  进行位移  ------

@@ -97,6 +97,17 @@ namespace ET
             }
 
             Unit unit = self.GetParent<Unit>();
+            // 玩家只允许职业默认普攻及明确配置 Use_Mock=1 的例外技能；怪物不限制技能。
+            if (unit.Type == UnitType.Player && self.StateTypeGet(StateTypeEnum.Mock))
+            {
+                int occ = unit.GetComponent<RoleInfoComponentServer>().RoleInfo.Occ;
+                int normalSkillId = LDOccupationCategory.Instance.Get(occ).Skill_Normal_Default;
+                if (ldSkill == null || ldSkill.Use_Mock != 1
+                    && ldSkill.Id != LDSkillHelper.GetBuffReplacedSkillId(unit, normalSkillId))
+                {
+                    return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail);
+                }
+            }
             if (checkDead && unit.GetComponent<NumericComponent>().GetAsInt(NumericType.Now_Dead) == 1)
             {
                 return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail);
@@ -203,7 +214,30 @@ namespace ET
         /// <param name="nowStateType"></param>
         public static void StateTypeRemove(this StateComponent self, long nowStateType)
         {
+            bool endMock = self.StateTypeGet(StateTypeEnum.Mock) && (nowStateType & StateTypeEnum.Mock) != 0;
             self.CurrentStateType = self.CurrentStateType & ~nowStateType;
+            if (!endMock)
+            {
+                return;
+            }
+
+            Unit unit = self.GetParent<Unit>();
+            AIComponent ai = unit.GetComponent<AIComponent>();
+            if (ai == null)
+            {
+                return;
+            }
+            ai.TargetID = 0;
+            if (unit.Type != UnitType.Player)
+            {
+                return;
+            }
+            ai.Stop();
+            unit.Stop(0);
+            if (ai.AIConfigId == 0)
+            {
+                unit.RemoveComponent<AIComponent>();
+            }
         }
 
         /// <summary>

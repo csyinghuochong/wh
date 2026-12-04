@@ -65,38 +65,64 @@ namespace ET
             }
             Vector3 bornVector3 = unit.GetBornPostion();
 
-            while (true)
+            NumericComponent numericComponent = unit.GetComponent<NumericComponent>();
+            bool retreatSpeedAdded = unit.Type == UnitType.Monster
+                && PositionHelper.Distance2D(bornVector3, unit.Position) >= 0.5f;
+            // 回跑距离内临时增加固定移速，到达出生点就恢复，不等待脱战回血延时。
+            try
             {
-                if (unit.GetComponent<StateComponent>().CanMove()== ErrorCode.ERR_Success)
+                if (retreatSpeedAdded)
                 {
-                    unit.FindPathMoveToAsync(bornVector3, cancellationToken, false).Coroutine();
-                }
-                bool timeRet = await TimerComponent.Instance.WaitAsync(1000, cancellationToken);
-                if (unit.IsDisposed)
-                {
-                    return;
-                }
-                if (!timeRet)
-                {
-                    // 被击退等行为打断后，下次 AI 检查仍继续返回；中断时不回血。
-                    return;
+                    numericComponent.ChangeAttrFixed(null, NumericType.Speed_Current_15, 200, 0);
                 }
 
-                long serverNow = TimeHelper.ServerNow();
-                if (PositionHelper.Distance2D(bornVector3, unit.Position) < 0.5f && serverNow > aiComponent.IsRetreat)
+                while (true)
                 {
-                    NumericComponent numericComponent = unit.GetComponent<NumericComponent>();
-                    if (aiComponent.SceneTypeEnum != MapTypeEnum.TeamDungeon && numericComponent.GetAsInt(NumericType.Now_Dead) == 0)
+                    if (unit.GetComponent<StateComponent>().CanMove()== ErrorCode.ERR_Success)
                     {
-                        long maxHp = numericComponent.GetAsLong(NumericType.HP_Max_10);
-                        numericComponent.ApplyValue(NumericType.HP_Current_8, maxHp);
+                        unit.FindPathMoveToAsync(bornVector3, cancellationToken, false).Coroutine();
                     }
-                    aiComponent.IsRetreat = 0;
-                }
+                    bool timeRet = await TimerComponent.Instance.WaitAsync(1000, cancellationToken);
+                    if (unit.IsDisposed)
+                    {
+                        return;
+                    }
+                    if (!timeRet)
+                    {
+                        // 被击退等行为打断后，下次 AI 检查仍继续返回；中断时不回血。
+                        return;
+                    }
 
-                if (aiComponent.IsRetreat == 0)
+                    bool arrived = PositionHelper.Distance2D(bornVector3, unit.Position) < 0.5f;
+                    if (arrived && retreatSpeedAdded)
+                    {
+                        retreatSpeedAdded = false;
+                        numericComponent.ChangeAttrFixed(null, NumericType.Speed_Current_15, -200, 0);
+                    }
+
+                    long serverNow = TimeHelper.ServerNow();
+                    if (arrived && serverNow > aiComponent.IsRetreat)
+                    {
+                        if (aiComponent.SceneTypeEnum != MapTypeEnum.TeamDungeon && numericComponent.GetAsInt(NumericType.Now_Dead) == 0)
+                        {
+                            long maxHp = numericComponent.GetAsLong(NumericType.HP_Max_10);
+                            numericComponent.ApplyValue(NumericType.HP_Current_8, maxHp);
+                        }
+                        aiComponent.IsRetreat = 0;
+                    }
+
+                    if (aiComponent.IsRetreat == 0)
+                    {
+                        return;
+                    }
+                }
+            }
+            finally
+            {
+                // 取消回跑、停止 AI 或异常退出都撤销本次加速，重新回跑不会叠加。
+                if (retreatSpeedAdded && !unit.IsDisposed)
                 {
-                    return;
+                    numericComponent.ChangeAttrFixed(null, NumericType.Speed_Current_15, -200, 0);
                 }
             }
         }

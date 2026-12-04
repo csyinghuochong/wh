@@ -208,6 +208,7 @@ namespace ET
 
         }
 
+        /// <summary>出战宠物死亡后保留 FightPetId 供手动再出战，清除在场状态并启动玩家共用冷却；切图不会自动创建死亡宠物。</summary>
         public static void OnPetDead(this PetComponentServer self, long petId)
         {
             PetInfo petinfo = self.GetPetInfo(petId);
@@ -216,7 +217,15 @@ namespace ET
                 Log.Warning($"petinfo == null:  {self.Id} {petId}");
                 return;
             }
+            if (petinfo.PetStatus != 1)
+            {
+                return;
+            }
+
             petinfo.PetStatus = 0;
+            long cooldown = LDGlobalValueCategory.Instance.GetInt(GlobalValueKey.Global_Pet_Revive_CD) * 1000L;
+            self.GetParent<Unit>().GetComponent<NumericComponent>().ApplyValue(
+                NumericType.PetReviveEndTime, TimeHelper.ServerNow() + Math.Max(0, cooldown));
         }
 
         public static void OnPetWalk(this PetComponentServer self, long petId, int petstatu)

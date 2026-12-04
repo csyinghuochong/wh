@@ -18,14 +18,30 @@ namespace ET
 				reply();
 				return;
 			}
-            if (petinfo.PetStatus == 2 || petinfo.PetStatus == 3)
+            if ((request.PetStatus != 0 && request.PetStatus != 1) || petinfo.PetStatus == 2 || petinfo.PetStatus == 3)
             {
+                response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail);
                 reply();
                 return;
             }
 
             if (request.PetStatus == 1)
             {
+                NumericComponent numericComponent = unit.GetComponent<NumericComponent>();
+                if (numericComponent.GetAsInt(NumericType.Now_Dead) == 1)
+                {
+                    response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail);
+                    reply();
+                    return;
+                }
+                // 所有宠物共用死亡冷却，校验通过后才移除旧实例；主动重建不启动冷却。
+                if (numericComponent.GetAsLong(NumericType.PetReviveEndTime) > TimeHelper.ServerNow())
+                {
+                    response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Battle_Skill_CD);
+                    reply();
+                    return;
+                }
+
                 //出战要清掉之前的
                 PetInfo fightpet = petComponentServer.GetFightPet();
                 if (fightpet != null)
@@ -34,11 +50,12 @@ namespace ET
                     unitComponent.Remove(fightpet.Id);
                 }
                 Unit existingPetUnit = unitComponent.Get(petinfo.Id);
-                if (existingPetUnit == null)
+                if (existingPetUnit != null)
                 {
-                    petComponentServer.UpdatePetAttribute(petinfo, false);
-                    UnitFactory.CreatePet(unit, petinfo);
+                    unitComponent.Remove(petinfo.Id);
                 }
+                petComponentServer.UpdatePetAttribute(petinfo, false);
+                UnitFactory.CreatePet(unit, petinfo);
 
                 petinfo.PetStatus = request.PetStatus;
                 petComponentServer.FightPetId = request.PetInfoId;

@@ -30,6 +30,14 @@ namespace ET
             }
             aiComponent.IsRetreat = 0;
 
+            // 跟随/回撤距离仍走原配置；嘲讽期间保留已切换的目标，不读取主人的仇恨。
+            if (unit.GetComponent<StateComponent>().StateTypeGet(StateTypeEnum.Mock))
+            {
+                Unit mockTarget = aiComponent.UnitComponent.Get(aiComponent.TargetID);
+                bool valid = mockTarget != null && !mockTarget.IsDisposed && unit.IsCanAttackUnit(mockTarget);
+                return !valid;
+            }
+
             long mastaerAttackId = attackRecordComponent.PetLockId;
             Unit enemyUnit = aiComponent.UnitComponent.Get(mastaerAttackId);
             if (enemyUnit == null || enemyUnit.IsDisposed || !unit.IsCanAttackUnit(enemyUnit))
