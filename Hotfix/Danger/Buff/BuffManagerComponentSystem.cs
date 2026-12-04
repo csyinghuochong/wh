@@ -299,8 +299,14 @@ namespace ET
         }
 
 
-        public static bool BuffFactory(this BuffManagerComponent self, BuffData buffData, Unit from, Skill_TreeEditor skillHandler, bool notice = true, bool ignoreImmune = false, long intervalMs = 0)
+        /// <summary>先校验并处理互斥，再新建或刷新 BUFF。新实例在初始化回调前保存等级；延时刷新沿用原实例等级。</summary>
+        public static bool BuffFactory(this BuffManagerComponent self, BuffData buffData, Unit from, Skill_TreeEditor skillHandler, bool notice = true, bool ignoreImmune = false, long intervalMs = 0, int buffLevel = 1)
         {
+            if (buffLevel <= 0)
+            {
+                return false;
+            }
+
             if (buffData.BuffId <= 0)
             {
                 Log.Error("buffData.BuffId <= 0");
@@ -353,7 +359,7 @@ namespace ET
             switch (addType)
             {
                 case BuffAddType.Replace_0:
-                    buffHandler = self.AddNewBuff(buffData, from, skillHandler, ldSkillBuff, intervalMs);
+                    buffHandler = self.AddNewBuff(buffData, from, skillHandler, ldSkillBuff, intervalMs, buffLevel);
  
                     break;
                 case BuffAddType.Extend_2:
@@ -365,11 +371,11 @@ namespace ET
                     }
                     else
                     {
-                        buffHandler = self.AddNewBuff(buffData, from, skillHandler, ldSkillBuff, intervalMs);
+                        buffHandler = self.AddNewBuff(buffData, from, skillHandler, ldSkillBuff, intervalMs, buffLevel);
                     }
                     break;
                 default:
-                    buffHandler = self.AddNewBuff(buffData, from, skillHandler, ldSkillBuff, intervalMs);
+                    buffHandler = self.AddNewBuff(buffData, from, skillHandler, ldSkillBuff, intervalMs, buffLevel);
    
                     break;
             }
@@ -401,15 +407,16 @@ namespace ET
             return true;
         }
 
-        private static Buff AddNewBuff(this BuffManagerComponent self, BuffData buffData, Unit from, Skill_TreeEditor skillHandler, LDSkill_Battle_Buff ldSkillBuff, long intervalMs)
+        private static Buff AddNewBuff(this BuffManagerComponent self, BuffData buffData, Unit from, Skill_TreeEditor skillHandler, LDSkill_Battle_Buff ldSkillBuff, long intervalMs, int buffLevel)
         {
             Unit unit = self.GetParent<Unit>();
             Buff buffHandler = self.AddChild<Buff>();
+            buffHandler.BuffLevel = buffLevel;
             self.m_Buffs.Insert(0, buffHandler);
             buffHandler.OnInit(buffData, from, skillHandler, intervalMs);
             self.AddTimer();
             self.AddBuffRecord(1, buffHandler.BuffData.BuffId);
-            SkillManagerComponentSystem.ExecuteLinkedSkill(ldSkillBuff.Skill_Init, from, unit, isBuffSkill: true);
+            SkillManagerComponentSystem.ExecuteLinkedSkill(ldSkillBuff.Skill_Init, from, unit, isBuffSkill: true, skillLevel: buffHandler.BuffLevel);
             return buffHandler;
         }
 
@@ -430,7 +437,8 @@ namespace ET
             {
                 buffHandler.BuffEndTime = buffData.BuffEndTime;
             }
-            SkillManagerComponentSystem.ExecuteLinkedSkill(ldSkillBuff.Skill_Refresh, from, unit, isBuffSkill: true);
+            // 延长原实例不重放附加技能，也不覆盖原等级，保证最终的恢复公式与首次附加一致。
+            SkillManagerComponentSystem.ExecuteLinkedSkill(ldSkillBuff.Skill_Refresh, from, unit, isBuffSkill: true, skillLevel: buffHandler.BuffLevel);
         }
 
         private static Buff FindSameIdBuff(this BuffManagerComponent self, int buffId)
@@ -734,6 +742,7 @@ namespace ET
                 unitInfoComponentServer.Buffs.Add(new BuffTransferData
                 {
                     BuffId = data.BuffId,
+                    BuffLevel = buffHandler.BuffLevel,
                     SkillId = data.SkillId,
                     UnitIdFrom = data.UnitIdFrom,
                     Spellcaster = data.Spellcaster,
@@ -770,6 +779,7 @@ namespace ET
 
                 Buff buff = self.AddChild<Buff>();
                 buff.BuffData = data;
+                buff.BuffLevel = saved.BuffLevel;
                 buff.MBuff = config;
                 buff.TheUnitFrom = unit.GetParent<UnitComponent>().Get(data.UnitIdFrom);
                 buff.BuffState = BuffState.Running;

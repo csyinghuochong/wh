@@ -2155,7 +2155,7 @@ namespace ET
         }
 
         /// <summary>
-        /// 挂上 BUFF。处理免疫、间隔与作用次数。
+        /// 挂上 BUFF。处理免疫、间隔与作用次数，并把配置的等级保存到实际 BUFF 实例供关联技能使用。
         /// </summary>
         private static bool ApplyBuff(
 
@@ -2196,7 +2196,7 @@ namespace ET
                 buffData.BuffEndTime = TimeHelper.ServerNow() + intervalMs * tickCount;
             }
 
-            if (!buffMgr.BuffFactory(buffData, caster, ctx.Handler, true, ignoreImmune, intervalMs))
+            if (!buffMgr.BuffFactory(buffData, caster, ctx.Handler, true, ignoreImmune, intervalMs, buffLevel))
             {
                 return false;
             }

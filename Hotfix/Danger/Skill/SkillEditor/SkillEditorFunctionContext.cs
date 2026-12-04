@@ -29,7 +29,8 @@ namespace ET
         public bool LastConditionResult;
 
         public int SkillId => this.Handler?.LdSkillConf?.Id ?? 0;
-        public int SkillLevel => 1;
+        /// <summary>当前树的 level；普通技能保持默认1，BUFF 关联技能使用所属 BUFF 实例保存的等级。</summary>
+        public int SkillLevel = 1;
 
         public string GetParamRaw(int index)
         {

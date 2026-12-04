@@ -10,7 +10,8 @@ namespace ET
         /// <summary>已提示过「缺少 IF结果」的技能，避免热路径刷屏。</summary>
         private static readonly HashSet<int> MissingIfResultWarnedSkills = new HashSet<int>();
 
-        public static void Execute(Skill_TreeEditor handler, SkillEditorSkillLogic logic, Unit caster = null)
+        /// <summary>创建本次树执行上下文；BUFF 回调显式传入实例等级，保证附加与恢复公式使用相同的 level。</summary>
+        public static void Execute(Skill_TreeEditor handler, SkillEditorSkillLogic logic, Unit caster = null, int skillLevel = 1)
         {
             if (handler == null || logic?.Root == null)
             {
@@ -22,6 +23,7 @@ namespace ET
                 Handler = handler,
                 Logic = logic,
                 Caster = caster ?? handler.TheUnitFrom,
+                SkillLevel = skillLevel,
             };
 
             ExecuteNode(ctx, logic.Root);

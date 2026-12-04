@@ -8,6 +8,8 @@ namespace ET
     public class BuffTransferData
     {
         public int BuffId;
+        /// <summary>创建该实例时配置的 BUFF 等级，切图、下线后继续用于关联技能的 level。</summary>
+        public int BuffLevel = 1;
         public int SkillId;
         public long UnitIdFrom;
         public string Spellcaster;
@@ -33,6 +35,9 @@ namespace ET
         /// Buff数据
         /// </summary>
         public BuffData BuffData;
+
+        /// <summary>创建时传入的 BUFF 等级；该实例的附加、刷新、触发和移除技能统一使用此值。</summary>
+        public int BuffLevel = 1;
 
         public LDSkill_Battle_Buff MBuff;
 
