@@ -255,7 +255,7 @@ namespace ET
             return false;
         }
 
-        /// <summary>命中后放技能树：TheUnitFrom=子弹 → 树里 caster.parent=主人，对齐技能体 FireSkill1。</summary>
+        /// <summary>子弹命中后由原施法者执行技能树，命中、伤害和 Buff 均沿用原施法者属性与归属。</summary>
         private static void FireOnHit(BulletComponent self, Unit hitTarget)
         {
             Unit bullet = self.GetParent<Unit>();
@@ -292,8 +292,8 @@ namespace ET
                 TargetAngle = AngleHelper.GetQuaternionAngle(bullet.Rotation),
             };
 
-            // TheUnitFrom=子弹 → 树里 caster.parent = 主人
-            Skill_TreeEditor handler = skillManager.SkillFactory(skillInfo, bullet);
+            // 子弹只负责飞行和碰撞，普通技能树中的 caster 始终是释放该子弹的单位。
+            Skill_TreeEditor handler = skillManager.SkillFactory(skillInfo, master);
             handler.TheUnitTarget = hitTarget;
             handler.ActionPosition = center;
             handler.ICheckShape = handler.CreateCheckShape(skillInfo.TargetAngle);
