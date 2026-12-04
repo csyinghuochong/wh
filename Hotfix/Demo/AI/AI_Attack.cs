@@ -10,14 +10,32 @@ namespace ET
 
         public override bool Check(AIComponent aiComponent, LDAI ldai)
         {
-            Unit target = aiComponent.UnitComponent.Get(aiComponent.TargetID);
-            if (target == null || target.IsDisposed)
+            if (aiComponent.IsRetreat != 0)
             {
-                aiComponent.TargetID = 0;
                 return false;
             }
 
-            return AIChaseStandHelper.IsInAttackPosition(aiComponent, target);
+            Unit target = aiComponent.UnitComponent.Get(aiComponent.TargetID);
+            if (target == null || target.IsDisposed || !target.IsCanBeAttack())
+            {
+                // 保留失效目标 ID 给优先执行的回撤节点判断，不能继续把尸体判为攻击站位。
+                return false;
+            }
+
+            if (!AIChaseStandHelper.IsInAttackPosition(aiComponent, target))
+            {
+                return false;
+            }
+
+            // 攻击节点先于追击判断，直接进入攻击距离时也必须推进进战状态。
+            Unit unit = aiComponent.Unit;
+            unit.GetComponent<BuffManagerComponent>().OnBattleEnter();
+            if (unit.IsBoss())
+            {
+                unit.GetComponent<NumericComponent>().ApplyValue(NumericType.BossInCombat, 1, true, true);
+            }
+
+            return true;
         }
 
         public override async ETTask Execute(AIComponent aiComponent, LDAI ldai, ETCancellationToken cancellationToken)
@@ -29,22 +47,17 @@ namespace ET
 
             for (int i = 0; i < 100000; ++i)
             {
-                int skillId = aiComponent.GetCastSkillId();
-
                 Unit target = aiComponent.UnitComponent.Get(aiComponent.TargetID);
-                if (target == null || !target.IsCanBeAttack())
+                if (target == null || target.IsDisposed || !target.IsCanBeAttack())
                 {
-                    aiComponent.TargetID = 0;
+                    // 目标在两次 AI 检查之间死亡时立即退出攻击循环，后续由回撤/跟随节点接管。
+                    aiComponent.Interrupt();
+                    unit.Stop(0);
+                    return;
                 }
 
-                float distance = 0f;
-                if (target != null)
-                {
-                    distance = PositionHelper.Distance2D(target.Position, unit.Position);
-                }
-
-                if (skillId != 0 && aiComponent.TargetID != 0 && distance <= aiComponent.ActDistance
-                    && AIChaseStandHelper.IsInAttackPosition(aiComponent, target)
+                int skillId = aiComponent.GetCastSkillId();
+                if (skillId != 0 && AIChaseStandHelper.IsInAttackPosition(aiComponent, target)
                     && skillManagerComponent.IsCanUseSkill(skillId) == ErrorCode.ERR_Success)
                 {
                     LDSkill_Battle ldSkill = LDSkill_BattleCategory.Instance.Get(skillId);

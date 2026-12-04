@@ -21,12 +21,9 @@ namespace ET
         {
             Unit unit = aiComponent.GetParent<Unit>();
             unit.GetComponent<BuffManagerComponent>().OnBattleLeave();
-            if (unit.IsBoss() || (unit.Type == UnitType.Monster && aiComponent.SceneTypeEnum == MapTypeEnum.TeamDungeon))
-            {
-                unit.GetComponent<NumericComponent>().ApplyValue(NumericType.BossInCombat, 0, true, true);
-            }
             if (unit.IsBoss())
             {
+                unit.GetComponent<NumericComponent>().ApplyValue(NumericType.BossInCombat, 0, true, true);
                 unit.GetComponent<UnitLifeComponent>()?.OnKillZhaoHuan(null);
                 unit.GetComponent<AttackRecordComponent>().ClearBeAttack();
             }

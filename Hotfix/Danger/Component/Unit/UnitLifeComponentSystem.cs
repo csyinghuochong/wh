@@ -97,13 +97,22 @@ namespace ET
                 unit.GetComponent<MountComponentServer>().Dismount();
             }
 
-            if (unit.Type == UnitType.Player && attack != null && attack.Type == UnitType.Monster)
+            if (unit.Type == UnitType.Player)
             {
-
+                // 玩家死亡先取消针对死者的追击/攻击；索敌范围内有其他有效目标就切换，没有才标记回撤。
+                // 不依赖最后一击的来源，避免持续伤害、其他玩家击杀后仍被怪物锁定；不在伤害回调内重入技能清理。
                 List<Unit> units = UnitHelper.GetUnitList(unit.DomainScene(), UnitType.Monster);
                 for (int i = 0; i < units.Count; i++)
                 {
-                    units[i].GetComponent<AttackRecordComponent>()?.OnRemoveAttackByUnit(unit.Id);
+                    Unit monster = units[i];
+                    monster.GetComponent<AttackRecordComponent>()?.OnRemoveAttackByUnit(unit.Id);
+                    AIComponent ai = monster.GetComponent<AIComponent>();
+                    if (ai == null || ai.TargetID != unit.Id)
+                    {
+                        continue;
+                    }
+
+                    ai.OnTargetLost(unit.Id);
                 }
             }
 

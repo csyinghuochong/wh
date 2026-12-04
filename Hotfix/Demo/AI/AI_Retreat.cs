@@ -22,10 +22,24 @@ namespace ET
                 return true;
             }
 
-            Unit target = aiComponent.UnitComponent.Get(aiComponent.TargetID);
-            if (target == null || target.IsDisposed)
+            if (aiComponent.TargetID == 0 && !unit.GetComponent<BuffManagerComponent>().IsInBattle)
             {
+                // 没有进入战斗的怪物继续正常巡逻，不反复触发回撤。
                 return false;
+            }
+
+            Unit target = aiComponent.UnitComponent.Get(aiComponent.TargetID);
+            bool invalidTarget = target == null || target.IsDisposed;
+            if (!invalidTarget)
+            {
+                NumericComponent targetNumeric = target.GetComponent<NumericComponent>();
+                invalidTarget = targetNumeric.GetAsLong(NumericType.HP_Current_8) <= 0 || targetNumeric.GetAsInt(NumericType.Now_Dead) != 0;
+            }
+
+            if (invalidTarget)
+            {
+                aiComponent.OnTargetLost(aiComponent.TargetID);
+                return aiComponent.IsRetreat != 0;
             }
 
             return aiComponent.ChaseRange > 0
@@ -37,13 +51,10 @@ namespace ET
             Unit unit = aiComponent.GetParent<Unit>();
             unit.GetComponent<BuffManagerComponent>().OnBattleLeave();
             bool haveStealth = false;
-            // 开始回撤即脱战，组队副本怪物同步驱动光墙；Boss 的其他清理仍沿用原逻辑。
-            if (unit.IsBoss() || (unit.Type == UnitType.Monster && aiComponent.SceneTypeEnum == MapTypeEnum.TeamDungeon))
-            {
-                unit.GetComponent<NumericComponent>().ApplyValue(NumericType.BossInCombat, 0, true, true);
-            }
+            // 所有怪物正常脱战；只有 Boss 的专用战斗数值用于副本入口等联动。
             if (unit.IsBoss())
             {
+                unit.GetComponent<NumericComponent>().ApplyValue(NumericType.BossInCombat, 0, true, true);
                 unit.GetComponent<UnitLifeComponent>()?.OnKillZhaoHuan(null);
                 unit.GetComponent<AttackRecordComponent>().ClearBeAttack();
                 haveStealth = AIGetTargetHelp.GetNearestStealth(unit);

@@ -34,8 +34,8 @@ namespace ET
             }
 
             unit.GetComponent<BuffManagerComponent>().OnBattleEnter();
-            // 组队副本普通怪也复用该数值，光墙按 Monster 配置 ID 判断战斗状态。
-            if (unit.IsBoss() || (unit.Type == UnitType.Monster && aiComponent.SceneTypeEnum == MapTypeEnum.TeamDungeon))
+            // 只有 Boss 写专用战斗标记，普通怪通过 BuffManager 维护自身进战状态。
+            if (unit.IsBoss())
             {
                 unit.GetComponent<NumericComponent>().ApplyValue(NumericType.BossInCombat, 1, true, true);
             }
