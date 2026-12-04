@@ -344,7 +344,7 @@ namespace ET
 			int oldOccTwo = roleInfo.OccTwo;
 			if (oldOccTwo != 0 && LDOccupation_TransferCategory.Instance.Contain(oldOccTwo))
 			{
-				self.RemoveOccTwoSkills(LDOccupation_TransferCategory.Instance.Get(oldOccTwo).Skill, occupationTransfer.Skill);
+				self.ReplaceOccTwoSkills(LDOccupation_TransferCategory.Instance.Get(oldOccTwo).Skill, occupationTransfer.Skill);
 			}
 
 			if (oldOccTwo != 0 && roleInfo.OccTransferCount <= 0)
@@ -984,13 +984,15 @@ namespace ET
 		}
 		
 		
-		public static void RemoveOccTwoSkills(this SkillSetComponentServer self, int[] oldSkills, int[] newSkills)
+		/// <summary>按转职配置 Skill 的相同下标替换技能 ID，保留等级、激活状态和两套技能栏；无法对应的旧技能沿用清理逻辑。</summary>
+		public static void ReplaceOccTwoSkills(this SkillSetComponentServer self, int[] oldSkills, int[] newSkills)
 		{
 			if (oldSkills == null)
 			{
 				return;
 			}
 
+			Dictionary<int, int> replaceIds = new Dictionary<int, int>();
 			HashSet<int> removeIds = new HashSet<int>();
 			for (int i = 0; i < oldSkills.Length; i++)
 			{
@@ -1005,6 +1007,11 @@ namespace ET
 				for (int i = 0; i < newSkills.Length; i++)
 				{
 					removeIds.Remove(newSkills[i]);
+					if (i < oldSkills.Length && oldSkills[i] != 0 && newSkills[i] != 0
+						&& LDSkill_BattleCategory.Instance.Contain(newSkills[i]))
+					{
+						replaceIds[oldSkills[i]] = newSkills[i];
+					}
 				}
 			}
 
@@ -1015,19 +1022,21 @@ namespace ET
 				for (int i = 0; i < baseSkills.Length; i++)
 				{
 					removeIds.Remove(baseSkills[i]);
+					replaceIds.Remove(baseSkills[i]);
 				}
-			}
-
-			if (removeIds.Count == 0)
-			{
-				return;
 			}
 
 			for (int i = self.SkillList.Count - 1; i >= 0; i--)
 			{
 				SkillPro skillPro = self.SkillList[i];
-				if (skillPro.SkillSource != SkillSourceEnum.Occupation)
+				if (skillPro.SkillSource != SkillSourceEnum.Occupation || skillPro.SkillSetType != SkillSetEnum.Skill)
 				{
+					continue;
+				}
+
+				if (replaceIds.TryGetValue(skillPro.SkillID, out int newSkillId))
+				{
+					skillPro.SkillID = newSkillId;
 					continue;
 				}
 
@@ -1037,6 +1046,22 @@ namespace ET
 				}
 
 				self.SkillList.RemoveAt(i);
+			}
+
+			foreach (List<SkillBarSlot> barList in new[] { self.SkillBarList0, self.SkillBarList1 })
+			{
+				foreach (SkillBarSlot slot in barList)
+				{
+					if (slot.SkillType != SkillSetEnum.Skill)
+					{
+						continue;
+					}
+
+					if (replaceIds.TryGetValue(slot.SkillID, out int newSkillId))
+					{
+						slot.SkillID = newSkillId;
+					}
+				}
 			}
 
 			ClearBarSkills(self.SkillBarList0, removeIds);

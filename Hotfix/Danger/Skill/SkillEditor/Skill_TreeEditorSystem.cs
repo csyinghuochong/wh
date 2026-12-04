@@ -351,8 +351,9 @@ namespace ET
                     ishape = new Rectangle();
                     (ishape as Rectangle).s_position = self.ActionPosition;
                     (ishape as Rectangle).s_forward = (Quaternion.Euler(0, targetAngle, 0) * Vector3.forward).normalized;
-                    (ishape as Rectangle).x_range = (float)(self.LdSkillConf.Range_Type_Param1) * 0.5f;
-                    (ishape as Rectangle).z_range = (float)(self.LdSkillConf.Range_Type_Param2);
+                    // 参数1为前方长度，参数2为总宽度，与客户端范围计算保持一致。
+                    (ishape as Rectangle).x_range = (float)(self.LdSkillConf.Range_Type_Param2) * 0.5f;
+                    (ishape as Rectangle).z_range = (float)(self.LdSkillConf.Range_Type_Param1);
                     break;
                 case SkillRangeType.SkillRangeRectangle_4:
                     ishape = new Rectangle_2();
