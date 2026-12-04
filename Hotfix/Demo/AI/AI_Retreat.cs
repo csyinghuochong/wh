@@ -35,6 +35,7 @@ namespace ET
         public override async ETTask Execute(AIComponent aiComponent, LDAI ldai, ETCancellationToken cancellationToken)
         {
             Unit unit = aiComponent.GetParent<Unit>();
+            unit.GetComponent<BuffManagerComponent>().OnBattleLeave();
             bool haveStealth = false;
             // 开始回撤即脱战，组队副本怪物同步驱动光墙；Boss 的其他清理仍沿用原逻辑。
             if (unit.IsBoss() || (unit.Type == UnitType.Monster && aiComponent.SceneTypeEnum == MapTypeEnum.TeamDungeon))

@@ -82,6 +82,16 @@ namespace ET
 
             this.unit.GetComponent<DBSaveComponent>().Activeted();
             this.unit.GetComponent<SkillPassiveComponent>().Activeted();
+            BuffManagerComponent buffs = this.unit.GetComponent<BuffManagerComponent>();
+            if (buffs != null)
+            {
+                // 失败回滚继续原 Buff 的计时，不使用已按目标地图筛选的快照。
+                this.unit.GetComponent<RoleInfoComponentServer>().Buffs.Clear();
+                if (buffs.m_Buffs.Count > 0)
+                {
+                    buffs.AddTimer();
+                }
+            }
             if (sceneChanged)
             {
                 MessageHelper.SendToClient(this.unit, new M2C_StartSceneChange

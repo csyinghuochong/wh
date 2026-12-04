@@ -5,6 +5,22 @@ using UnityEngine;
 
 namespace ET
 {
+    /// <summary>单位已在地图内且坐标实际变化时移除移动 Buff；出生、切图初始化坐标不触发。</summary>
+    [Event]
+    public class ChangePosition_RemoveBuff : AEventClass<EventType.ChangePosition>
+    {
+        protected override void Run(object changePosition)
+        {
+            EventType.ChangePosition args = (EventType.ChangePosition)changePosition;
+            Unit unit = args.Unit;
+            if (unit.Position == args.OldPos.Value || unit.GetComponent<AOIEntity>() == null)
+            {
+                return;
+            }
+
+            unit.GetComponent<BuffManagerComponent>()?.OnMove();
+        }
+    }
 
     [Timer(TimerType.BuffTimer)]
     public class BuffTimer : ATimer<BuffManagerComponent>
@@ -28,6 +44,7 @@ namespace ET
         public override void Awake(BuffManagerComponent self)
         {
             self.m_Buffs.Clear();
+            self.IsInBattle = false;
             self.SceneType = self.DomainScene().GetComponent<MapComponent>().MapTypeEnum;
         }
     }
@@ -189,14 +206,69 @@ namespace ET
             MapComponent mapComponent = self.DomainScene().GetComponent<MapComponent>();
         }
 
-        // Remove_Dead 暂不处理，死亡先全清
+        /// <summary>只移除配置为死亡移除的 Buff，不执行消失技能；死亡同时结束本次战斗状态。</summary>
         public static void OnDead(this BuffManagerComponent self, Unit attack)
         {
-            for (int i = 0; i < self.m_Buffs.Count; i++)
+            self.IsInBattle = false;
+            self.RemoveByCondition(config => config.Remove_Dead == 1);
+        }
+
+        /// <summary>实际移动时只清除 Remove_Move=1 的 Buff，不推进其他 Buff 的 Tick。</summary>
+        public static void OnMove(this BuffManagerComponent self)
+        {
+            self.RemoveByCondition(config => config.Remove_Move == 1);
+        }
+
+        /// <summary>进战状态首次变化时移除；怪物由 AI 调用，玩家暂不接自动判定，保留此入口。</summary>
+        public static void OnBattleEnter(this BuffManagerComponent self)
+        {
+            if (self.IsInBattle)
             {
-                self.m_Buffs[i].BuffState = BuffState.Finished;
+                return;
             }
-            self.Check();
+
+            self.IsInBattle = true;
+            self.RemoveByCondition(config => config.Remove_Battle_Enter == 1);
+        }
+
+        /// <summary>脱战状态首次变化时移除；怪物回撤时调用，玩家暂不接自动判定，保留此入口。</summary>
+        public static void OnBattleLeave(this BuffManagerComponent self)
+        {
+            if (!self.IsInBattle)
+            {
+                return;
+            }
+
+            self.IsInBattle = false;
+            self.RemoveByCondition(config => config.Remove_Battle_Leave == 1);
+        }
+
+        /// <summary>会话离线时按配置清除，保留的 Buff 继续沿用原计时。</summary>
+        public static void OnLogout(this BuffManagerComponent self)
+        {
+            self.RemoveByCondition(config => config.Remove_Logout == 1);
+        }
+
+        private static void RemoveByCondition(this BuffManagerComponent self, Func<LDSkill_Battle_Buff, bool> condition)
+        {
+            for (int i = self.m_Buffs.Count - 1; i >= 0; i--)
+            {
+                Buff buff = self.m_Buffs[i];
+                if (!condition(buff.MBuff))
+                {
+                    continue;
+                }
+
+                // 条件移除不算到期或技能打断，不触发 Skill_TimeEnd / Skill_Remove。
+                buff.IsTimeEnd = false;
+                buff.IsInterrupt = false;
+                self.FinishAndRemoveBuff(buff, i, true);
+            }
+
+            if (self.m_Buffs.Count == 0)
+            {
+                TimerComponent.Instance.Remove(ref self.Timer);
+            }
         }
 
         public static void BuffRemoveByUnit(this BuffManagerComponent self, long unitId, int buffId)
@@ -236,6 +308,7 @@ namespace ET
             }
 
             Unit unit = self.GetParent<Unit>();
+            buffData.Spellcaster = from.GetComponent<UnitInfoComponent>().UnitName;
             LDSkill_Battle_Buff ldSkillBuff = LDSkill_Battle_BuffCategory.Instance.Get(buffData.BuffId);
             if (!ignoreImmune && self.IsControlImmune(ldSkillBuff))
             {
@@ -564,12 +637,19 @@ namespace ET
             return buffnumber;
         }
 
+        /// <summary>先更新再结束；触发技能可能移动并同步移除 Buff，只继续处理仍在列表中的原实例。</summary>
         public static void Check(this BuffManagerComponent self)
         {
             int buffcnt = self.m_Buffs.Count;
             for (int i = buffcnt - 1; i >= 0; i--)
             {
+                if (i >= self.m_Buffs.Count)
+                {
+                    continue;
+                }
+
                 Buff buffHandler = self.m_Buffs[i];
+                long instanceId = buffHandler.InstanceId;
                 if (buffHandler.BuffState != BuffState.Finished)
                 {
                     buffHandler.OnUpdate();
@@ -584,9 +664,15 @@ namespace ET
                     return;
                 }
 
-                if (self.m_Buffs[i].BuffState == BuffState.Finished)
+                if (buffHandler.InstanceId != instanceId || buffHandler.BuffState != BuffState.Finished)
                 {
-                    self.FinishAndRemoveBuff(self.m_Buffs[i], i, true);
+                    continue;
+                }
+
+                int index = i < self.m_Buffs.Count && self.m_Buffs[i] == buffHandler ? i : self.m_Buffs.IndexOf(buffHandler);
+                if (index >= 0)
+                {
+                    self.FinishAndRemoveBuff(buffHandler, index, true);
                 }
             }
             if (self.m_Buffs.Count == 0)
@@ -616,7 +702,15 @@ namespace ET
             return Buffs;
         }
 
+        /// <summary>保存后暂停计时；源 Buff 保留到传送成功销毁，失败时仍可恢复原实例。</summary>
         public static void BeforeTransfer(this BuffManagerComponent self, int transfer)
+        {
+            self.SaveBuffs(transfer == 1);
+            TimerComponent.Instance.Remove(ref self.Timer);
+        }
+
+        /// <summary>切图排除 Remove_ChangeScene，下线排除 Remove_Logout；保存剩余实例和原触发时刻。</summary>
+        public static void SaveBuffs(this BuffManagerComponent self, bool changeScene)
         {
             Unit unit = self.GetParent<Unit>();
             if (unit.Type != UnitType.Player)
@@ -625,21 +719,79 @@ namespace ET
             }
             RoleInfoComponentServer unitInfoComponentServer = unit.GetComponent<RoleInfoComponentServer>();
             unitInfoComponentServer.Buffs.Clear();
-            int buffcnt = self.m_Buffs.Count;
-            for (int i = buffcnt - 1; i >= 0; i--)
+            for (int i = 0; i < self.m_Buffs.Count; i++)
             {
                 Buff buffHandler = self.m_Buffs[i];
-                int buffId = buffHandler.MBuff != null ? buffHandler.MBuff.Id : 0;
-                long buffEndTime = buffHandler.BuffEndTime;
-                buffHandler.OnFinished(false);
-                ObjectPool.Instance.Recycle(buffHandler);
-                self.m_Buffs.RemoveAt(i);
-                if (buffId <= 0)
+                if (buffHandler.BuffState == BuffState.Finished
+                    || (changeScene && buffHandler.MBuff.Remove_ChangeScene == 1)
+                    || (!changeScene && buffHandler.MBuff.Remove_Logout == 1))
                 {
                     continue;
                 }
 
-                unitInfoComponentServer.Buffs.Add(new IntStringPair() { KeyId = buffId, Value2 = buffEndTime.ToString() });
+                BuffData data = buffHandler.BuffData;
+                data.BuffEndTime = buffHandler.BuffEndTime;
+                unitInfoComponentServer.Buffs.Add(new BuffTransferData
+                {
+                    BuffId = data.BuffId,
+                    SkillId = data.SkillId,
+                    UnitIdFrom = data.UnitIdFrom,
+                    Spellcaster = data.Spellcaster,
+                    BuffEndTime = data.BuffEndTime,
+                    BeginTime = buffHandler.BeginTime,
+                    InterValTime = buffHandler.InterValTime,
+                    InterValTimeBegin = buffHandler.InterValTimeBegin,
+                });
+            }
+        }
+
+        /// <summary>目标角色构建完成后、发送角色快照前恢复；回主城再筛安全区移除，不重放初始化技能。</summary>
+        public static void RestoreBuffs(this BuffManagerComponent self)
+        {
+            Unit unit = self.GetParent<Unit>();
+            RoleInfoComponentServer roleInfo = unit.GetComponent<RoleInfoComponentServer>();
+            long now = TimeHelper.ServerNow();
+            foreach (BuffTransferData saved in roleInfo.Buffs)
+            {
+                BuffData data = new BuffData
+                {
+                    BuffId = saved.BuffId,
+                    SkillId = saved.SkillId,
+                    UnitIdFrom = saved.UnitIdFrom,
+                    Spellcaster = saved.Spellcaster,
+                    BuffEndTime = saved.BuffEndTime,
+                };
+                LDSkill_Battle_Buff config = LDSkill_Battle_BuffCategory.Instance.Get(data.BuffId);
+                if ((data.BuffEndTime > 0 && data.BuffEndTime <= now)
+                    || (self.SceneType == MapTypeEnum.MainCityScene && config.Remove_SafeArea == 1))
+                {
+                    continue;
+                }
+
+                Buff buff = self.AddChild<Buff>();
+                buff.BuffData = data;
+                buff.MBuff = config;
+                buff.TheUnitFrom = unit.GetParent<UnitComponent>().Get(data.UnitIdFrom);
+                buff.BuffState = BuffState.Running;
+                buff.BuffEndTime = data.BuffEndTime;
+                buff.BeginTime = saved.BeginTime;
+                buff.InterValTime = saved.InterValTime;
+                buff.InterValTimeBegin = saved.InterValTimeBegin;
+                buff.IsTimeEnd = false;
+                buff.IsInterrupt = false;
+                buff.IsTrigger = false;
+                self.m_Buffs.Add(buff);
+            }
+
+            roleInfo.Buffs.Clear();
+            foreach (Buff buff in self.m_Buffs)
+            {
+                buff.ApplyBuffControl();
+            }
+
+            if (self.m_Buffs.Count > 0)
+            {
+                self.AddTimer();
             }
         }
     }

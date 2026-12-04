@@ -29,9 +29,11 @@ namespace ET
             if (nearestEnemy == null)
             {
                 aiComponent.TargetID = 0;
+                unit.GetComponent<BuffManagerComponent>().OnBattleLeave();
                 return true;
             }
 
+            unit.GetComponent<BuffManagerComponent>().OnBattleEnter();
             // 组队副本普通怪也复用该数值，光墙按 Monster 配置 ID 判断战斗状态。
             if (unit.IsBoss() || (unit.Type == UnitType.Monster && aiComponent.SceneTypeEnum == MapTypeEnum.TeamDungeon))
             {

@@ -6,6 +6,7 @@ namespace ET
     {
         public long Timer;
         public int SceneType;
+        public bool IsInBattle;
 
         public List<Buff> m_Buffs = new List<Buff>();
 

@@ -36,9 +36,11 @@ namespace ET
             if (nearest == null || !nearest.IsCanBeAttack())
             {
                 aiComponent.TargetID = 0;
+                unit.GetComponent<BuffManagerComponent>().OnBattleLeave();
                 return true;
             }
 
+            unit.GetComponent<BuffManagerComponent>().OnBattleEnter();
             if (aiComponent.Unit.IsBoss())
             {
                 aiComponent.Unit.GetComponent<NumericComponent>().ApplyValue(NumericType.BossInCombat, 1, true, true);

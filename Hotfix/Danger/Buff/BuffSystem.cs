@@ -31,7 +31,7 @@ namespace ET
             self.BeginTime = TimeHelper.ServerNow();
             self.MBuff = LDSkill_Battle_BuffCategory.Instance.Get(buffData.BuffId);
             //self.DelayTime = self.MBuff.BuffDelayTime;
-            self.BuffEndTime = buffData.BuffEndTime > 0 ? buffData.BuffEndTime : self.BuffEndTime;
+            self.BuffEndTime = buffData.BuffEndTime;
             self.InterValTime = intervalMs;
             // 首次作用在 Begin+间隔：0=Init，1000/2000/...=Trigger
             self.InterValTimeBegin = self.BeginTime + (self.InterValTime > 0 ? self.InterValTime : 0);

@@ -20,6 +20,7 @@ namespace ET
         public override async ETTask Execute(AIComponent aiComponent, LDAI ldai, ETCancellationToken cancellationToken)
         {
             Unit unit = aiComponent.GetParent<Unit>();
+            unit.GetComponent<BuffManagerComponent>().OnBattleLeave();
             if (unit.IsBoss() || (unit.Type == UnitType.Monster && aiComponent.SceneTypeEnum == MapTypeEnum.TeamDungeon))
             {
                 unit.GetComponent<NumericComponent>().ApplyValue(NumericType.BossInCombat, 0, true, true);

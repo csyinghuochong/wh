@@ -264,6 +264,8 @@ namespace ET
                     }
                     dungeon.RegisterPlayer(unitId);
                 }
+                // 地图和出生坐标确定后恢复保留的 Buff，角色快照包含恢复结果；失败仍保留源角色实例。
+                unit.GetComponent<BuffManagerComponent>().RestoreBuffs();
                 // 先构建客户端角色数据，初始化失败时仍可完整回退。
                 M2C_CreateMyUnit createMyUnit = new M2C_CreateMyUnit
                 {

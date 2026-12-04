@@ -52,7 +52,7 @@ namespace ET
         public readonly M2C_RoleDataUpdate m2C_RoleDataUpdate = new M2C_RoleDataUpdate();
 
 
-        public List<IntStringPair> Buffs = new List<IntStringPair>();
+        public List<BuffTransferData> Buffs = new List<BuffTransferData>();
 
     }
 }

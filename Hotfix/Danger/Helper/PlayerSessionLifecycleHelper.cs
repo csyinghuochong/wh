@@ -121,6 +121,12 @@ namespace ET
             string oaid = dataCollationComponent.OAID;
             string lastgametime = TimeHelper.DateTimeNow().ToString();
             roleInfoComponentServer.OnOffLine();
+            BuffManagerComponent buffs = unit.GetComponent<BuffManagerComponent>();
+            if (buffs != null)
+            {
+                buffs.OnLogout();
+                buffs.SaveBuffs(false);
+            }
             dataCollationComponent.OnOffLine(lastgametime);
             unit.GetComponent<TaskComponentServer>()?.ClearUnionWorkOnlineTasks(false);
             UnitGateComponent unitGateComponent = unit.GetComponent<UnitGateComponent>();
@@ -162,10 +168,15 @@ namespace ET
                 }
                 catch
                 {
-                    // 存档或缓存清理失败时恢复邮箱，保留角色供退出流程重试。
+                    // 存档或缓存清理失败时恢复邮箱和 Buff 计时，保留角色供退出流程重试。
                     if (!unit.IsDisposed)
                     {
                         unit.AddComponent<MailBoxComponent>();
+                        BuffManagerComponent buffs = unit.GetComponent<BuffManagerComponent>();
+                        if (buffs.m_Buffs.Count > 0)
+                        {
+                            buffs.AddTimer();
+                        }
                     }
                     throw;
                 }

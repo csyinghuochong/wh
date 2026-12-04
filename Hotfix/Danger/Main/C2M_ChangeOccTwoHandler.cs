@@ -13,6 +13,15 @@ namespace ET
             SkillSetComponentServer skillSet = unit.GetComponent<SkillSetComponentServer>();
             RoleInfo roleInfoData = roleInfo.RoleInfo;
 
+            // 所有转职均先校验最低等级，通过后才允许扣费和切换职业。
+            int minLevel = LDGlobalValueCategory.Instance.GetInt(GlobalValueKey.Global_Occupation_Transfer_MinLevel);
+            if (roleInfoData.Lv < minLevel)
+            {
+                response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Level_Limit);
+                reply();
+                return;
+            }
+
             if (!LDOccupation_TransferCategory.Instance.Contain(request.OccTwoID))
             {
                 Log.Error($"C2M_ChangeOccTwoRequest.1");

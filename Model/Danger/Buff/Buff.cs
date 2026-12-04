@@ -4,6 +4,18 @@ using UnityEngine;
 
 namespace ET
 {
+    /// <summary>切图、下线保存的 Buff 数据；保留绝对结束时间和下一次触发时间，不重新执行初始化技能。</summary>
+    public class BuffTransferData
+    {
+        public int BuffId;
+        public int SkillId;
+        public long UnitIdFrom;
+        public string Spellcaster;
+        public long BuffEndTime;
+        public long BeginTime;
+        public long InterValTime;
+        public long InterValTimeBegin;
+    }
 
     public  class Buff : Entity, IAwake
     {
