@@ -229,9 +229,9 @@ namespace ET
         }
 
         /// <summary>
-        /// Time_1 生效前可被打断：Interrupt_2=1。吟唱未释放的不在这里（走 InterruptPendingSing）。
+        /// Time_1 生效前可被打断：Interrupt_2=1；controlState 非零时按受控释放配置判断。吟唱走 InterruptPendingSing。
         /// </summary>
-        public static void InterruptSkillsBeforeTime1(this SkillManagerComponent self, int skillId = 0)
+        public static void InterruptSkillsBeforeTime1(this SkillManagerComponent self, int skillId = 0, long controlState = 0)
         {
             Unit unit = self.GetParent<Unit>();
             for (int i = self.Skills.Count - 1; i >= 0; i--)
@@ -244,6 +244,11 @@ namespace ET
                 }
 
                 if (skillId != 0 && running.Id != skillId)
+                {
+                    continue;
+                }
+
+                if (controlState != 0 && !LDSkillHelper.CanInterruptByControl(unit, running, controlState))
                 {
                     continue;
                 }

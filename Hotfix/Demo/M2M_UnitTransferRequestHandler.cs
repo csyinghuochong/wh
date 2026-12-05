@@ -264,8 +264,6 @@ namespace ET
                     }
                     dungeon.RegisterPlayer(unitId);
                 }
-                // 地图和出生坐标确定后恢复保留的 Buff，角色快照包含恢复结果；失败仍保留源角色实例。
-                unit.GetComponent<BuffManagerComponent>().RestoreBuffs();
                 // 先构建客户端角色数据，初始化失败时仍可完整回退。
                 M2C_CreateMyUnit createMyUnit = new M2C_CreateMyUnit
                 {
@@ -284,6 +282,9 @@ namespace ET
                 }
 
                 response.NewInstanceId = unit.InstanceId;
+                // 提交成功才执行切图清除的消失技能，避免失败目标提前结算、源角色回滚后再次结算。
+                unit.GetComponent<BuffManagerComponent>().RestoreBuffs();
+                createMyUnit.Unit = UnitHelper.CreateUnitInfo(unit);
                 // 传送提交成功才消费首次进城标记；失败回退、重试时继续使用新手坐标。
                 if (request.SceneType == MapTypeEnum.MainCityScene)
                 {

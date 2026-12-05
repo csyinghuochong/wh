@@ -20,7 +20,7 @@ namespace ET
     }
 
     /// <summary>
-    /// 怪物吟唱：AI 点技能 → 读条 → 到点 OnUseSkill；受击/受控走 InterruptPendingSing。
+    /// 怪物吟唱：AI 点技能 → 读条 → 到点 OnUseSkill；暴击/受控走 InterruptPendingSing。
     /// 玩家吟唱仍由客户端 C2M_SingingUpdate 发起。
     /// </summary>
     public static partial class SkillManagerComponentSystem
@@ -79,8 +79,8 @@ namespace ET
             return self.SingSkillCmd != null && self.SingSkillCmd.SkillID != 0;
         }
 
-        /// <summary>受击/受控打断前摇。未在吟唱或 Interrupt_2≠1 时不处理。</summary>
-        public static void InterruptPendingSing(this SkillManagerComponent self, int skillId = 0)
+        /// <summary>暴击、受控或技能脚本触发的吟唱打断；controlState 非零时额外检查受控释放配置，Interrupt_2≠1 时不处理。</summary>
+        public static void InterruptPendingSing(this SkillManagerComponent self, int skillId = 0, long controlState = 0)
         {
             Unit unit = self.GetParent<Unit>();
             bool monsterSinging = self.IsMonsterSinging();
@@ -97,7 +97,13 @@ namespace ET
                 return;
             }
 
-            if (!LDSkillHelper.CanBeInterrupted(LDSkill_BattleCategory.Instance.Get(pendingId)))
+            LDSkill_Battle ldSkill = LDSkill_BattleCategory.Instance.Get(pendingId);
+            if (!LDSkillHelper.CanBeInterrupted(ldSkill))
+            {
+                return;
+            }
+
+            if (controlState != 0 && !LDSkillHelper.CanInterruptByControl(unit, ldSkill, controlState))
             {
                 return;
             }

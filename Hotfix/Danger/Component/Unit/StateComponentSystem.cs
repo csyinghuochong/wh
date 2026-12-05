@@ -205,10 +205,11 @@ namespace ET
             }
 
             SkillManagerComponent skillManager = unit.GetComponent<SkillManagerComponent>();
-            skillManager?.InterruptPendingSing();
-            if (StateTypeEnum.IsHardControl(nowStateType))
+            // 每个技能分别按可打断及受控释放配置判断，吟唱与已出手前摇使用相同规则。
+            if (nowStateType != StateTypeEnum.None)
             {
-                skillManager?.InterruptSkillsBeforeTime1();
+                skillManager?.InterruptPendingSing(controlState: nowStateType);
+                skillManager?.InterruptSkillsBeforeTime1(controlState: nowStateType);
             }
 
             unit.GetComponent<SkillPassiveComponent>().StateTypeAdd(nowStateType);

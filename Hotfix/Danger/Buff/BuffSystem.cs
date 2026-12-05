@@ -95,7 +95,7 @@ namespace ET
             }
         }
 
-        /// <param name="interrupt">被驱散、顶掉、技能移除为 true。切场景 / 死亡传 false。到期看 IsTimeEnd。</param>
+        /// <param name="interrupt">实际移除且需要消失技能时为 true；编辑器禁用消失技能时为 false。自然到期另看 IsTimeEnd。</param>
         public static void OnFinished(this Buff self, bool interrupt = false)
         {
             self.RemoveBuffControl();
@@ -109,7 +109,7 @@ namespace ET
                 SkillManagerComponentSystem.ExecuteLinkedSkill(self.MBuff.Skill_TimeEnd, self.TheUnitFrom, self.TheUnitBelongto, isBuffSkill: true, skillLevel: self.BuffLevel);
             }
 
-            // 到期和被提前清掉都放消失技能（延时结算、属性还原）。切场景、死亡不放。
+            // 自然到期和按配置清除都执行消失技能；显式禁用消失技能的编辑器移除仍可跳过。
             if ((self.IsTimeEnd || interrupt) && self.MBuff.Skill_Remove > 0)
             {
                 SkillManagerComponentSystem.ExecuteLinkedSkill(self.MBuff.Skill_Remove, self.TheUnitFrom, self.TheUnitBelongto, isBuffSkill: true, skillLevel: self.BuffLevel);

@@ -17,6 +17,8 @@ namespace ET
         public long BeginTime;
         public long InterValTime;
         public long InterValTimeBegin;
+        /// <summary>本次切图按配置清除；随原属性一起送到目标，在传送提交成功后执行移除技能。</summary>
+        public bool RemoveOnRestore;
     }
 
     public  class Buff : Entity, IAwake
@@ -61,7 +63,7 @@ namespace ET
         /// <summary>OnUpdate 判定到期后为 true，OnFinished 发 Skill_TimeEnd。</summary>
         public bool IsTimeEnd;
 
-        /// <summary>被驱散/顶掉/技能移除。切场景、到期、死亡不加。到期另看 IsTimeEnd，同样放消失技能。</summary>
+        /// <summary>非自然到期的实际移除需要执行消失技能；编辑器明确禁用消失技能时为 false。</summary>
         public bool IsInterrupt;
     }
 }

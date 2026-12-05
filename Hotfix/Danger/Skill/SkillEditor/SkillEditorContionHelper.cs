@@ -91,7 +91,10 @@ namespace ET
 
             if (result == (long)SkillEditorHitResult.Crit)
             {
-                target.GetComponent<SkillManagerComponent>()?.InterruptSkillsBeforeTime1();
+                // 暴击才触发受击打断；读条与已出手前摇分别检查自身 Interrupt_2 配置。
+                SkillManagerComponent skillManager = target.GetComponent<SkillManagerComponent>();
+                skillManager?.InterruptPendingSing();
+                skillManager?.InterruptSkillsBeforeTime1();
             }
 
             ApplyHate(caster, target, hateInit, hateGrowth, skillLevel);

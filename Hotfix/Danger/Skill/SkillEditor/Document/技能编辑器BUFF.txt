@@ -20,7 +20,9 @@ INFORM_CLIENT_HIT_SUCCESS 参数为：施法者、受击者、技能 ID、等级
 自然到期：先 Skill_TimeEnd，再 Skill_Remove。
 被提前移除/顶替：触发 Skill_Remove，不触发 Skill_TimeEnd。
 技能编辑器移除函数配置“触发消失技能=false”时不触发 Skill_Remove。
-死亡、切场景等清理不保证触发上述消失技能，不能按“任何原因消失都触发”使用。
+移动、进战、脱战、死亡、下线等按配置清除时执行 Skill_Remove，不执行 Skill_TimeEnd。
+切图按配置清除及进入安全区清除，在目标传送提交成功后执行 Skill_Remove；失败回滚保留源实例，不提前还原。
+切图、下线保留的 Buff 不重复执行 Skill_Init；恢复时已过期的 Buff 只执行 Skill_Remove，避免残留属性。
 
 刷新沿用已有 BUFF 实例，更新来源、计时和数据，执行 Skill_Refresh。
 这个已经做了

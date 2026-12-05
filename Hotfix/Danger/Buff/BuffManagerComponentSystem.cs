@@ -97,7 +97,8 @@ namespace ET
 
                 if (GetFromUnitId(buff) == unitId)
                 {
-                    buff.BuffState = BuffState.Finished;
+                    buff.IsTimeEnd = false;
+                    MarkInterrupt(buff);
                 }
             }
         }
@@ -206,7 +207,7 @@ namespace ET
             MapComponent mapComponent = self.DomainScene().GetComponent<MapComponent>();
         }
 
-        /// <summary>只移除配置为死亡移除的 Buff，不执行消失技能；死亡同时结束本次战斗状态。</summary>
+        /// <summary>死亡清除配置指定的 Buff 并执行消失技能，不执行时间结束技能；同时结束本次战斗状态。</summary>
         public static void OnDead(this BuffManagerComponent self, Unit attack)
         {
             self.IsInBattle = false;
@@ -251,18 +252,27 @@ namespace ET
 
         private static void RemoveByCondition(this BuffManagerComponent self, Func<LDSkill_Battle_Buff, bool> condition)
         {
-            for (int i = self.m_Buffs.Count - 1; i >= 0; i--)
+            if (self.m_Buffs.Count == 0)
             {
-                Buff buff = self.m_Buffs[i];
-                if (!condition(buff.MBuff))
+                return;
+            }
+
+            // 回调可能同步清除其它 Buff，快照实例标识，避免列表变化或对象池复用导致重复清除。
+            var removals = self.m_Buffs.Where(buff => buff.BuffState != BuffState.Finished && condition(buff.MBuff)).Reverse()
+                .Select(buff => (Buff: buff, InstanceId: buff.InstanceId)).ToArray();
+            foreach (var removal in removals)
+            {
+                Buff buff = removal.Buff;
+                int index = self.m_Buffs.IndexOf(buff);
+                if (index < 0 || buff.InstanceId != removal.InstanceId)
                 {
                     continue;
                 }
 
-                // 条件移除不算到期或技能打断，不触发 Skill_TimeEnd / Skill_Remove。
+                // 条件清除只触发 Skill_Remove，不冒充自然到期。
                 buff.IsTimeEnd = false;
-                buff.IsInterrupt = false;
-                self.FinishAndRemoveBuff(buff, i, true);
+                MarkInterrupt(buff);
+                self.FinishAndRemoveBuff(buff, index, true);
             }
 
             if (self.m_Buffs.Count == 0)
@@ -717,7 +727,7 @@ namespace ET
             TimerComponent.Instance.Remove(ref self.Timer);
         }
 
-        /// <summary>切图排除 Remove_ChangeScene，下线排除 Remove_Logout；保存剩余实例和原触发时刻。</summary>
+        /// <summary>保存原实例和触发时刻；切图清除延后至目标提交成功执行，源角色保留以供失败回滚。</summary>
         public static void SaveBuffs(this BuffManagerComponent self, bool changeScene)
         {
             Unit unit = self.GetParent<Unit>();
@@ -731,7 +741,6 @@ namespace ET
             {
                 Buff buffHandler = self.m_Buffs[i];
                 if (buffHandler.BuffState == BuffState.Finished
-                    || (changeScene && buffHandler.MBuff.Remove_ChangeScene == 1)
                     || (!changeScene && buffHandler.MBuff.Remove_Logout == 1))
                 {
                     continue;
@@ -750,11 +759,12 @@ namespace ET
                     BeginTime = buffHandler.BeginTime,
                     InterValTime = buffHandler.InterValTime,
                     InterValTimeBegin = buffHandler.InterValTimeBegin,
+                    RemoveOnRestore = changeScene && buffHandler.MBuff.Remove_ChangeScene == 1,
                 });
             }
         }
 
-        /// <summary>目标角色构建完成后、发送角色快照前恢复；回主城再筛安全区移除，不重放初始化技能。</summary>
+        /// <summary>传送提交成功后恢复实例；切图、安全区及恢复时已过期的实例执行消失技能，不重放初始化或时间结束技能。</summary>
         public static void RestoreBuffs(this BuffManagerComponent self)
         {
             Unit unit = self.GetParent<Unit>();
@@ -771,32 +781,43 @@ namespace ET
                     BuffEndTime = saved.BuffEndTime,
                 };
                 LDSkill_Battle_Buff config = LDSkill_Battle_BuffCategory.Instance.Get(data.BuffId);
-                if ((data.BuffEndTime > 0 && data.BuffEndTime <= now)
-                    || (self.SceneType == MapTypeEnum.MainCityScene && config.Remove_SafeArea == 1))
-                {
-                    continue;
-                }
-
                 Buff buff = self.AddChild<Buff>();
                 buff.BuffData = data;
                 buff.BuffLevel = saved.BuffLevel;
                 buff.MBuff = config;
                 buff.TheUnitFrom = unit.GetParent<UnitComponent>().Get(data.UnitIdFrom);
-                buff.BuffState = BuffState.Running;
                 buff.BuffEndTime = data.BuffEndTime;
                 buff.BeginTime = saved.BeginTime;
                 buff.InterValTime = saved.InterValTime;
                 buff.InterValTimeBegin = saved.InterValTimeBegin;
                 buff.IsTimeEnd = false;
-                buff.IsInterrupt = false;
+                buff.IsInterrupt = saved.RemoveOnRestore || (data.BuffEndTime > 0 && data.BuffEndTime <= now)
+                    || (self.SceneType == MapTypeEnum.MainCityScene && config.Remove_SafeArea == 1);
+                // 待清除实例不能被其它消失技能刷新复用；回调新加的同 ID Buff 应按新实例处理。
+                buff.BuffState = buff.IsInterrupt ? BuffState.Finished : BuffState.Running;
                 buff.IsTrigger = false;
                 self.m_Buffs.Add(buff);
             }
 
             roleInfo.Buffs.Clear();
-            foreach (Buff buff in self.m_Buffs)
+            // 先建好全部实例，避免移除技能增删 Buff 时影响快照恢复；源角色未提交时不执行这些回调。
+            var restoredBuffs = self.m_Buffs.Select(buff => (Buff: buff, InstanceId: buff.InstanceId)).ToArray();
+            foreach (var removal in restoredBuffs.Where(restored => restored.Buff.IsInterrupt))
             {
-                buff.ApplyBuffControl();
+                int index = self.m_Buffs.IndexOf(removal.Buff);
+                if (index >= 0 && removal.Buff.InstanceId == removal.InstanceId)
+                {
+                    self.FinishAndRemoveBuff(removal.Buff, index, false);
+                }
+            }
+
+            // 只对恢复后仍存活的原实例补控制状态，新建 Buff 已由初始化入口处理。
+            foreach (var restored in restoredBuffs)
+            {
+                if (restored.Buff.InstanceId == restored.InstanceId && self.m_Buffs.Contains(restored.Buff))
+                {
+                    restored.Buff.ApplyBuffControl();
+                }
             }
 
             if (self.m_Buffs.Count > 0)
