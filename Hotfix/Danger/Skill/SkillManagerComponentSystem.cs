@@ -658,6 +658,7 @@ namespace ET
         /// TheUnitFrom=caster，TheUnitTarget=target。技能体 caster 无 SkillManager 时用 MasterId 主人。
         /// BUFF 回调的脚本 caster 使用持有者 target，buff.parent 仍为原施法者。
         /// skillLevel 为本次关联技能的 level；BUFF 回调传实例保存的等级，普通关联技能默认1。
+        /// 范围子技能在实际触发位置重新收集目标；技能体的目标关系按其施法者判断，脚本 caster 仍保留技能体。
         /// 子技能必须有 Skill_Battle 行，没有直接 return。
         /// </summary>
         public static void ExecuteLinkedSkill(int skillId, Unit caster, Unit target, bool isBuffSkill = false, int skillLevel = 1)
@@ -707,7 +708,18 @@ namespace ET
             handler.TheUnitTarget = target;
             handler.ActionPosition = center;
             handler.HurtIds.Clear();
-            handler.OnAddHurtIds(target.Id);
+            if (handler.LdSkillConf.Range_Type == SkillRangeType.SkillRangeSingle_0)
+            {
+                handler.OnAddHurtIds(target.Id);
+            }
+            else
+            {
+                Unit targetCaster = from.Type == UnitType.Summon ? FlyHeightHelper.GetCaster(from) : from;
+                if (targetCaster != null)
+                {
+                    handler.CollectSkillTargets(targetCaster);
+                }
+            }
 
             if (SkillEditorTreeRegistry.TryGetTree(skillId, out SkillEditorSkillLogic logic))
             {

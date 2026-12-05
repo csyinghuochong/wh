@@ -226,7 +226,7 @@ namespace ET
         /// <summary>
         /// Collect targets for SkillEditor tree (v0 targets). Does not trigger hurt/buff - tree nodes handle that.
         /// </summary>
-        public static void CollectSkillTargets(this Skill_TreeEditor self)
+        public static void CollectSkillTargets(this Skill_TreeEditor self, Unit targetCaster = null)
         {
             if (self.TheUnitFrom.IsDisposed)
             {
@@ -244,7 +244,7 @@ namespace ET
             // NeedTarget 控制施法是否需要目标；范围技能仍按配置形状收集全部受击单位。
             if (self.LdSkillConf.Range_Type != SkillRangeType.SkillRangeSingle_0)
             {
-                self.CollectSkillTargetsInShape(unitComponent);
+                self.CollectSkillTargetsInShape(unitComponent, targetCaster);
                 return;
             }
 
@@ -270,7 +270,7 @@ namespace ET
                 }
                 else
                 {
-                    self.CollectSkillTargetsInShape(unitComponent);
+                    self.CollectSkillTargetsInShape(unitComponent, targetCaster);
                 }
 
                 return;
@@ -288,10 +288,11 @@ namespace ET
                 return;
             }
 
-            self.CollectSkillTargetsInShape(unitComponent);
+            self.CollectSkillTargetsInShape(unitComponent, targetCaster);
         }
 
-        private static void CollectSkillTargetsInShape(this Skill_TreeEditor self, UnitComponent unitComponent)
+        /// <summary>范围内逐个筛选有效目标；关联技能可指定用于敌我判断的施法者，不改变技能树 caster。</summary>
+        private static void CollectSkillTargetsInShape(this Skill_TreeEditor self, UnitComponent unitComponent, Unit targetCaster)
         {
             List<Unit> entities = unitComponent.GetAll();
             for (int i = entities.Count - 1; i >= 0; i--)
@@ -303,7 +304,7 @@ namespace ET
                     continue;
                 }
 
-                if (!self.SkillCanAttackUnit(uu))
+                if (!LDSkillHelper.IsValidTarget(targetCaster ?? self.TheUnitFrom, uu, self.LdSkillConf))
                 {
                     continue;
                 }
