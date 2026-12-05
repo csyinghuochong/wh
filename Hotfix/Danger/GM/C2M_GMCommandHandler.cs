@@ -479,6 +479,24 @@ namespace ET
                     HitFlyServerHelper.GmNearbyMonsters(unit);
                     return;
                 }
+                if (message.GMMsg == "def10#")
+                {
+                    if (unit.Type != UnitType.Player)
+                    {
+                        return;
+                    }
+
+                    // defense10#：物防、法防上下限的战斗倍率乘 10，重算并同步；重复执行继续乘 10。
+                    NumericComponent numeric = unit.GetComponent<NumericComponent>();
+                    foreach (int attrId in new[] { NumericType.PDEF_Min_41, NumericType.PDEF_Max_42,
+                                 NumericType.MDEF_Min_51, NumericType.MDEF_Max_52 })
+                    {
+                        float percentDelta = (1f + numeric.GetAsFloat(AttrLayer.FightPercent(attrId))) * 9f;
+                        numeric.ChangeAttrPercent(null, attrId, percentDelta, 0);
+                    }
+
+                    return;
+                }
                 if (message.GMMsg.Contains("addspeed#"))
                 {
 					int addspeed = int.Parse(message.GMMsg.Split("#")[1]);

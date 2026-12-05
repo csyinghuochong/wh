@@ -62,6 +62,7 @@ namespace ET
 
             CopySkillCmd(skillcmd, self.SingSkillCmd);
             self.SingSkillCmd.SingValue = 1f;
+            LDSkillHelper.BeginSingingRigidity(unit, ldSkill);
 
             string stateValue = $"{skillcmd.SkillID}_{skillcmd.TargetAngle}";
             int stateTime = (int)(ldSkill.Skill_Time * 1000);
@@ -69,7 +70,7 @@ namespace ET
             TimerComponent.Instance?.Remove(ref self.SingTimer);
             self.SingTimer = TimerComponent.Instance.NewOnceTimer(
                     TimeHelper.ServerNow() + stateTime, TimerType.SkillSingTimer, self);
-            BroadcastMonsterSinging(unit, stateValue, 1, stateTime);
+            BroadcastSinging(unit, stateValue, 1, stateTime);
             return true;
         }
 
@@ -81,13 +82,11 @@ namespace ET
         /// <summary>受击/受控打断前摇。未在吟唱或 Interrupt_2≠1 时不处理。</summary>
         public static void InterruptPendingSing(this SkillManagerComponent self, int skillId = 0)
         {
-            if (!self.IsMonsterSinging())
-            {
-                return;
-            }
-
-            int pendingId = self.SingSkillCmd.SkillID;
-            if (skillId != 0 && pendingId != skillId)
+            Unit unit = self.GetParent<Unit>();
+            bool monsterSinging = self.IsMonsterSinging();
+            // 玩家与怪物共用技能匹配、可打断校验；通过后再分别取消服务端计时器或通知客户端停条。
+            int pendingId = monsterSinging ? self.SingSkillCmd.SkillID : unit.GetComponent<StateComponent>().SingingSkillId;
+            if (pendingId == 0 || skillId != 0 && pendingId != skillId)
             {
                 return;
             }
@@ -103,7 +102,14 @@ namespace ET
                 return;
             }
 
-            self.ClearMonsterSing();
+            if (monsterSinging)
+            {
+                self.ClearMonsterSing();
+                return;
+            }
+
+            LDSkillHelper.EndSingingRigidity(unit, true);
+            BroadcastSinging(unit, "0_0", 2);
         }
 
         public static void OnMonsterSingComplete(this SkillManagerComponent self)
@@ -148,10 +154,11 @@ namespace ET
                 return;
             }
 
-            BroadcastMonsterSinging(unit, "0", 2);
+            LDSkillHelper.EndSingingRigidity(unit, true);
+            BroadcastSinging(unit, "0", 2);
         }
 
-        private static void BroadcastMonsterSinging(Unit unit, string stateValue, int operateType, int stateTime = 0)
+        private static void BroadcastSinging(Unit unit, string stateValue, int operateType, int stateTime = 0)
         {
             MessageHelper.Broadcast(unit, new M2C_SingingUpdate()
             {

@@ -10,6 +10,7 @@ namespace ET
             self.CurrentStateType = StateTypeEnum.None;
             self.RigidityEndTime = 0;
             self.RigiditySkillId = 0;
+            self.SingingSkillId = 0;
         }
     }
 #endif
@@ -30,6 +31,7 @@ namespace ET
             self.CurrentStateType = StateTypeEnum.None;
             self.RigidityEndTime = 0;
             self.RigiditySkillId = 0;
+            self.SingingSkillId = 0;
         }
 
         /// <summary>记录硬直结束的本地时间戳（毫秒）和实际技能 ID；只记录状态，动作及操作权限由调用方检查。</summary>
@@ -37,6 +39,10 @@ namespace ET
         {
             self.RigidityEndTime = addTime;
             self.RigiditySkillId = skillId;
+            if (addTime == 0)
+            {
+                self.SingingSkillId = 0;
+            }
         }
 
         /// <summary>本地时间尚未到达硬直结束时间则为 true；到达结束时刻即解除，无需另设计时器清零。</summary>
@@ -60,11 +66,11 @@ namespace ET
                     && self.GetParent<Unit>().GetComponent<NumericComponent>().GetAsInt(NumericType.Now_Dead) == 0;
         }
 
-        public static int CanUseSkill(this StateComponent self, LDSkill_Battle ldSkill, bool checkDead)
+        public static int CanUseSkill(this StateComponent self, LDSkill_Battle ldSkill, bool checkDead, bool singComplete = false)
         {
            
-            // Time_2 内不能再次主动施法；即使 Limit_Move/Limit_Rotate 都为 0，也不能用新技能替换当前动作。
-            if (self.IsRigidity())
+            // Time_2 内禁止新施法；服务端确认本次吟唱完成后，仅放行它自己的出手，仍检查后续控制及死亡状态。
+            if (self.IsRigidity() && !singComplete)
             {
                 return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Battle_Skill_Rigidity);
             }

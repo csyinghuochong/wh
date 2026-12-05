@@ -279,7 +279,11 @@ namespace ET
 
             LDSkillHelper.PrepareSkillCmd(unit, skillcmd);
 
-            int errorCode = self.IsCanUseSkill(skillcmd, zhudong, checkDead);
+            int errorCode = self.IsCanUseSkill(skillcmd, out bool singComplete, zhudong, checkDead);
+            if (singComplete && errorCode != ErrorCode.ERR_Success)
+            {
+                LDSkillHelper.EndSingingRigidity(unit, true);
+            }
             if (zhudong && errorCode != ErrorCode.ERR_Success)
             {
                 m2C_Skill.Error = errorCode;
@@ -300,8 +304,17 @@ namespace ET
             List<SkillInfo> skillList = self.GetRandomSkills(skillcmd, weaponSkillid);
             if (skillList == null ||  skillList.Count == 0)
             {
+                if (singComplete)
+                {
+                    LDSkillHelper.EndSingingRigidity(unit, true);
+                }
                 m2C_Skill.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail);
                 return m2C_Skill;
+            }
+
+            if (singComplete)
+            {
+                LDSkillHelper.EndSingingRigidity(unit, false);
             }
 
             unit.Rotation = Quaternion.Euler(0, skillcmd.TargetAngle, 0);
@@ -330,9 +343,9 @@ namespace ET
                 handlerList.Add(skillAction);
             }
 
-            if (zhudong)
+            if (zhudong && !singComplete)
             {
-                // 主动施法成功后按 Time_2（秒）设置服务端硬直，拒绝硬直内再次主动施法；客户端据广播同步动作锁。
+                // 非吟唱从出手开始 Time_2；吟唱已经在抬手时计时，完成后不可重新延长。
                 unit.GetComponent<StateComponent>().SetRigidityEndTime(
                         TimeHelper.ClientNow() + (long)(weaponLdSkill.Time_2 * 1000), weaponLdSkill.Id);
             }
@@ -539,10 +552,18 @@ namespace ET
             return skillcd;
         }
 
-        //技能是否可以使用
-        public static int IsCanUseSkill(this SkillManagerComponent self, C2M_SkillCmd skillcmd, bool zhudong = true, bool checkDead = true)
+        /// <summary>统一验证施法指令；singComplete 表示匹配当前吟唱，能否出手仍以返回错误码为准，失败时据此清理原硬直。</summary>
+        public static int IsCanUseSkill(this SkillManagerComponent self, C2M_SkillCmd skillcmd, out bool singComplete, bool zhudong = true, bool checkDead = true)
         {
-            return self.IsCanUseSkill(skillcmd.SkillID, skillcmd.TargetID, zhudong, checkDead);
+            StateComponent state = self.GetParent<Unit>().GetComponent<StateComponent>();
+            singComplete = zhudong && skillcmd.SingValue > 0 && state.SingingSkillId == skillcmd.SkillID;
+            // 吟唱完成标记必须对应服务端已开始且未被打断的读条，不能用客户端标记绕过硬直。
+            if (zhudong && skillcmd.SingValue > 0 && !singComplete)
+            {
+                return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail);
+            }
+
+            return self.IsCanUseSkill(skillcmd.SkillID, skillcmd.TargetID, zhudong, checkDead, singComplete);
         }
 
         public static int IsCanUseSkill(this SkillManagerComponent self, int nowSkillID, bool zhudong = true, bool checkDead = true)
@@ -550,7 +571,7 @@ namespace ET
             return self.IsCanUseSkill(nowSkillID, 0, zhudong, checkDead);
         }
 
-        public static int IsCanUseSkill(this SkillManagerComponent self, int nowSkillID, long targetId, bool zhudong = true, bool checkDead = true)
+        public static int IsCanUseSkill(this SkillManagerComponent self, int nowSkillID, long targetId, bool zhudong = true, bool checkDead = true, bool singComplete = false)
         {
             if (self.CheckChongJi(nowSkillID))
             { 
@@ -612,7 +633,7 @@ namespace ET
                 return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Battle_Skill_CD);
             }
 
-            int stateError = stateComponent.CanUseSkill(ldSkill, checkDead);
+            int stateError = stateComponent.CanUseSkill(ldSkill, checkDead, singComplete);
             if (stateError != ErrorCode.ERR_Success)
             {
                 return stateError;

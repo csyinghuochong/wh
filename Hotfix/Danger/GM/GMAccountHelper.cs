@@ -38,7 +38,7 @@ namespace ET
                 || config.Diamond_Num < 0 || config.Tie_Diamond_Num < 0
                 || config.Gold_Num < 0 || config.Silver_Num < 0 || config.Copper_Num < 0
                 || config.Tie_Gold_Num < 0 || config.Tie_Silver_Num < 0 || config.Tie_Copper_Num < 0
-                || config.Skill < 0 || config.Skill > 2
+                || config.skill_point < 0 || config.Skill < 0 || config.Skill > 2
                 || (config.Main_Task_Id > 0 && (!LDTask_1Category.Instance.Contain(config.Main_Task_Id)
                     || LDTask_1Category.Instance.Get(config.Main_Task_Id).Type != 1))
                 || (config.Is_All_Mount == 1 && (config.Mount_Level <= 0 || !LDExp_LvCategory.Instance.Contain(config.Mount_Level))))
@@ -77,6 +77,8 @@ namespace ET
             SetCurrency(role, 2, config.Tie_Diamond_Num);
             SetCurrency(role, 4, (long)config.Gold_Num * 10000 + (long)config.Silver_Num * 100 + config.Copper_Num);
             SetCurrency(role, 5, (long)config.Tie_Gold_Num * 10000 + (long)config.Tie_Silver_Num * 100 + config.Tie_Copper_Num);
+            // ItemType=3、ItemId=10 的技能点沿用模板覆盖规则，按差额同步并随角色存档。
+            SetCurrency(role, UserDataType.Sp, config.skill_point);
             role.RoleInfo.Sign = config.Personal_Sign;
 
             ApplyEquipment(unit, equipment, replaced);

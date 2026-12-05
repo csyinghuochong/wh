@@ -259,7 +259,8 @@ namespace ET
             }
             else if (target.Type == UnitType.Player)
             {
-                // 玩家吟唱在客户端读条，服务器只广播停条
+                // 玩家在客户端读条；服务端先清除抬手硬直，再广播停条。
+                LDSkillHelper.EndSingingRigidity(target, true);
                 MessageHelper.Broadcast(target, new M2C_SingingUpdate()
                 {
                     UnitId = target.Id,
