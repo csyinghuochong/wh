@@ -1,4 +1,4 @@
-﻿using OfficeOpenXml.FormulaParsing.Excel.Functions.Database;
+using OfficeOpenXml.FormulaParsing.Excel.Functions.Database;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -136,7 +136,7 @@ namespace ET
                 out double normalMax);
 
             // 【文档】常规分摊数=2 → 442/2 ~ 669/2 = 221 ~ 334.5
-            int normalSplit = Math.Max(1, ctx.GetParamInt(35, 1));
+            int normalSplit = Math.Max(1, ctx.GetParamInt(36, 1));
             normalMin /= normalSplit;
             normalMax /= normalSplit;
             // 【文档】如果最大值 < 最小值，则最大值 = 最小值
@@ -168,7 +168,7 @@ namespace ET
             }
 
             // 【文档第二段】五系附伤，分摊后逐系 max(0, 攻击附伤+技能附伤/分摊-抵抗)，求和=185
-            long elementalDamage = ResolveElementalDamage(ctx, caster, target, 37);
+            long elementalDamage = ResolveElementalDamage(ctx, caster, target, 38);
 
             // 【文档第三段】生命比例附伤；参数 26=true 时同样乘伤害率
             long hpDamage = ResolveHpDamage(
@@ -187,8 +187,8 @@ namespace ET
                 return;
             }
 
-            // 参数 38：是否无视护盾；先扣护盾再扣 HP_Current_8
-            bool ignoreShield = GetParamBool(ctx, 38, false);
+            // 参数 39：是否无视护盾；先扣护盾再扣 HP_Current_8
+            bool ignoreShield = GetParamBool(ctx, 39, false);
             int damageType = rs >= (long)SkillEditorHitResult.Crit ? 1 : 0;
             ctx.SetVariable("damageTotal", totalDamage);
             ApplyDamage(caster, target, targetNumeric, totalDamage, skillId, ignoreShield, damageType);
@@ -201,13 +201,13 @@ namespace ET
             //    Log.Console($"[技能计时][服务端][扣血] 时间={TimeHelper.DateTimeNow():HH:mm:ss.fff} skill={skillId} caster={caster.Id} target={target.Id} 实际耗时={now - begin}ms Time_1={time1Ms}ms damage={totalDamage} hp={targetNumeric.GetAsLong(NumericType.HP_Current_8)}");
             //}
 
-            // 参数 32~34：三类伤害的吸血比例
-            ApplyLifeSteal(caster, casterNumeric, normalDamage, GetParamDouble(ctx, 32, 0d), skillId);
-            ApplyLifeSteal(caster, casterNumeric, hpDamage, GetParamDouble(ctx, 33, 0d), skillId);
-            ApplyLifeSteal(caster, casterNumeric, elementalDamage, GetParamDouble(ctx, 34, 0d), skillId);
+            // 参数 33~35：三类伤害的吸血比例
+            ApplyLifeSteal(caster, casterNumeric, normalDamage, GetParamDouble(ctx, 33, 0d), skillId);
+            ApplyLifeSteal(caster, casterNumeric, hpDamage, GetParamDouble(ctx, 34, 0d), skillId);
+            ApplyLifeSteal(caster, casterNumeric, elementalDamage, GetParamDouble(ctx, 35, 0d), skillId);
 
-            // 参数 39：仇恨倍率（供仇恨系统读取）
-            double hateMultiplier = GetParamDouble(ctx, 39, 1d);
+            // 参数 40：仇恨倍率（供仇恨系统读取）
+            double hateMultiplier = GetParamDouble(ctx, 40, 1d);
             if (hateMultiplier > 0d && Log.IsDebugEnabled)
             {
                 Log.Debug(
@@ -225,7 +225,7 @@ namespace ET
         /// CALCULATE_HEAL_DAMAGE。
         /// 参数表来源：SkillEditor_v1/bin/Debug/DocEditor界面配置.xml → function name=CALCULATE_HEAL_DAMAGE 的 param_format（共 26 项，下标 0 起）。
         /// 常规段复用 ResolveBaseDamageRange（与 CALCULATE_PHYSICS/MAGIC_DAMAGE 参数 4~17 同布局）；
-        /// 生命比例段对齐伤害侧 ResolveHpDamage 的 min(HP_Max×比例,上限) 写法（伤害用参数 22~25/36，治疗用 19~22/24）。
+        /// 生命比例段对齐伤害侧 ResolveHpDamage 的 min(HP_Max×比例,上限) 写法（伤害用参数 22~25/37，治疗用 19~22/24）。
         /// 治疗不做破防/减伤。威力全 0 时可靠 8~13 常数项出固定治疗（如初级生命药剂常数 1000）。
         /// </summary>
         public static void CalculateHeal(SkillEditorFunctionContext ctx)
@@ -287,7 +287,7 @@ namespace ET
             //baseMax：常规伤害 / 治疗上限
 
             // —— 参数 23：常规治疗分摊数（界面「常规治疗分摊数」，默认 1）——
-            // 对照伤害 CalculateDamage 参数 35「常规分摊数」：区间先除分摊再随机
+            // 对照伤害 CalculateDamage 参数 36「常规分摊数」：区间先除分摊再随机
             int normalSplit = Math.Max(1, ctx.GetParamInt(23, 1));
             normalMin /= normalSplit;
             normalMax /= normalSplit;
@@ -311,7 +311,7 @@ namespace ET
             //   21 目标最大生命比例治疗 1=100%
             //   22 目标生命治疗最大值
             //   24 生命治疗分摊数（默认 1）
-            // 算法来源：本文件 ResolveHpDamage（伤害参数 22/23 施法者、24/25 目标、36 生命分摊）
+            // 算法来源：本文件 ResolveHpDamage（伤害参数 22/23 施法者、24/25 目标、37 生命分摊）
             //   单端 = CapPercentDamage(HP_Max, 比例, 上限) = min(HP_Max×比例, 上限>0?上限:不封顶)
             //   施法者部分再 / 生命分摊数；目标部分不分摊（与伤害文档一致）
             // 治疗差异：不做伤害参数 26 那种「是否套减伤」；治疗直接加血
@@ -340,7 +340,7 @@ namespace ET
             ctx.SetVariable("damageTotal", totalHeal);
             ctx.SetVariable("healTotal", totalHeal);
 
-            // —— 参数 25：仇恨倍率（界面「仇恨倍率」，默认 1；当前仅日志，对照伤害参数 39）——
+            // —— 参数 25：仇恨倍率（界面「仇恨倍率」，默认 1；当前仅日志，对照伤害参数 40）——
             double hateMultiplier = GetParamDouble(ctx, 25, 1d);
             if (hateMultiplier > 0d && Log.IsDebugEnabled)
             {
@@ -441,13 +441,17 @@ namespace ET
             Unit target,
             int splitParamIndex)
         {
-            // 参数 37：五系分摊数（文档示例=2）
+            // 参数 32：是否计入施法者附伤属性；关闭时仍计算技能附伤和目标抵抗。
+            bool calculateAttackerDamage = GetParamBool(ctx, 32, true);
+            // 参数 38：五系分摊数（文档示例=2）
             int split = Math.Max(1, ctx.GetParamInt(splitParamIndex, 1));
             double total = 0d;
             foreach (ElementalDamageConfig config in ElementalConfigs)
             {
                 // 攻击方该系附伤（Attribute 130~139）
-                double attackerValue = ctx.GetUnitNumericDisplayValue(caster, config.AttackerAttrId, 0d);
+                double attackerValue = calculateAttackerDamage
+                    ? ctx.GetUnitNumericDisplayValue(caster, config.AttackerAttrId, 0d)
+                    : 0d;
                 // 技能该系附伤：仅水/火/风/雷/毒有参数 27~31
                 double skillValue = config.SkillParamIndex >= 0
                     ? GetParamDouble(ctx, config.SkillParamIndex, 0d)
@@ -482,8 +486,8 @@ namespace ET
             // 施法者/目标最大生命（文档：10000 / 5000）
             double casterHpMax = casterNumeric.GetAsFloat(NumericType.HP_Max_10);
             double targetHpMax = targetNumeric.GetAsFloat(NumericType.HP_Max_10);
-            // 参数 36：生命分摊数（文档=2，仅除施法者部分）
-            int lifeSplit = Math.Max(1, ctx.GetParamInt(36, 1));
+            // 参数 37：生命分摊数（文档=2，仅除施法者部分）
+            int lifeSplit = Math.Max(1, ctx.GetParamInt(37, 1));
 
             // 施法者部分 = min(10000*0.2, 1000) / 2 = 500（参数 22 比例、23 上限）
             double casterPart = CapPercentDamage(

@@ -35,13 +35,6 @@ namespace ET
 				return;
 			}
             
-            if (OuterOpcode.M2C_UpdateVersion != request.Version)
-            {
-				response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail);
-                reply();
-                return;
-            }
-
             if (session.GetComponent<SessionLockingComponent>() != null)
 			{
 				response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail);
