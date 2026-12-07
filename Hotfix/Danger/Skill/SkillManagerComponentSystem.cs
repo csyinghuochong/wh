@@ -618,8 +618,9 @@ namespace ET
                 return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Battle_Skill_CD);
             }
 
-            //主动技能触发冷却CD
-            if (zhudong && skillCDItem != null && serverNow < skillCDItem.CDEndTime)
+            // 零冷却后续段可在 Buff 窗口内继续释放，原技能的冷却记录保留到窗口结束后使用。
+            bool zeroCdRecast = nowSkillID != originalSkillId && ldSkill.SkillCD <= 0;
+            if (zhudong && !zeroCdRecast && skillCDItem != null && serverNow < skillCDItem.CDEndTime)
             {
                 //Console.WriteLine($"check cd {nowSkillID}   {skillCDItem.CDEndTime}  {serverNow}   false");
                 return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Battle_Skill_CD);
