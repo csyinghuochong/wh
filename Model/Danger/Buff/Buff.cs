@@ -52,6 +52,8 @@ namespace ET
         public Unit TheUnitBelongto => this.GetParent<BuffManagerComponent>()?.GetParent<Unit>();
 
         public bool IsTrigger;
+        /// <summary>正在执行本次周期技能；伤害、死亡清理等同步回调不得重入同一实例的 Tick。</summary>
+        public bool IsExecutingTrigger;
         public long BeginTime;
         public long PassTime;
 

@@ -9603,6 +9603,7 @@ namespace ET
 
 	}
 
+// 客户端向地图服务端请求施法；SkillID 保留原技能身份，服务端根据自身 Buff 状态重新计算 RealSkillID。
 	[ResponseType(nameof(M2C_SkillCmd))]
 	[Message(OuterOpcode.C2M_SkillCmd)]
 	[ProtoContract]
@@ -9627,7 +9628,7 @@ namespace ET
 		public float TargetDistance { get; set; }
 
 		[ProtoMember(5)]
-		public int WeaponSkillID { get; set; }
+		public int RealSkillID { get; set; }
 
 		[ProtoMember(6)]
 		public int ItemId { get; set; }
@@ -9720,6 +9721,7 @@ namespace ET
 
 	}
 
+// 服务端生成并随技能广播下发的施法实例；原技能身份与实际执行技能分别保存。
 	[Message(OuterOpcode.SkillInfo)]
 	[ProtoContract]
 	public partial class SkillInfo: Object
@@ -9731,7 +9733,7 @@ namespace ET
 		public int TargetAngle { get; set; }
 
 		[ProtoMember(5)]
-		public int WeaponSkillID { get; set; }
+		public int RealSkillID { get; set; }
 
 		[ProtoMember(6)]
 		public float PosX { get; set; }

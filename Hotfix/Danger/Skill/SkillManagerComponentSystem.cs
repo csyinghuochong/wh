@@ -81,7 +81,7 @@ namespace ET
 
             SkillInfo skillInfo = new SkillInfo();
             skillInfo.SkillID = skillcmd.SkillID;
-            skillInfo.WeaponSkillID = weaponSkill;
+            skillInfo.RealSkillID = weaponSkill;
             skillInfo.PosX = targetPosition.x;
             skillInfo.PosY = targetPosition.y;
             skillInfo.PosZ = targetPosition.z;
@@ -285,7 +285,8 @@ namespace ET
             LDSkillHelper.PrepareSkillCmd(unit, skillcmd);
 
             int errorCode = self.IsCanUseSkill(skillcmd, out bool singComplete, zhudong, checkDead);
-            if (singComplete && errorCode != ErrorCode.ERR_Success)
+            // Buff 变化导致读条技能不再匹配时也要结束原吟唱，避免残留标记阻塞后续施法。
+            if (zhudong && skillcmd.SingValue > 0 && errorCode != ErrorCode.ERR_Success)
             {
                 LDSkillHelper.EndSingingRigidity(unit, true);
             }
@@ -295,11 +296,11 @@ namespace ET
                 return m2C_Skill;
             }
 
-            LDSkill_Battle baseLdSkill = LDSkill_BattleCategory.Instance.Get(skillcmd.SkillID);
-            //ApplyConsume(unit, baseLdSkill);
+            int castSkillId = skillcmd.RealSkillID;
 
             SkillSetComponentServer skillSetComponentServer = unit.GetComponent<SkillSetComponentServer>();
-            int weaponSkillid = unit.GetWeaponSkill(skillcmd.SkillID, skillSetComponentServer!=null ? skillSetComponentServer.SkillList : null );
+            // SkillID 始终保留原技能；RealSkillID 记录技能树、动作和表现使用的实际施放技能。
+            int weaponSkillid = unit.GetWeaponSkill(castSkillId, skillSetComponentServer!=null ? skillSetComponentServer.SkillList : null );
             int tianfuSkill = skillSetComponentServer != null ? skillSetComponentServer.GetReplaceSkillId(weaponSkillid) : 0;
             if (tianfuSkill != 0)
             {
@@ -561,7 +562,8 @@ namespace ET
         public static int IsCanUseSkill(this SkillManagerComponent self, C2M_SkillCmd skillcmd, out bool singComplete, bool zhudong = true, bool checkDead = true)
         {
             StateComponent state = self.GetParent<Unit>().GetComponent<StateComponent>();
-            singComplete = zhudong && skillcmd.SingValue > 0 && state.SingingSkillId == skillcmd.SkillID;
+            int castSkillId = LDSkillHelper.GetBuffReplacedSkillId(self.GetParent<Unit>(), skillcmd.SkillID);
+            singComplete = zhudong && skillcmd.SingValue > 0 && state.SingingSkillId == castSkillId;
             // 吟唱完成标记必须对应服务端已开始且未被打断的读条，不能用客户端标记绕过硬直。
             if (zhudong && skillcmd.SingValue > 0 && !singComplete)
             {
@@ -588,6 +590,7 @@ namespace ET
             }
             
             Unit unit = self.GetParent<Unit>();
+            int originalSkillId = nowSkillID;
             nowSkillID = LDSkillHelper.GetBuffReplacedSkillId(unit, nowSkillID);
             LDSkill_Battle ldSkill = LDSkill_BattleCategory.Instance.Get(nowSkillID);
 
@@ -607,7 +610,8 @@ namespace ET
             //判断技能是否再冷却中
             long serverNow = TimeHelper.ServerNow();
             SkillCDItem skillCDItem = null;
-            self.SkillCDs.TryGetValue(nowSkillID, out skillCDItem);
+            // 个人 CD 沿用原技能身份，时长、组 CD 和施放限制读取实际技能配置。
+            self.SkillCDs.TryGetValue(originalSkillId, out skillCDItem);
             //被动技能触发冷却CD
             if (!zhudong && skillCDItem != null && serverNow < skillCDItem.CDPassive)
             {
@@ -696,7 +700,7 @@ namespace ET
             SkillInfo skillInfo = new SkillInfo
             {
                 SkillID = skillId,
-                WeaponSkillID = skillId,
+                RealSkillID = skillId,
                 TargetID = target.Id,
                 PosX = center.x,
                 PosY = center.y,
@@ -815,7 +819,7 @@ namespace ET
                     {
                         skill_TreeEditor.SetSkillState(SkillState.Finished);
                     }
-                    Log.Error($"skill update error: unit={self.Id} skill={skillInfo.WeaponSkillID}\n{e}");
+                    Log.Error($"skill update error: unit={self.Id} skill={skillInfo.RealSkillID}\n{e}");
                 }
 
                 if (self.IsDisposed)

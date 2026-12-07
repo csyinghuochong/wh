@@ -23,7 +23,7 @@ namespace ET
 			}
 
 			BagInfo bagInfo = bag.GetItemByUId(request.BagInfoID);
-			if (bagInfo == null || !ItemNewHelper.IsValideBagLoc(bagInfo.Loc))
+			if (bagInfo == null || bagInfo.ItemType != ItemBigType.Type_Item || !ItemNewHelper.IsValideBagLoc(bagInfo.Loc))
 			{
 				response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Item_NotExist);
 				reply();
@@ -68,7 +68,8 @@ namespace ET
 				return;
 			}
 
-			if (!bag.OnCostItemData($"{ItemBigType.Type_Item}~{bagInfo.ItemID}~{costNum}", (ItemLocType)bagInfo.Loc, ItemGetWay.ItemXiLian))
+			// 只扣除客户端选中的材料格子，不按配置 ID 消耗其它同类格子。
+			if (!bag.OnCostItemData(bagInfo.BagInfoID, costNum, (ItemLocType)bagInfo.Loc))
 			{
 				response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_NoItem);
                 reply();

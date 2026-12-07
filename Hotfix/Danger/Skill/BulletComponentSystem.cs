@@ -51,7 +51,7 @@ namespace ET
             self.MasterId = masterId;
             self.TrackTargetId = targetId;
             self.SkillId = ldSkill != null ? ldSkill.Id : 0;
-            self.WeaponSkillId = skillInfo != null ? skillInfo.WeaponSkillID : self.SkillId;
+            self.WeaponSkillId = skillInfo != null ? skillInfo.RealSkillID : self.SkillId;
             if (self.WeaponSkillId <= 0)
             {
                 self.WeaponSkillId = self.SkillId;
@@ -284,7 +284,7 @@ namespace ET
             SkillInfo skillInfo = new SkillInfo
             {
                 SkillID = skillId,
-                WeaponSkillID = skillId,
+                RealSkillID = skillId,
                 TargetID = hitTarget.Id,
                 PosX = center.x,
                 PosY = center.y,

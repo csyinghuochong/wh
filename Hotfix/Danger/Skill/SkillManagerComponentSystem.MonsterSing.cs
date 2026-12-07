@@ -182,7 +182,7 @@ namespace ET
             to.TargetID = from.TargetID;
             to.TargetAngle = from.TargetAngle;
             to.TargetDistance = from.TargetDistance;
-            to.WeaponSkillID = from.WeaponSkillID;
+            to.RealSkillID = from.RealSkillID;
             to.ItemId = from.ItemId;
             to.SingValue = from.SingValue;
         }

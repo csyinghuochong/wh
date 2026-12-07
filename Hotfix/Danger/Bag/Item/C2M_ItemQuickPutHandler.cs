@@ -60,7 +60,7 @@ namespace ET
                     int bagFlags = bagInfo.IsDungeonTradable()
                             ? ItemTradeStatus.NonTradable : bagInfo.ItemFlags;
                     if (warehourseInfo.ItemID != bagInfo.ItemID || warehourseInfo.ItemType != bagInfo.ItemType
-                            || warehouseFlags != bagFlags
+                            || !ItemNewHelper.CanStackItemFlags(warehouseFlags, bagFlags)
                             || !ItemNewHelper.SameMakeInfo(warehourseInfo.MakePlayer, warehourseInfo.MakeTime, bagInfo.MakePlayer, bagInfo.MakeTime))
                     {
                         continue;

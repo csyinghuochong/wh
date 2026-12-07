@@ -10,7 +10,7 @@ namespace ET
         {
             self.SkillInfo = skillcmd;
             self.HurtIds.Clear();
-            self.LdSkillConf = LDSkill_BattleCategory.Instance.Get(skillcmd.WeaponSkillID);
+            self.LdSkillConf = LDSkill_BattleCategory.Instance.Get(skillcmd.RealSkillID);
             self.TheUnitFrom = theUnitFrom;
             self.SkillState = SkillState.Running;
             self.SkillBeginTime = TimeHelper.ServerNow();
@@ -291,10 +291,12 @@ namespace ET
             self.CollectSkillTargetsInShape(unitComponent, targetCaster);
         }
 
-        /// <summary>范围内逐个筛选有效目标；关联技能可指定用于敌我判断的施法者，不改变技能树 caster。</summary>
+        /// <summary>先筛范围内有效目标，再按技能配置排序后交给技能树；关联技能可指定敌我判断及排序的施法者，不改变脚本 caster。</summary>
         private static void CollectSkillTargetsInShape(this Skill_TreeEditor self, UnitComponent unitComponent, Unit targetCaster)
         {
+            Unit caster = targetCaster ?? self.TheUnitFrom;
             List<Unit> entities = unitComponent.GetAll();
+            List<Unit> targets = new List<Unit>();
             for (int i = entities.Count - 1; i >= 0; i--)
             {
                 Unit uu = entities[i];
@@ -304,12 +306,18 @@ namespace ET
                     continue;
                 }
 
-                if (!LDSkillHelper.IsValidTarget(targetCaster ?? self.TheUnitFrom, uu, self.LdSkillConf))
+                if (!LDSkillHelper.IsValidTarget(caster, uu, self.LdSkillConf))
                 {
                     continue;
                 }
 
-                self.OnAddHurtIds(uu.Id);
+                targets.Add(uu);
+            }
+
+            List<Unit> sortedTargets = LDSkillHelper.SortSkillTargets(caster, targets, self.LdSkillConf);
+            for (int i = 0; i < sortedTargets.Count; i++)
+            {
+                self.OnAddHurtIds(sortedTargets[i].Id);
             }
         }
 

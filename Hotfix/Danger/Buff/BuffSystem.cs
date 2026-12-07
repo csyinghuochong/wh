@@ -22,6 +22,7 @@ namespace ET
         {
             self.PassTime = 0;
             self.IsTrigger = false;
+            self.IsExecutingTrigger = false;
             self.IsTimeEnd = false;
             self.IsInterrupt = false;
             self.BuffData = buffData;
@@ -50,9 +51,10 @@ namespace ET
         }
 
 
+        /// <summary>每次检查最多执行一跳；先推进下一次触发时间，再执行技能，回调期间禁止同实例重入，结束后判断到期。</summary>
         public static void OnUpdate(this Buff self)
         {
-            if (self.BuffState == BuffState.Finished)
+            if (self.BuffState == BuffState.Finished || self.IsExecutingTrigger)
             {
                 return;
             }
@@ -74,16 +76,25 @@ namespace ET
                 long endTime = self.BuffEndTime > 0 ? self.BuffEndTime : long.MaxValue;
                 if (self.InterValTimeBegin <= serverTime && self.InterValTimeBegin <= endTime)
                 {
-                    long fireAt = self.InterValTimeBegin;
-                    SkillManagerComponentSystem.ExecuteLinkedSkill(self.MBuff.Skill_Trigger, self.TheUnitFrom, self.TheUnitBelongto, isBuffSkill: true, skillLevel: self.BuffLevel);
-                    if (self.TheUnitBelongto == null || self.TheUnitBelongto.IsDisposed || self.BuffState == BuffState.Finished)
+                    long instanceId = self.InstanceId;
+                    self.InterValTimeBegin += self.InterValTime;
+                    self.IsExecutingTrigger = true;
+                    try
+                    {
+                        SkillManagerComponentSystem.ExecuteLinkedSkill(self.MBuff.Skill_Trigger, self.TheUnitFrom, self.TheUnitBelongto, isBuffSkill: true, skillLevel: self.BuffLevel);
+                    }
+                    finally
+                    {
+                        // 技能回调可能移除 Buff 并复用对象，不能覆盖新实例的执行状态。
+                        if (self.InstanceId == instanceId)
+                        {
+                            self.IsExecutingTrigger = false;
+                        }
+                    }
+                    if (self.InstanceId != instanceId || self.TheUnitBelongto == null
+                        || self.TheUnitBelongto.IsDisposed || self.BuffState == BuffState.Finished)
                     {
                         return;
-                    }
-
-                    if (self.InterValTime > 0 && self.InterValTimeBegin == fireAt)
-                    {
-                        self.InterValTimeBegin += self.InterValTime;
                     }
                 }
             }

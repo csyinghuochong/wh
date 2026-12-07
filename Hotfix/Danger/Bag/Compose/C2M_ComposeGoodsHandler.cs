@@ -302,7 +302,7 @@ namespace ET
                 foreach (BagInfo item in locList)
                 {
                     if (item.ItemType != reward.ItemType || item.ItemID != reward.ItemID
-                            || item.ItemFlags != reward.ItemFlags
+                            || !ItemNewHelper.CanStackItemFlags(item.ItemFlags, reward.ItemFlags)
                             || !ItemNewHelper.SameMakeInfo(item.MakePlayer, item.MakeTime, makePlayer, makeTime)) continue;
                     int add = Math.Min(Math.Max(0, pileSum - item.ItemNum), left);
                     item.ItemNum += add;

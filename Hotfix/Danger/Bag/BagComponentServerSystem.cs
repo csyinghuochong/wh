@@ -1033,12 +1033,16 @@ namespace ET
                     }
                 }
 
+                bagItems.Add(item);
+            }
+
+            // 容量按可叠加组汇总，实际入包仍逐组沿用来源交易码，不改写新开格子的标志。
+            foreach (RewardItem item in ItemNewHelper.MergeRewardItems(bagItems, true).Values)
+            {
                 if (!TryReserveBagCell(self, item, arg, leftCellByLoc))
                 {
                     return false;
                 }
-
-                bagItems.Add(item);
             }
 
             // 所有目标页先通过预检，再发放货币、自动使用道具和公会资源。
@@ -1194,14 +1198,14 @@ namespace ET
             }
         }
 
-        /// <summary>先叠进已有格子。同道具、同标记、同制作信息、没满堆才叠。返回还没放进去、需要新开格子的数量。</summary>
+        /// <summary>先叠进已有格子，交易码按共享开关判断并保留已有格子的值；同道具、同制作信息、没满堆才叠。返回需要新开格子的数量。</summary>
         private static int FillExistPile(List<BagInfo> itemList, RewardItem item, int maxPileSum, M2C_RoleBagUpdate bagUpdate, AddItemArg arg)
         {
             int leftNum = item.ItemNum;
             for (int k = 0; k < itemList.Count && leftNum > 0; k++)
             {
                 BagInfo bagInfo = itemList[k];
-                if (bagInfo.ItemID != item.ItemID || bagInfo.ItemType != item.ItemType || bagInfo.ItemFlags != item.ItemFlags || bagInfo.ItemNum >= maxPileSum || !ItemNewHelper.SameMakeInfo(bagInfo.MakePlayer, bagInfo.MakeTime, arg.MakePlayer, arg.MakeTime))
+                if (bagInfo.ItemID != item.ItemID || bagInfo.ItemType != item.ItemType || !ItemNewHelper.CanStackItemFlags(bagInfo.ItemFlags, item.ItemFlags) || bagInfo.ItemNum >= maxPileSum || !ItemNewHelper.SameMakeInfo(bagInfo.MakePlayer, bagInfo.MakeTime, arg.MakePlayer, arg.MakeTime))
                 {
                     continue;
                 }

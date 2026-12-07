@@ -796,6 +796,7 @@ namespace ET
                 // 待清除实例不能被其它消失技能刷新复用；回调新加的同 ID Buff 应按新实例处理。
                 buff.BuffState = buff.IsInterrupt ? BuffState.Finished : BuffState.Running;
                 buff.IsTrigger = false;
+                buff.IsExecutingTrigger = false;
                 self.m_Buffs.Add(buff);
             }
 
