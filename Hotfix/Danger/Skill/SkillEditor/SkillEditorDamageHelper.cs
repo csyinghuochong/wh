@@ -16,11 +16,12 @@ namespace ET
     /// CALCULATE_PHYSICS_DAMAGE / CALCULATE_MAGIC_DAMAGE / CALCULATE_HEAL_DAMAGE 实现。
     /// 公式来源：
     ///   - Document/属性计算/属性公式.txt（威力/分摊/附伤/生命附伤）
-    ///   - Document/技能编辑器计算物理伤害.txt（破防 x、生效防御 y、伤害率）
+    ///   - Document/技能编辑器计算物理伤害.txt（伤害参数、执行顺序、取整规则及完整数值示例）
+    /// 下方“文档第 N 行”均指 Document/技能编辑器计算物理伤害.txt 的实际行号。
     /// </summary>
     internal static class SkillEditorDamageHelper
     {
-        /// <summary>暴击默认倍率 1.5（文档外，技能编辑器参数 21 可再加成）。</summary>
+        /// <summary>常规段暴击默认倍率 1.5，再加参数 21 与施法者属性 72 的爆伤加成。</summary>
         private const double DefaultCritMultiplier = 1.5d;
 
         /// <summary>伤害率分母基数：135 + 45×攻击方等级。</summary>
@@ -79,14 +80,16 @@ namespace ET
                 { 17, (NumericType.Attr_157, NumericType.Attr_167) }, // 清汐
             };
 
-        /// <summary>计算物理/法术伤害主入口。</summary>
-        /// E:\LDYQU3DProject\trunk\Server\Hotfix\Danger\Skill\SkillEditor\Document\技能编辑器计算物理伤害
+        /// <summary>
+        /// 对应 Document/技能编辑器计算物理伤害.txt：常规区间与防御/暴击 → 五系 → 生命 → 职业克制 → 扣血 → 分段吸血。
+        /// 参数下标从 0 开始；未命中、免疫、闪避或总伤害不为正时不扣血。
+        /// </summary>
         public static void CalculateDamage(SkillEditorFunctionContext ctx, SkillEditorDamageKind kind)
         {
             ctx.SetVariable("damageTotal", 0);
             ctx.Variables.Remove("healTotal");
             ctx.SetVariable("__healNoticeSent", 0);
-            // 参数 0~3：施法者、目标、技能 ID、技能等级
+            // 参数 0~3：施法者、目标、技能 ID、技能等级；level 取上下文等级，BUFF 回调传入实例等级。
             Unit caster = ctx.ResolveUnit(ctx.GetParamRaw(0));
             Unit target = ctx.ResolveUnit(ctx.GetParamRaw(1));
             int skillId = ctx.GetParamInt(2, ctx.SkillId);
@@ -112,15 +115,15 @@ namespace ET
                 return;
             }
 
-            // 参数 4~7：物理/法术/物防/法防威力（文档：物理威力=0.2 等，1=100%）
+            // 对应文档第 38～41 行：物理/法术/物防/法防威力分别为 0.2、0.5、0.1、0.3，参数下标为 4～7。
             double physicalPower = GetParamDouble(ctx, 4, 0d);
             double magicPower = GetParamDouble(ctx, 5, 0d);
             double pdefPower = GetParamDouble(ctx, 6, 0d);
             double mdefPower = GetParamDouble(ctx, 7, 0d);
-            // 物理伤害若未配威力，默认物理威力=1
+            // 物理、法术威力均不大于 0 时，按伤害类型将对应主威力设为 1。
             ApplyDefaultPower(kind, ref physicalPower, ref magicPower);
 
-            // 【文档第一段】威力部分 + 二次项 + 额外加成 → 442~669
+            // 【文档常规伤害数值示例】威力部分 + 二次项 + 额外加成 → 442~669。
             ResolveBaseDamageRange(
                 ctx,
                 caster,
@@ -135,14 +138,14 @@ namespace ET
                 out double normalMin,
                 out double normalMax);
 
-            // 【文档】常规分摊数=2 → 442/2 ~ 669/2 = 221 ~ 334.5
+            // 对应文档第 74～75 行：常规分摊数=2，442/2 ~ 669/2 = 221 ~ 334.5；参数 36，至少为 1。
             int normalSplit = Math.Max(1, ctx.GetParamInt(36, 1));
             normalMin /= normalSplit;
             normalMax /= normalSplit;
-            // 【文档】如果最大值 < 最小值，则最大值 = 最小值
+            // 对应文档第 77～79 行：最大值 < 最小值时交换两端；原设计“最大值=最小值”尚未采用。
             NormalizeRange(ref normalMin, ref normalMax);
 
-            // 【属性公式】在 [221, 334.5] 间随机得到分摊后攻击值（尚未扣防）
+            // 对应文档第 80～81 行：在 [221, 334.5] 间随机得到分摊后攻击值（尚未扣防）。
             double rawNormalDamage = RollDouble(normalMin, normalMax);
 
             // 【属性作用】破防 x → 生效防御 y → 伤害率 → 常规伤害 × 伤害率
@@ -154,10 +157,11 @@ namespace ET
                 kind,
                 out double effectiveDefenseY,
                 out double damageRate);
+            // 对应文档第 92 行：常规伤害（暴击前）= 攻击 × 伤害率，再向下取整，正值至少计 1。
             double mitigatedNormalDamage = ApplyDamageRate(rawNormalDamage, damageRate);
             long normalDamage = FloorPositiveDamage(mitigatedNormalDamage);
 
-            // 暴击（技能参数 21 + 攻击方爆伤属性 72）
+            // 对应文档第 93～94 行：常规段暴击倍率 = 1.5 + 参数 21 + 施法者属性 72 的爆伤加成。
             double critBonus = GetParamDouble(ctx, 21, 0d);
             if (rs >= (long)SkillEditorHitResult.Crit)
             {
@@ -167,10 +171,10 @@ namespace ET
                 normalDamage = FloorPositiveDamage(normalDamage * critMultiplier);
             }
 
-            // 【文档第二段】五系附伤，分摊后逐系 max(0, 攻击附伤+技能附伤/分摊-抵抗)，求和=185
+            // 【文档五系附伤】参数 32 控制施法者附伤，38 只分摊技能附伤；开关为 true 的示例合计 185。
             long elementalDamage = ResolveElementalDamage(ctx, caster, target, 38);
 
-            // 【文档第三段】生命比例附伤；参数 26=true 时同样乘伤害率
+            // 【文档施法者/目标最大生命附伤】参数 26=true 时同样乘伤害率。
             long hpDamage = ResolveHpDamage(
                 ctx,
                 casterNumeric,
@@ -178,16 +182,16 @@ namespace ET
                 damageRate,
                 GetParamBool(ctx, 26, true));
 
-            // 总伤害 = 常规 + 五系 + 生命
+            // 对应文档第 165 行：常规伤害、五系附伤、生命附伤分别结算取整后相加。
             long totalDamage = normalDamage + elementalDamage + hpDamage;
-            // 职业克制：攻击方对目标职业加成 − 目标对攻击方职业减免（千分比）
+            // 对应文档第 166～167 行：三段之和再乘职业克制系数，并按规则取整。
             totalDamage = ApplyOccupationDamageModifier(caster, target, casterNumeric, targetNumeric, totalDamage);
             if (totalDamage <= 0)
             {
                 return;
             }
 
-            // 参数 39：是否无视护盾；先扣护盾再扣 HP_Current_8
+            // 对应文档第 168～169 行：记录 damageTotal 并扣 HP；参数 39 的护盾扣减尚未接入。
             bool ignoreShield = GetParamBool(ctx, 39, false);
             int damageType = rs >= (long)SkillEditorHitResult.Crit ? 1 : 0;
             ctx.SetVariable("damageTotal", totalDamage);
@@ -201,12 +205,12 @@ namespace ET
             //    Log.Console($"[技能计时][服务端][扣血] 时间={TimeHelper.DateTimeNow():HH:mm:ss.fff} skill={skillId} caster={caster.Id} target={target.Id} 实际耗时={now - begin}ms Time_1={time1Ms}ms damage={totalDamage} hp={targetNumeric.GetAsLong(NumericType.HP_Current_8)}");
             //}
 
-            // 参数 33~35：三类伤害的吸血比例
+            // 对应文档第 173～174 行：扣血后按各段伤害（职业克制修正前）分别吸血；参数 33～35。
             ApplyLifeSteal(caster, casterNumeric, normalDamage, GetParamDouble(ctx, 33, 0d), skillId);
             ApplyLifeSteal(caster, casterNumeric, hpDamage, GetParamDouble(ctx, 34, 0d), skillId);
             ApplyLifeSteal(caster, casterNumeric, elementalDamage, GetParamDouble(ctx, 35, 0d), skillId);
 
-            // 参数 40：仇恨倍率（供仇恨系统读取）
+            // 对应文档第 15 行：参数 40 仇恨倍率，当前仅用于调试日志，未参与仇恨结算。
             double hateMultiplier = GetParamDouble(ctx, 40, 1d);
             if (hateMultiplier > 0d && Log.IsDebugEnabled)
             {
@@ -381,7 +385,7 @@ namespace ET
             out double baseMin,
             out double baseMax)
         {
-            // --- 读取攻击/防御区间（文档：物攻100~200，法攻200~400，物防50~70，法防90~140）---
+            // 对应文档第 33～36 行：物攻100~200，法攻200~400，目标物防50~70，目标法防90~140。
             double minPatk = casterNumeric.GetAsFloat(NumericType.PATK_Min_21); // 最小物理攻击
             double maxPatk = casterNumeric.GetAsFloat(NumericType.PATK_Max_22); // 最大物理攻击
             double minMatk = casterNumeric.GetAsFloat(NumericType.MATK_Min_31); // 最小法术攻击
@@ -391,27 +395,30 @@ namespace ET
             double minMdef = targetNumeric.GetAsFloat(NumericType.MDEF_Min_51); // 受击方最小法防（法防威力≠0时参与）
             double maxMdef = targetNumeric.GetAsFloat(NumericType.MDEF_Max_52);
 
-            // --- 【威力部分】各区间分别乘威力后相加 ---
-            // 文档示例 Min：100*0.2 + 200*0.5 + 50*0.1 + 90*0.3 = 20+100+5+27 = 152
+            // 对应文档第 48～50 行“威力部分最终结果”：
+            // 20 + 100 + 5 + 27 ~ 40 + 200 + 7 + 42 = 152 ~ 289。
+            // powerMin 是左端 152，powerMax 是右端 289。
+            // 左端：100*0.2 + 200*0.5 + 50*0.1 + 90*0.3 = 20+100+5+27 = 152。
             double powerMin = minPatk * physicalPower
                 + minMatk * magicPower
                 + minPdef * pdefPower
                 + minMdef * mdefPower;
-            // 文档示例 Max：200*0.2 + 400*0.5 + 70*0.1 + 140*0.3 = 40+200+7+42 = 289
+            // 同文档第 48～50 行的右端：200*0.2 + 400*0.5 + 70*0.1 + 140*0.3 = 40+200+7+42 = 289。
             double powerMax = maxPatk * physicalPower
                 + maxMatk * magicPower
                 + maxPdef * pdefPower
                 + maxMdef * mdefPower;
             NormalizeRange(ref powerMin, ref powerMax);
 
-            // --- 【二次项 / 等级成长】a*level² + b*level + c ---
-            // 文档：level=10，最小 0.5*10*10+2*10+20=90；最大 1*10*10+4*10+40=180
+            // 对应文档第 52～61 行“二次项最终结果 = 90 ~ 180”，level=10，按 a*level²+b*level+c 计算。
             // 参数 8~10：最小攻击附加 二次/一次/常数项；11~13：最大攻击附加
+            // 对应文档第 56 行：minGrowth = 0.5*10*10 + 2*10 + 20 = 90。
             double minGrowth = EvalLevelGrowth(
                 level,
                 GetParamDouble(ctx, 8, 0d),
                 GetParamDouble(ctx, 9, 0d),
                 GetParamDouble(ctx, 10, 0d));
+            // 对应文档第 60 行：maxGrowth = 1*10*10 + 4*10 + 40 = 180。
             double maxGrowth = EvalLevelGrowth(
                 level,
                 GetParamDouble(ctx, 11, 0d),
@@ -419,21 +426,22 @@ namespace ET
                 GetParamDouble(ctx, 13, 0d));
             NormalizeRange(ref minGrowth, ref maxGrowth);
 
-            // --- 【额外加成】属性1*系数1 + 属性2*系数2 ---
-            // 文档：速度500*0.2 + 力量1000*0.1 = 200（Min=Max=200）
+            // 对应文档第 63～69 行“额外加成最终结果 = 200 ~ 200”：
+            // extraBonus = 速度500*0.2 + 力量1000*0.1 = 200，同时加到区间两端。
             // 参数 14/15、16/17：额外加成属性与系数
             double extraBonus = ResolveExtraBonus(ctx, caster, 14, 15) + ResolveExtraBonus(ctx, caster, 16, 17);
 
-            // --- 【三部分相加】152~289 + 90~180 + 200 = 442~669 ---
+            // 对应文档第 71～73 行“三个结果加起来”：152~289 + 90~180 + 200~200 = 442~669。
+            // baseMin = 152+90+200 = 442；baseMax = 289+180+200 = 669。
             baseMin = powerMin + minGrowth + extraBonus;
             baseMax = powerMax + maxGrowth + extraBonus;
             NormalizeRange(ref baseMin, ref baseMax);
         }
 
         /// <summary>
-        /// 【文档第二段】五系附伤。
-        /// 单系：max(0, 攻击方附伤 + 技能附伤/五系分摊数 - 防御方抵抗)
-        /// 示例：风 max(0, 20+400/2-100)=120；合计 185。
+        /// 【文档五系附伤】遍历 Attribute 130~139，抵抗为 140~149；仅水/火/风/雷/毒有技能附伤参数。
+        /// 单系：max(0, 施法者附伤 + 技能附伤/参数38分摊数 - 目标抵抗)，求和后向下取整，不乘常规防御伤害率。
+        /// 参数 32=false 时施法者附伤按 0 计算；文档示例 true 合计 185，false 合计 140。
         /// </summary>
         private static long ResolveElementalDamage(
             SkillEditorFunctionContext ctx,
@@ -441,24 +449,24 @@ namespace ET
             Unit target,
             int splitParamIndex)
         {
-            // 参数 32：是否计入施法者附伤属性；关闭时仍计算技能附伤和目标抵抗。
+            // 对应文档第 102～103 行：参数 32 控制施法者附伤；关闭时仍计算技能附伤和目标抵抗。
             bool calculateAttackerDamage = GetParamBool(ctx, 32, true);
-            // 参数 38：五系分摊数（文档示例=2）
+            // 对应文档第 123 行：五系分摊数=2，对应参数 38。
             int split = Math.Max(1, ctx.GetParamInt(splitParamIndex, 1));
             double total = 0d;
             foreach (ElementalDamageConfig config in ElementalConfigs)
             {
-                // 攻击方该系附伤（Attribute 130~139）
+                // 对应文档第 105～109 行：施法者水/火/风/雷/毒附伤为 10/5/20/40/15；开关关闭时取 0。
                 double attackerValue = calculateAttackerDamage
                     ? ctx.GetUnitNumericDisplayValue(caster, config.AttackerAttrId, 0d)
                     : 0d;
-                // 技能该系附伤：仅水/火/风/雷/毒有参数 27~31
+                // 对应文档第 111～115 行：技能水/火/风/雷/毒附伤为 200/0/400/0/0；参数 27～31。
                 double skillValue = config.SkillParamIndex >= 0
                     ? GetParamDouble(ctx, config.SkillParamIndex, 0d)
                     : 0d;
-                // 防御方该系减免（Attribute 140~149）
+                // 对应文档第 117～121 行：目标水/火/风/雷/毒抵抗为 60/30/100/60/0。
                 double resistValue = ctx.GetUnitNumericDisplayValue(target, config.DefenderResistAttrId, 0d);
-                // max(0, 攻击附伤 + 技能附伤/分摊 - 减免)
+                // 对应文档第 125～132 行：逐系 max(0, 施法者附伤 + 技能附伤/分摊 - 目标抵抗) 后求和。
                 total += Math.Max(0d, attackerValue + skillValue / split - resistValue);
             }
 
@@ -467,14 +475,14 @@ namespace ET
                 return 0;
             }
 
-            // 五系合计向下取整（文档示例 total=185）
+            // 对应文档第 131～133 行：求和后向下取整；示例开关 true 合计 185，false 合计 140。
             return (long)Math.Floor(total);
         }
 
         /// <summary>
-        /// 【文档第三段】最大生命比例附伤。
+        /// 【文档施法者/目标最大生命附伤】最大生命比例附伤。
         /// 施法者部分=min(HP_Max*比例,上限)/生命分摊数；目标部分=min(HP_Max*比例,上限)。
-        /// 参数 26=true 时，再乘伤害率。
+        /// 上限大于 0 时才截断；参数 26=true 时再乘伤害率，最后向下取整，不保证正值至少为 1。
         /// </summary>
         private static long ResolveHpDamage(
             SkillEditorFunctionContext ctx,
@@ -483,31 +491,31 @@ namespace ET
             double damageRate,
             bool useReduction)
         {
-            // 施法者/目标最大生命（文档：10000 / 5000）
+            // 对应文档第 145、149 行：施法者最大生命=10000，目标最大生命=5000。
             double casterHpMax = casterNumeric.GetAsFloat(NumericType.HP_Max_10);
             double targetHpMax = targetNumeric.GetAsFloat(NumericType.HP_Max_10);
-            // 参数 37：生命分摊数（文档=2，仅除施法者部分）
+            // 对应文档第 156 行：生命分摊数=2，参数 37，仅分摊施法者部分。
             int lifeSplit = Math.Max(1, ctx.GetParamInt(37, 1));
 
-            // 施法者部分 = min(10000*0.2, 1000) / 2 = 500（参数 22 比例、23 上限）
+            // 对应文档第 153 行：casterPart = min(10000*0.2, 1000) / 2 = 500；参数 22 比例、23 上限。
             double casterPart = CapPercentDamage(
                 casterHpMax,
                 GetParamDouble(ctx, 22, 0d),
                 GetParamDouble(ctx, 23, 0d)) / lifeSplit;
-            // 目标部分 = min(5000*0.3, 2000) = 1500（参数 24 比例、25 上限，不再除以分摊数）
+            // 对应文档第 154 行：targetPart = min(5000*0.3, 2000) = 1500；参数 24 比例、25 上限，不分摊。
             double targetPart = CapPercentDamage(
                 targetHpMax,
                 GetParamDouble(ctx, 24, 0d),
                 GetParamDouble(ctx, 25, 0d));
 
-            // 最大生命附伤 = 施法者部分 + 目标部分
+            // 对应文档第 158 行：最大生命附伤 hpDamage = 500 + 1500 = 2000（减免前）。
             double hpDamage = casterPart + targetPart;
             if (hpDamage <= 0d)
             {
                 return 0;
             }
 
-            // 【属性作用】是否乘伤害率，由 skill 参数 26 传入
+            // 对应文档第 159～160 行：参数 26=true 时再乘伤害率，生命段最终向下取整。
             if (useReduction)
             {
                 hpDamage = ApplyDamageRate(hpDamage, damageRate);
@@ -533,11 +541,11 @@ namespace ET
             out double effectiveDefenseY,
             out double damageRate)
         {
-            // x = max(0, 攻击方 62|63 + 无视防御比例(18) - 受击方 64|65)
+            // 对应文档第 85 行：x = max(0, 攻击方 62|63 + 无视防御比例(18) - 受击方 64|65)。
             double breakRatioX = ResolvePenetrationBreakRatio(ctx, casterNumeric, targetNumeric, kind);
-            // y = max(0, (1-x)*受击方防御 - 攻击方 60|61 - 无视最小~最大防御(19~20))，在区间内随机
+            // 对应文档第 86～89 行：y = max(0, (1-x)*受击方防御 - 攻击方 60|61 - 无视最小~最大防御(19~20))，在区间内随机。
             effectiveDefenseY = ResolveEffectiveDefenseY(ctx, casterNumeric, targetNumeric, kind, breakRatioX);
-            // 伤害率 = 1 / (1 + y / (135 + 45×攻击方等级))
+            // 对应文档第 90～91 行：伤害率 = 1 / (1 + y / (135 + 45×攻击方等级))，使用单位等级。
             int attackerLevel = ResolveUnitLevel(caster);
             damageRate = ResolveDamageRate(effectiveDefenseY, attackerLevel);
         }
@@ -625,7 +633,7 @@ namespace ET
             return Clamp01(1d / denominator);
         }
 
-        /// <summary>【属性作用】最终伤害 = 攻击 × 伤害率。</summary>
+        /// <summary>【文档防御换算】常规段（暴击前）及开启参数 26 的生命段乘伤害率；此处尚未取整。</summary>
         private static double ApplyDamageRate(double rawDamage, double damageRate)
         {
             if (rawDamage <= 0d)
@@ -712,7 +720,7 @@ namespace ET
             return 0;
         }
 
-        /// <summary>攻击方等级：玩家/宠物取主人等级，怪物取配置等级。</summary>
+        /// <summary>攻击方等级：玩家取自身等级，宠物/精灵取玩家主人等级，其余按 LDMonster 配置取等级。</summary>
         private static int ResolveUnitLevel(Unit unit)
         {
             if (unit == null || unit.IsDisposed)
@@ -742,7 +750,7 @@ namespace ET
             return 1;
         }
 
-        /// <summary>物理/法术伤害未配置任何威力时，给默认主威力=1。</summary>
+        /// <summary>物理、法术威力均不大于 0 时，按伤害类型给对应主威力=1；不检查物防/法防威力。</summary>
         private static void ApplyDefaultPower(SkillEditorDamageKind kind, ref double physicalPower, ref double magicPower)
         {
             if (kind == SkillEditorDamageKind.Physics)
@@ -780,7 +788,7 @@ namespace ET
         }
 
         /// <summary>
-        /// min(HP_Max × 比例, 上限)，浮点结果。
+        /// min(HP_Max × 比例, 上限)，上限大于 0 时才截断，返回浮点结果。
         /// 文档：min(10000×0.2, 1000)=1000；min(5000×0.3, 2000)=1500。
         /// </summary>
         private static double CapPercentDamage(double hpMax, double ratio, double cap)
@@ -799,7 +807,7 @@ namespace ET
             return Math.Max(0d, damage);
         }
 
-        /// <summary>扣护盾后扣当前 HP（HP_Current_8 为显示刻度整数）。</summary>
+        /// <summary>扣当前 HP（HP_Current_8 为显示刻度整数）；护盾扣减尚未接入，参数 ignoreShield 暂不影响结果。</summary>
         private static void ApplyDamage(
             Unit caster,
             Unit target,
@@ -868,7 +876,7 @@ namespace ET
             return quad * lv * lv + linear * lv + constant;
         }
 
-        /// <summary>【文档】若 max &lt; min，则交换，保证 max = min。</summary>
+        /// <summary>【文档当前实现】若 max &lt; min，则交换两端，保证 min &lt;= max；原设计“max=min”尚未采用。</summary>
         private static void NormalizeRange(ref double minValue, ref double maxValue)
         {
             if (minValue > maxValue)
