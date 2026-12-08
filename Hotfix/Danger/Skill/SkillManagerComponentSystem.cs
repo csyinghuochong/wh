@@ -344,6 +344,7 @@ namespace ET
             {
                 skillList[i].SingValue = skillcmd.SingValue;
                 Skill_TreeEditor skillAction = self.SkillFactory(skillList[i], unit);
+                skillAction.PendingSkillCD = zhudong;
                 skillList[i].SkillBeginTime = skillAction.SkillBeginTime;
                 skillList[i].SkillEndTime = skillAction.SkillEndTime;
                 handlerList.Add(skillAction);
@@ -356,13 +357,12 @@ namespace ET
                         TimeHelper.ClientNow() + (long)(weaponLdSkill.Time_2 * 1000), weaponLdSkill.Id);
             }
 
-            //添加技能CD列表  给客户端发送消息 我创建了一个技能,客户端创建特效等相关功能
-            SkillCDItem skillCd = self.AddSkillCD(skillcmd.SkillID, weaponLdSkill, zhudong);
+            // 主动技能的个人 CD 留到实例到达 Time_1；被动触发冷却沿用原来的启动时机。
+            if (!zhudong)
+            {
+                self.AddSkillCD(skillcmd.SkillID, weaponLdSkill, false);
+            }
             m2C_Skill.Error = ErrorCode.ERR_Success;
-            m2C_Skill.CDEndTime = skillCd != null ? skillCd.CDEndTime : 0;
-            // PublicCDTime 复用为本次技能所在组的组 CD 结束时间
-            long groupCdEnd = self.GetGroupCDEndTime(weaponLdSkill.Group);
-            m2C_Skill.PublicCDTime = groupCdEnd;
             
             M2C_UnitUseSkill useSkill = MessageHelper.m2C_UnitUseSkill;
             useSkill.UnitId = unit.Id;
@@ -370,8 +370,6 @@ namespace ET
             useSkill.SkillID = skillcmd.SkillID;
             useSkill.TargetAngle = skillcmd.TargetAngle;
             useSkill.SkillInfos = skillList;
-            useSkill.CDEndTime = skillCd != null ? skillCd.CDEndTime : 0;
-            useSkill.PublicCDTime = groupCdEnd;
             //if (SkillDispatcherComponent.EnableSkillTimingLog && weaponLdSkill.Id == 1001 && (Options.Instance.Console == 1 || Log.IsDebugEnabled))
             //{
             //    Log.Console($"[技能计时][服务端][释放技能并广播] 时间={TimeHelper.DateTimeNow():HH:mm:ss.fff} skill={weaponLdSkill.Id} caster={unit.Id} target={skillcmd.TargetID}");
@@ -438,47 +436,21 @@ namespace ET
             self.Timer = TimerComponent.Instance.NewOnceTimer(nextTime, TimerType.SkillTimer, self);
         }
 
+        /// <summary>启动个人冷却；主动技能由 Time_1 驱动并单独通知施法者，不改变施法广播或客户端公共 CD。</summary>
         public static SkillCDItem AddSkillCD(this SkillManagerComponent self, int skillid, LDSkill_Battle weapon, bool zhudong)
         {
-            self.ApplyGroupCD(weapon, zhudong);
             SkillCDItem skillCd = self.UpdateSkillCD(0, skillid, weapon.Id, zhudong);
+            Unit unit = self.GetParent<Unit>();
+            if (zhudong && skillCd != null && unit.Type == UnitType.Player)
+            {
+                MessageHelper.SendToClient(unit, new M2C_SkillCD
+                {
+                    UnitId = unit.Id,
+                    SkillID = skillid,
+                    CDEndTime = skillCd.CDEndTime,
+                });
+            }
             return skillCd;
-        }
-
-        /// <summary>
-        /// 组 CD：按初始化记下的 GroupCD（秒）写入该组结束时间。组内技能全部进入这段 CD。
-        /// SkillCD 仍只作用于当前技能。
-        /// </summary>
-        public static void ApplyGroupCD(this SkillManagerComponent self, LDSkill_Battle ldSkill, bool zhudong)
-        {
-            if (!zhudong || ldSkill == null || ldSkill.Group <= 0)
-            {
-                return;
-            }
-
-            double groupCd = ldSkill.GroupCD;
-            if (groupCd <= 0d)
-            {
-                return;
-            }
-
-            self.GroupCDEndTimes[ldSkill.Group] = TimeHelper.ServerNow() + (long)(groupCd * 1000d);
-        }
-
-        public static long GetGroupCDEndTime(this SkillManagerComponent self, int groupId)
-        {
-            if (groupId <= 0)
-            {
-                return 0;
-            }
-
-            self.GroupCDEndTimes.TryGetValue(groupId, out long endTime);
-            return endTime;
-        }
-
-        public static bool IsInGroupCD(this SkillManagerComponent self, int groupId, long now)
-        {
-            return self.GetGroupCDEndTime(groupId) > now;
         }
 
         public static async ETTask TriggerBuffSkill(this SkillManagerComponent self, LongLongPair4 keyValuePair, long targetId, int buffNum)
@@ -525,7 +497,7 @@ namespace ET
             SkillCDItem skillcd = null;
             LDSkill_Battle ldSkill = LDSkill_BattleCategory.Instance.Get(weaponSkill);
 
-            // 表未配个人CD：不上个人CD（组 CD 由 AddSkillCD 统一 ApplyGroupCD）
+            // 表未配个人 CD 时不创建记录，也不覆盖原技能已有冷却；公共 CD 由客户端独立处理。
             if (ldSkill.SkillCD <= 0)
             {
                 return null;
@@ -610,7 +582,7 @@ namespace ET
             //判断技能是否再冷却中
             long serverNow = TimeHelper.ServerNow();
             SkillCDItem skillCDItem = null;
-            // 个人 CD 沿用原技能身份，时长、组 CD 和施放限制读取实际技能配置。
+            // 个人 CD 沿用原技能身份，时长和施放限制读取实际技能配置。
             self.SkillCDs.TryGetValue(originalSkillId, out skillCDItem);
             //被动技能触发冷却CD
             if (!zhudong && skillCDItem != null && serverNow < skillCDItem.CDPassive)
@@ -637,12 +609,7 @@ namespace ET
 
             //}
 
-            // 组 CD：该组内所有技能共享。组 1 对应原技能公共 CD，组 2 对应药水 CD，其它组同样。
-            if (self.IsInGroupCD(ldSkill.Group, serverNow))
-            {
-                return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Battle_Skill_CD);
-            }
-
+            // 公共 CD 只由客户端判断，服务端继续校验个人 CD、控制及死亡状态。
             int stateError = stateComponent.CanUseSkill(ldSkill, checkDead, singComplete);
             if (stateError != ErrorCode.ERR_Success)
             {

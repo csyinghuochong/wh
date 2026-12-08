@@ -15,6 +15,7 @@ namespace ET
             self.SkillState = SkillState.Running;
             self.SkillBeginTime = TimeHelper.ServerNow();
             self.treeLogicExecuted = false;
+            self.PendingSkillCD = false;
             self.GuideIntervalMs = 0;
 
             LDSkill_Battle ldSkill = self.LdSkillConf;
@@ -55,7 +56,7 @@ namespace ET
             //}
         }
 
-        /// <summary>已结束或打断的技能不再执行；运行中的技能到达时间门槛后执行技能树。</summary>
+        /// <summary>已结束或打断的技能不再执行；到达 Time_1 先启动一次个人 CD，再推进子弹、技能树或引导跳伤。</summary>
         public static void OnUpdate(this Skill_TreeEditor self)
         {
             if (self.SkillState == SkillState.Finished)
@@ -68,6 +69,12 @@ namespace ET
             {
                 self.SetSkillState(SkillState.Finished);
                 return;
+            }
+
+            if (self.PendingSkillCD && serverNow >= self.SkillBeginTime + (long)(1000 * System.Math.Max(0, self.LdSkillConf.Time_1)))
+            {
+                self.PendingSkillCD = false;
+                self.TheUnitFrom.GetComponent<SkillManagerComponent>().AddSkillCD(self.SkillInfo.SkillID, self.LdSkillConf, true);
             }
 
             if (self.GuideIntervalMs > 0)
@@ -410,6 +417,7 @@ namespace ET
 
         public static void OnFinished(this Skill_TreeEditor self)
         {
+            self.PendingSkillCD = false;
             self.ICheckShape = null;
             self.SkillInfo = null;
             self.GuideIntervalMs = 0;

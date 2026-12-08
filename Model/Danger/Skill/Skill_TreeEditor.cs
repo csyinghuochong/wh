@@ -10,6 +10,9 @@ namespace ET
     {
         public bool treeLogicExecuted;
 
+        /// <summary>主动施法到达 Time_1 时启动个人 CD；生效前打断则随实例清除，关联技能不设置。</summary>
+        public bool PendingSkillCD;
+
         public List<long> HurtIds = new List<long>();
 
         public SkillState SkillState;

@@ -98,14 +98,21 @@ namespace ET
             return ResolveUnitByToken(ExtractUnitToken(raw));
         }
 
+        /// <summary>解析单位坐标及其数值偏移（如 caster.x+2、caster.parent.z-2），也支持直接填写数字。</summary>
         public float ResolvePositionComponent(string raw, char axis)
         {
             string unitToken = ExtractUnitToken(raw);
-            int dot = unitToken.LastIndexOf('.');
-            if (dot >= 0 && (unitToken.EndsWith(".x", StringComparison.Ordinal) || unitToken.EndsWith(".z", StringComparison.Ordinal)))
+            float offset = 0f;
+            int coordinateIndex = Math.Max(unitToken.LastIndexOf(".x", StringComparison.Ordinal), unitToken.LastIndexOf(".z", StringComparison.Ordinal));
+            if (coordinateIndex >= 0)
             {
-                axis = unitToken[dot + 1];
-                unitToken = unitToken.Substring(0, dot);
+                string offsetToken = unitToken.Substring(coordinateIndex + 2);
+                if (offsetToken.Length == 0 || ((offsetToken[0] == '+' || offsetToken[0] == '-')
+                    && float.TryParse(offsetToken, NumberStyles.Float, CultureInfo.InvariantCulture, out offset)))
+                {
+                    axis = unitToken[coordinateIndex + 1];
+                    unitToken = unitToken.Substring(0, coordinateIndex);
+                }
             }
 
             Unit unit = ResolveUnitByToken(unitToken);
@@ -116,7 +123,7 @@ namespace ET
                     : 0f;
             }
 
-            return axis == 'z' ? unit.Position.z : unit.Position.x;
+            return (axis == 'z' ? unit.Position.z : unit.Position.x) + offset;
         }
 
         public float ResolveDirectionComponent(string raw, char defaultAxis)
