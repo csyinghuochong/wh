@@ -89,7 +89,7 @@ namespace ET
                 }
 
                 LDEquip_Suit suit = LDEquip_SuitCategory.Instance.Get(equip.EquipSuitID);
-                if (suit.Type_Id.Length > 0 && Array.IndexOf(suit.Type_Id, equip.Sub_Type) < 0)
+                if (suit.Type_Id != null && suit.Type_Id.Length > 0 && Array.IndexOf(suit.Type_Id, equip.Sub_Type) < 0)
                 {
                     continue;
                 }
