@@ -309,7 +309,7 @@ namespace ET
         }
 
 
-        /// <summary>先校验并处理互斥，再新建或刷新 BUFF。新实例在初始化回调前保存等级；延时刷新沿用原实例等级。</summary>
+        /// <summary>先校验配置，缺失时打印并跳过；再处理互斥、新建或刷新 BUFF。新实例保存等级，延时刷新沿用原等级。</summary>
         public static bool BuffFactory(this BuffManagerComponent self, BuffData buffData, Unit from, Skill_TreeEditor skillHandler, bool notice = true, bool ignoreImmune = false, long intervalMs = 0, int buffLevel = 1)
         {
             if (buffLevel <= 0)
@@ -324,6 +324,12 @@ namespace ET
             }
 
             Unit unit = self.GetParent<Unit>();
+            if (!LDSkill_Battle_BuffCategory.Instance.Contain(buffData.BuffId))
+            {
+                Console.WriteLine($"Buff config missing: buff={buffData.BuffId} skill={buffData.SkillId} target={unit.Id}, skip buff");
+                return false;
+            }
+
             buffData.Spellcaster = from.GetComponent<UnitInfoComponent>().UnitName;
             LDSkill_Battle_Buff ldSkillBuff = LDSkill_Battle_BuffCategory.Instance.Get(buffData.BuffId);
             if (!ignoreImmune && self.IsControlImmune(ldSkillBuff))

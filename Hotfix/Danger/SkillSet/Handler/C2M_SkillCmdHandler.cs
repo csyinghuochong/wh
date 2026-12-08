@@ -99,7 +99,9 @@ namespace ET
             }
             catch (Exception ex)
             {
-                Log.Debug(ex.ToString());
+                Log.Error($"C2M_SkillCmd failed: unit={unit.Id} skill={request.SkillID}\n{ex}");
+                response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail);
+                reply();
             }
         }
 
