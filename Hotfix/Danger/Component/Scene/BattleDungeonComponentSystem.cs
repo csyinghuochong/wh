@@ -94,22 +94,10 @@ namespace ET
 
             Unit flag = self.DomainScene().GetComponent<UnitComponent>().Get(flagId);
             if (flag == null || flag.IsDisposed || flag.Type != UnitType.Interaction
+                || flag.ConfigId != BattleHelper.InteractionQiZiId
                 || !LDInteractionCategory.Instance.Contain(flag.ConfigId))
             {
                 return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Invalid_Data);
-            }
-
-            // 本阶段以战场场景内配置的 Interaction 作为旗子，不允许其他场景或临时交互物被占领。
-            int creatureId = flag.GetComponent<UnitInfoComponent>().Scene_Creature;
-            if (!LDScene_CreatureCategory.Instance.Contain(creatureId))
-            {
-                return error;
-            }
-            LDScene_Creature creature = LDScene_CreatureCategory.Instance.Get(creatureId);
-            if (creature.Scene_Id != BattleHelper.BattleSceneId || creature.Type != UnitType.Interaction
-                || creature.Match_Id != flag.ConfigId || creature.Type_Create == 2)
-            {
-                return error;
             }
 
             int camp = flag.GetBattleCamp();

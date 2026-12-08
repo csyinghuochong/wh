@@ -57,9 +57,8 @@ namespace ET
             if (createRoleInfo.RobotId > 0)
             {
                 int robotId = int.Parse(account.Split('_')[0]);
-                LDRobot ldRobot = LDRobotCategory.Instance.Get(robotId);
-                //roleInfo.Lv = ldRobot.Behaviour == 1 ?  RandomHelper.RandomNumber(10, 19) : ldRobot.Level;
-                //roleInfo.Occ = ldRobot.Behaviour == 1 ?  RandomHelper.RandomNumber(1, 3) : ldRobot.Occ;
+                // 机器人同普通新角色从 1 级初始化，不依赖尚未配置的机器人属性模板。
+                roleInfo.Lv = 1;
                 RoleCurrencyHelper.Set(roleInfo, UserDataType.Gold, 100000);
                 roleInfo.RobotId = robotId;
                 //roleInfo.OccTwo = robotConfig.OccTwo;

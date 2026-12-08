@@ -28,7 +28,8 @@ namespace ET
                     TransferHelper.NoticeFubenCenter(fubnescene, 1).Coroutine();
                     break;
                 case MapTypeEnum.Battle:
-                    if (request.SceneId != BattleHelper.BattleSceneId || !LDSceneCategory.Instance.Contain(request.SceneId))
+                    if (request.SceneId != BattleHelper.BattleSceneId || !LDSceneCategory.Instance.Contain(request.SceneId)
+                        || !LDInteractionCategory.Instance.Contain(BattleHelper.InteractionQiZiId))
                     {
                         response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail);
                         break;
@@ -43,7 +44,12 @@ namespace ET
                     battleMap.SetMapInfo(MapTypeEnum.Battle, request.SceneId, 0);
                     battleMap.NavMeshId = battleSceneConfig.GetNavMeshId();
                     Game.Scene.GetComponent<RecastPathComponent>().Update(battleMap.NavMeshId);
-                    // 只创建策划已经配置且启用的交互旗，不生成额外点位或其他战场玩法。
+                    // 默认中立旗在出生点周围 5 米内随机，Y 固定为 2 米，身份以 InteractionQiZiId 为准。
+                    var flagPosition = RandomHelper.GetRandomPointInCircle(battleSceneConfig.GetBornPos(), 5f);
+                    flagPosition.y = 2f;
+                    UnitFactory.CreateInteraction(battleScene, 0, BattleHelper.InteractionQiZiId,
+                        flagPosition, (float)battleSceneConfig.Born_Rotation);
+                    // 保留场景表中已经配置且启用的交互物。
                     foreach (LDScene_Creature creature in LDScene_CreatureCategory.Instance.GetAll().Values)
                     {
                         if (creature.Scene_Id != request.SceneId || creature.Type != UnitType.Interaction || creature.Type_Create == 2)

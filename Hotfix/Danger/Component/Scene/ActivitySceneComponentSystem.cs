@@ -349,10 +349,6 @@ namespace ET
         private static async ETTask CreateRobot(this ActivitySceneComponent self, int openServerDay)
         {
             await TimerComponent.Instance.WaitAsync(TimeHelper.Second * 10 + self.DomainZone());
-
-            int createRobotNumber = 5;
-            long robotSceneId = DBHelper.GetRobotServerId();
-            MessageHelper.SendActor(robotSceneId, new G2Robot_MessageRequest() { Zone = self.DomainZone(), MessageType = ServerNoticeType.CreateRobot, Message = $"1#{createRobotNumber}" });
         }
 
         /// <summary>

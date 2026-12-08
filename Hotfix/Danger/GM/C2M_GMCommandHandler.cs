@@ -588,6 +588,27 @@ namespace ET
                 }
                 switch (commands[0])
                 {
+                    case "zcai":
+                    {
+                        if (unit.Type != UnitType.Player || commands.Length != 2
+                            || !int.TryParse(commands[1], out int robotId) || robotId <= 0
+                            || (robotId != 1 && robotId != 2 && !LDRobotCategory.Instance.Contain(robotId)))
+                        {
+                            Log.Warning("robot 用法：robot#机器人Id，例如 robot#2（战场机器人）");
+                            return;
+                        }
+
+                        // 沿用测试账号 GM 的权限依据，使用服务端账号，不信任请求携带的 Account。
+                        RoleInfoComponentServer role = unit.GetComponent<RoleInfoComponentServer>();
+                        // 单个 ID 表示本次新增一个；旧 id#数量 的补足存量通知保持原含义。
+                        MessageHelper.SendActor(DBHelper.GetRobotServerId(), new G2Robot_MessageRequest()
+                        {
+                            Zone = UnitZoneHelper.GetHomeZone(unit),
+                            MessageType = ServerNoticeType.CreateRobot,
+                            Message = robotId.ToString(),
+                        });
+                        return;
+                    }
 					case "1":             //新增道具1#1#1001#1 1#2#1012#1 【添加道具/道具类型/道具id/道具数量】
 						int itemType  =int.Parse(commands[1]);
 						int itemId = int.Parse(commands[2]);
@@ -701,11 +722,6 @@ namespace ET
                             roleInfoComponentServer.UpdateRoleData(UserDataType.Level, level.ToString());
 						}
 						break;
-					case "10":
-                        Log.Warning("刷新机器人！！");
-                        long robotSceneId = DBHelper.GetRobotServerId();
-                        MessageHelper.SendActor(robotSceneId, new G2Robot_MessageRequest() { Zone = UnitZoneHelper.GetHomeZone(unit), MessageType = 18, Message = $"1001#{commands[1]}" });
-                        break;
 					case "12":
                         {
                             BuffManagerComponent buffManager = unit.GetComponent<BuffManagerComponent>();
