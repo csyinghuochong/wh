@@ -208,7 +208,16 @@ namespace ET
             float rangeSq = CollideReach * CollideReach + 0.01f;
             if (self.TrackTargetId > 0)
             {
-                if (trackTarget == null || trackTarget.IsDisposed || trackTarget.Id == self.MasterId)
+                if (trackTarget == null || trackTarget.IsDisposed)
+                {
+                    return false;
+                }
+
+                // 自身治疗也会使用追踪球；仅在技能目标配置允许时放行，敌对技能仍不能命中施法者。
+                int skillId = self.WeaponSkillId > 0 ? self.WeaponSkillId : self.SkillId;
+                if (trackTarget.Id == self.MasterId
+                    && (!LDSkill_BattleCategory.Instance.Contain(skillId)
+                        || !LDSkillHelper.IsValidTarget(master, trackTarget, LDSkill_BattleCategory.Instance.Get(skillId))))
                 {
                     return false;
                 }
