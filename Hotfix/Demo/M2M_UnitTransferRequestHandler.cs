@@ -356,6 +356,9 @@ namespace ET
         {
             switch (request.SceneType)
             {
+                case MapTypeEnum.Battle:
+                    scene.GetComponent<BattleDungeonComponent>().RegisterPlayer(unit);
+                    break;
                 case MapTypeEnum.PetDungeon:
                     return;
                 case MapTypeEnum.PetTianTi:

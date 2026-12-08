@@ -313,6 +313,8 @@ namespace ET
             unit.Rotation = Quaternion.Euler(0, rotation, 0);
             unit.Type = UnitType.Interaction;
 
+            // 初次可见与后续归属变更均走现有 Numeric 同步链路，0 表示中立。
+            unit.AddComponent<NumericComponent>().Set(NumericType.BattleCamp, 0, false);
             unit.AddComponent<AOIEntity, int, Vector3>(9 * 1000, unit.Position);
             return unit;
         }

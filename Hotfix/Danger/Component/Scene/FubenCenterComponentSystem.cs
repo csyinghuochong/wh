@@ -223,10 +223,10 @@ namespace ET
         {
             if (!LDSceneCategory.Instance.Contain(sceneId))
             {
-                return 40;
+                return BattleHelper.PlayerLimit;
             }
             int limit = LDSceneCategory.Instance.Get(sceneId).Limit_Player;
-            return limit > 0 ? limit : 40;
+            return limit > 0 ? limit : BattleHelper.PlayerLimit;
         }
 
         static int AddBattlePlayer(BattleInfo battleInfo, long unitid)

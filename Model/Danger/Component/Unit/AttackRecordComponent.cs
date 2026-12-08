@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 
 namespace ET
 {
@@ -24,13 +24,5 @@ namespace ET
         /// 玩家ID
         /// </summary>
         public Dictionary<long, long> BeAttackPlayerList = new Dictionary<long, long>();
-
-
-        /// <summary>
-        /// 战场召唤记录
-        /// </summary>
-        public List<BattleSummonInfo> BattleSummonList = new List<BattleSummonInfo>();  
-
-
     }
 }

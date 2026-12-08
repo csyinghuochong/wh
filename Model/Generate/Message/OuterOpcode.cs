@@ -158,11 +158,11 @@ namespace ET
 		 public const ushort C2M_GetTargetMonstersRequest = 10155;
 		 public const ushort M2C_GetTargetMonstersResponse = 10156;
 		 public const ushort CombatTargetInfo = 10157;
-		 public const ushort BattleSummonInfo = 10158;
-		 public const ushort C2M_BattleSummonRecord = 10159;
-		 public const ushort M2C_BattleSummonRecord = 10160;
-		 public const ushort C2M_BattleSummonRequest = 10161;
-		 public const ushort M2C_BattleSummonResponse = 10162;
+		 public const ushort BattlePlayerInfo = 10158;
+		 public const ushort C2M_BattlePlayersRequest = 10159;
+		 public const ushort M2C_BattlePlayersResponse = 10160;
+		 public const ushort C2M_BattleFlagRequest = 10161;
+		 public const ushort M2C_BattleFlagResponse = 10162;
 		 public const ushort M2C_UnitNumericListUpdate = 10163;
 		 public const ushort C2R_RankTrialListRequest = 10164;
 		 public const ushort R2C_RankTrialListResponse = 10165;
@@ -655,6 +655,6 @@ namespace ET
 	/// <summary>当前编译代码的外部协议结构指纹，由协议导出工具生成。</summary>
 	public static class ProtocolVersion
 	{
-		public const string Hash = "0a253588d45f3e1c0c66e0eeb4cd3d6483a5255c0735a2ae8ea1af0f0e74db2f";
+		public const string Hash = "f55ed45901670e8b06d12a340cabe31b533fdf7cae7b52e4cf4438c0e7b93c84";
 	}
 }

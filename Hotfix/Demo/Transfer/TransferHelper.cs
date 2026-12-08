@@ -37,6 +37,10 @@ namespace ET
                 }
 
                 int targetSceneId = SceneConfigHelper.ResolveTransferSceneId(args.SceneType, args.SceneId, args.ParamInfo);
+                if (args.SceneType == MapTypeEnum.Battle && args.SceneId != BattleHelper.BattleSceneId)
+                {
+                    return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Invalid_Data);
+                }
                 // 组队副本按实际实例校验，在到达副本后记录首次进入次数。
                 if (args.SceneType != MapTypeEnum.TeamDungeon
                     && SceneConfigHelper.UseSceneConfig(args.SceneType) && targetSceneId > 0 && LDSceneCategory.Instance.Contain(targetSceneId))
@@ -278,10 +282,7 @@ namespace ET
                         {
                             return Fail(LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail));
                         }
-                        if ( !FunctionHelp.IsInTime(1045))
-                        {
-                            return Fail(LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail));
-                        }
+                       
                         oldscene = unit.DomainScene();
                         mapComponent = oldscene.GetComponent<MapComponent>();
                         sceneTypeEnum = mapComponent.MapTypeEnum;
@@ -346,7 +347,11 @@ namespace ET
                         mapInstanceId = DBHelper.GetFubenCenterId(unit);
                         FubenCenter2M_BattleEnterResponse battleEnter = (FubenCenter2M_BattleEnterResponse)await ActorMessageSenderComponent.Instance.Call(
                         mapInstanceId, new M2FubenCenter_BattleEnterRequest() { UserID = unit.Id, SceneId = args.SceneId });
-                        if (battleEnter.FubenInstanceId == 0)
+                        if (battleEnter.Error != ErrorCode.ERR_Success)
+                        {
+                            return Fail(battleEnter.Error);
+                        }
+                        if (battleEnter.FubenInstanceId == 0 || !BattleHelper.IsPlayerCamp(battleEnter.Camp))
                         {
                             return Fail(LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail));
                         }

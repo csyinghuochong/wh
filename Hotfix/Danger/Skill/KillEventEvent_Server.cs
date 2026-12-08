@@ -42,6 +42,12 @@ namespace ET
             Unit defendUnit = args.UnitDefend;
             Unit mainAttack = args.UnitAttack;
 
+            // 先登记玩家死亡，覆盖无击杀者、自身死亡等提前返回路径；战场内部解析宠物/召唤物归属。
+            if (defendUnit.DomainScene().GetComponent<MapComponent>().MapTypeEnum == MapTypeEnum.Battle)
+            {
+                defendUnit.DomainScene().GetComponent<BattleDungeonComponent>().OnKillEvent(defendUnit, mainAttack);
+            }
+
             // 死亡时即登记刷新，放在自爆、无击杀者等分支之前；原地复活的单位不再额外生成。
             if (args.WaitRevive == 0)
             {
@@ -183,9 +189,6 @@ namespace ET
                     break;
                 case MapTypeEnum.LocalDungeon:
                     domainScene.GetComponent<LocalDungeonComponent>().OnKillEvent(defendUnit, mainAttack);
-                    break;
-                case MapTypeEnum.Battle:
-                    domainScene.GetComponent<BattleDungeonComponent>().OnKillEvent(defendUnit, mainAttack);
                     break;
                 case MapTypeEnum.Union:
                     domainScene.GetParent<UnionSceneComponent>().OnKillEvent(domainScene, defendUnit);

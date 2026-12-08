@@ -7,6 +7,14 @@ namespace ET
     {
         protected override async ETTask Run(Scene scene, M2FubenCenter_BattleEnterRequest request, FubenCenter2M_BattleEnterResponse response, Action reply)
         {
+            if (request.UserID <= 0 || request.SceneId != BattleHelper.BattleSceneId
+                || !LDSceneCategory.Instance.Contain(request.SceneId))
+            {
+                response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Invalid_Data);
+                reply();
+                return;
+            }
+
             using (await CoroutineLockComponent.Instance.Wait(CoroutineLockType.Battle, scene.DomainZone()))
             {
                 FubenCenterComponent fubenCenter = scene.GetComponent<FubenCenterComponent>();
@@ -19,6 +27,10 @@ namespace ET
                 {
                     response.FubenInstanceId = keyValuePairInt.Value;
                     response.Camp = keyValuePairInt.KeyId;
+                }
+                if (response.FubenInstanceId == 0 || !BattleHelper.IsPlayerCamp(response.Camp))
+                {
+                    response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail);
                 }
             }
 

@@ -3315,79 +3315,109 @@ namespace ET
 
 	}
 
-	[Message(OuterOpcode.BattleSummonInfo)]
+// 服务端维护的本场参战玩家数据；门派使用职业 ID，排名规则尚未定义。
+	[Message(OuterOpcode.BattlePlayerInfo)]
 	[ProtoContract]
-	public partial class BattleSummonInfo: Object
+	public partial class BattlePlayerInfo: Object
 	{
 		[ProtoMember(1)]
-		public int SummonId { get; set; }
+		public long UnitId { get; set; }
 
 		[ProtoMember(2)]
-		public long SummonTime { get; set; }
+		public string Name { get; set; }
 
 		[ProtoMember(3)]
-		public int SummonNumber { get; set; }
+		public int Occ { get; set; }
+
+		[ProtoMember(4)]
+		public int Level { get; set; }
+
+		[ProtoMember(5)]
+		public long Damage { get; set; }
+
+		[ProtoMember(6)]
+		public long Heal { get; set; }
+
+		[ProtoMember(7)]
+		public int KillCount { get; set; }
+
+		[ProtoMember(8)]
+		public int DeathCount { get; set; }
+
+		[ProtoMember(9)]
+		public long Contribution { get; set; }
+
+		[ProtoMember(10)]
+		public int Camp { get; set; }
 
 	}
 
-	[ResponseType(nameof(M2C_BattleSummonRecord))]
-//战场召唤记录
-	[Message(OuterOpcode.C2M_BattleSummonRecord)]
+	[ResponseType(nameof(M2C_BattlePlayersResponse))]
+// 客户端 -> 当前地图服：查询自己所在战场实例的全部参战玩家，包含已经离场的玩家；入场沿用 C2M_TransferRequest（Battle，SceneId=40）。
+	[Message(OuterOpcode.C2M_BattlePlayersRequest)]
 	[ProtoContract]
-	public partial class C2M_BattleSummonRecord: Object, IActorLocationRequest
+	public partial class C2M_BattlePlayersRequest: Object, IActorLocationRequest
 	{
 		[ProtoMember(90)]
 		public int RpcId { get; set; }
 
 	}
 
-	[Message(OuterOpcode.M2C_BattleSummonRecord)]
+// 地图服 -> 请求客户端：返回查询时刻的对战数据快照；仅当前战场玩家可查询，不按 AOI 限制。
+	[Message(OuterOpcode.M2C_BattlePlayersResponse)]
 	[ProtoContract]
-	public partial class M2C_BattleSummonRecord: Object, IActorLocationResponse
+	public partial class M2C_BattlePlayersResponse: Object, IActorLocationResponse
 	{
 		[ProtoMember(90)]
 		public int RpcId { get; set; }
 
 		[ProtoMember(91)]
-		public string Message { get; set; }
-
-		[ProtoMember(92)]
 		public int Error { get; set; }
 
-		[ProtoMember(2)]
-		public List<BattleSummonInfo> BattleSummonList = new List<BattleSummonInfo>();
+		[ProtoMember(92)]
+		public string Message { get; set; }
+
+		[ProtoMember(1)]
+		public List<BattlePlayerInfo> Players = new List<BattlePlayerInfo>();
 
 	}
 
-	[ResponseType(nameof(M2C_BattleSummonResponse))]
-//战场召唤士兵
-	[Message(OuterOpcode.C2M_BattleSummonRequest)]
+	[ResponseType(nameof(M2C_BattleFlagResponse))]
+// 客户端 -> 当前地图服：占旗读条完成后请求占领；服务端不计算读条，校验存活、交互距离、目标及阵营后修改归属。
+	[Message(OuterOpcode.C2M_BattleFlagRequest)]
 	[ProtoContract]
-	public partial class C2M_BattleSummonRequest: Object, IActorLocationRequest
+	public partial class C2M_BattleFlagRequest: Object, IActorLocationRequest
 	{
 		[ProtoMember(90)]
 		public int RpcId { get; set; }
 
 		[ProtoMember(1)]
-		public int SummonId { get; set; }
+		public long FlagId { get; set; }
+
+		[ProtoMember(2)]
+		public int ExpectedCamp { get; set; }
 
 	}
 
-	[Message(OuterOpcode.M2C_BattleSummonResponse)]
+// 地图服 -> 请求客户端：占领结果；成功后旗子 NumericType.BattleCamp 通过现有单位数值广播同步给可见玩家。
+	[Message(OuterOpcode.M2C_BattleFlagResponse)]
 	[ProtoContract]
-	public partial class M2C_BattleSummonResponse: Object, IActorLocationResponse
+	public partial class M2C_BattleFlagResponse: Object, IActorLocationResponse
 	{
 		[ProtoMember(90)]
 		public int RpcId { get; set; }
 
 		[ProtoMember(91)]
-		public string Message { get; set; }
-
-		[ProtoMember(92)]
 		public int Error { get; set; }
 
+		[ProtoMember(92)]
+		public string Message { get; set; }
+
+		[ProtoMember(1)]
+		public long FlagId { get; set; }
+
 		[ProtoMember(2)]
-		public List<BattleSummonInfo> BattleSummonList = new List<BattleSummonInfo>();
+		public int Camp { get; set; }
 
 	}
 

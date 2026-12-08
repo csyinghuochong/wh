@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 
 namespace ET
 {
@@ -28,7 +28,7 @@ namespace ET
                     TransferHelper.NoticeFubenCenter(fubnescene, 1).Coroutine();
                     break;
                 case MapTypeEnum.Battle:
-                    if (!LDSceneCategory.Instance.Contain(request.SceneId))
+                    if (request.SceneId != BattleHelper.BattleSceneId || !LDSceneCategory.Instance.Contain(request.SceneId))
                     {
                         response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail);
                         break;
@@ -43,6 +43,15 @@ namespace ET
                     battleMap.SetMapInfo(MapTypeEnum.Battle, request.SceneId, 0);
                     battleMap.NavMeshId = battleSceneConfig.GetNavMeshId();
                     Game.Scene.GetComponent<RecastPathComponent>().Update(battleMap.NavMeshId);
+                    // 只创建策划已经配置且启用的交互旗，不生成额外点位或其他战场玩法。
+                    foreach (LDScene_Creature creature in LDScene_CreatureCategory.Instance.GetAll().Values)
+                    {
+                        if (creature.Scene_Id != request.SceneId || creature.Type != UnitType.Interaction || creature.Type_Create == 2)
+                        {
+                            continue;
+                        }
+                        SceneCreatureHelp.CreateSceneRoleById(battleScene, creature.Id);
+                    }
                     response.FubenId = battleFubenId;
                     response.FubenInstanceId = battleFubenInstanceId;
                     TransferHelper.NoticeFubenCenter(battleScene, 1).Coroutine();
