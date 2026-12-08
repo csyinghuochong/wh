@@ -76,7 +76,7 @@ namespace ET
             }
         }
 
-        /// <summary>客户端读条完成后调用；不计读条时长，只接受本场存活玩家在配置交互距离内占领旗子。</summary>
+        /// <summary>客户端读条完成后调用；不计读条时长，只接受本场存活玩家在配置交互距离内占领旗子，成功后为占领者增加 10 点贡献。</summary>
         public static int CaptureFlag(this BattleDungeonComponent self, Unit player, long flagId, int expectedCamp)
         {
             int error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail);
@@ -115,6 +115,7 @@ namespace ET
             }
 
             flag.GetComponent<NumericComponent>().Set(NumericType.BattleCamp, player.GetBattleCamp());
+            self.Players[player.Id].Contribution += 10;
             return ErrorCode.ERR_Success;
         }
 

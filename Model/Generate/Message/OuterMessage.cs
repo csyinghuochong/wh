@@ -3383,7 +3383,7 @@ namespace ET
 	}
 
 	[ResponseType(nameof(M2C_BattleFlagResponse))]
-// 客户端 -> 当前地图服：占旗读条完成后请求占领；服务端不计算读条，校验存活、交互距离、目标及阵营后修改归属。
+// 客户端 -> 当前地图服：占旗读条完成后请求占领；服务端不计算读条，校验存活、交互距离、目标及阵营后修改归属，并为占领者增加 10 点贡献。
 	[Message(OuterOpcode.C2M_BattleFlagRequest)]
 	[ProtoContract]
 	public partial class C2M_BattleFlagRequest: Object, IActorLocationRequest
@@ -3399,7 +3399,7 @@ namespace ET
 
 	}
 
-// 地图服 -> 请求客户端：占领结果；成功后旗子 NumericType.BattleCamp 通过现有单位数值广播同步给可见玩家。
+// 地图服 -> 请求客户端：占领结果；成功后旗子 NumericType.BattleCamp 通过现有单位数值广播同步给可见玩家，个人贡献通过 M2C_BattlePlayersResponse 查询。
 	[Message(OuterOpcode.M2C_BattleFlagResponse)]
 	[ProtoContract]
 	public partial class M2C_BattleFlagResponse: Object, IActorLocationResponse
