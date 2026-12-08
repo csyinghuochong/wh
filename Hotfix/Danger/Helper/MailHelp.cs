@@ -76,7 +76,7 @@ namespace ET
             mailInfo.MailId = IdGenerater.Instance.GenerateId();
             mailInfo.ConfigId = LDMailCategory.Instance.GetMailByKey(MailKey.Mail_Exchange_Designate);
             mailInfo.ParamList.Add(consignItem.PlayerName);
-            mailInfo.ParamList.Add(ItemNewHelper.GetItemName(consignItem.BagInfo));
+            mailInfo.ParamList.Add(ItemNewHelper.GetItemName(consignItem.BagInfo, CommonHelper.GetVersionMode()));
 
             await SendUserMail(UnitZoneHelper.GetHomeZone(consignItem.TargetUserId), consignItem.TargetUserId, mailInfo);
         }
@@ -142,7 +142,7 @@ namespace ET
                 mailInfo.ConfigId = LDMailCategory.Instance.GetMailByKey(MailKey.Mail_Exchange_Failure);
                 mailInfo.BelongId = mailInfo.GetBelongId();
                 mailInfo.SendTime = now;
-                mailInfo.ParamList.Add(ItemNewHelper.GetItemName(item.BagInfo));
+                mailInfo.ParamList.Add(ItemNewHelper.GetItemName(item.BagInfo, CommonHelper.GetVersionMode()));
                 TrimForNewMail(mailBox.MailInfoList, mailInfo, unitId);
                 mailBox.MailInfoList.Add(mailInfo);
             }
@@ -214,7 +214,7 @@ namespace ET
             mailInfo.Status = 0;
             mailInfo.MailId = IdGenerater.Instance.GenerateId();
             mailInfo.ConfigId = LDMailCategory.Instance.GetMailByKey(MailKey.Mail_Exchange_Success);
-            mailInfo.ParamList.Add(ItemNewHelper.GetItemName(paiMaiItemInfo.BagInfo));
+            mailInfo.ParamList.Add(ItemNewHelper.GetItemName(paiMaiItemInfo.BagInfo, CommonHelper.GetVersionMode()));
             mailInfo.ParamList.Add($"{totalGold}铜币");
             mailInfo.ParamList.Add($"{fee}铜币");
             mailInfo.ParamList.Add($"{goldNum}铜币");

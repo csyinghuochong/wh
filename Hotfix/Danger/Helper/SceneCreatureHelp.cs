@@ -416,9 +416,10 @@ namespace ET
             string bybox = string.Empty;
             string byboxen =  "By Diamond Chest";
            
-            m2C_SyncChatInfo.ChatInfo.ChatMsg = $"<color=#FDD376>{unit.GetComponent<RoleInfoComponentServer>().RoleInfo.Name} {bybox}</color>拾取<color=#{colorValue}>{numShow}{ItemNewHelper.GetItemName(itemInfo)}</color>";
+            VersionMode version = CommonHelper.GetVersionMode();
+            m2C_SyncChatInfo.ChatInfo.ChatMsg = $"<color=#FDD376>{unit.GetComponent<RoleInfoComponentServer>().RoleInfo.Name} {bybox}</color>拾取<color=#{colorValue}>{numShow}{ItemNewHelper.GetItemName(itemInfo, version)}</color>";
 
-            m2C_SyncChatInfo.ChatInfo.ChatMsg_EN = $"<color=#FDD376>{unit.GetComponent<RoleInfoComponentServer>().RoleInfo.Name} {byboxen}</color>pick up<color=#{colorValue}>{numShow}{ItemNewHelper.GetItemName(itemInfo, 1)}</color>";
+            m2C_SyncChatInfo.ChatInfo.ChatMsg_EN = $"<color=#FDD376>{unit.GetComponent<RoleInfoComponentServer>().RoleInfo.Name} {byboxen}</color>pick up<color=#{colorValue}>{numShow}{ItemNewHelper.GetItemName(itemInfo, version, 1)}</color>";
 
             //MessageHelper.SendToClient(GetUnitList(unit.DomainScene(), UnitType.Player), m2C_SyncChatInfo);
             //Log.Warning($"SendFubenPickMessage: {unit.Id} {dropInfo.ItemID}");

@@ -82,7 +82,7 @@ namespace ET
 
         /// <summary>
         /// 对应 Document/技能编辑器计算物理伤害.txt：常规区间与防御/暴击 → 五系 → 生命 → 职业克制 → 扣血 → 分段吸血。
-        /// 参数下标从 0 开始；未命中、免疫、闪避或总伤害不为正时不扣血。
+        /// 参数下标从 0 开始；目标死亡、未命中、免疫、闪避或总伤害不为正时不扣血。
         /// </summary>
         public static void CalculateDamage(SkillEditorFunctionContext ctx, SkillEditorDamageKind kind)
         {
@@ -111,6 +111,12 @@ namespace ET
             NumericComponent casterNumeric = caster.GetComponent<NumericComponent>();
             NumericComponent targetNumeric = target.GetComponent<NumericComponent>();
             if (casterNumeric == null || targetNumeric == null)
+            {
+                return;
+            }
+
+            // 防止持续伤害或直接伤害节点再次扣除尸体生命，也拦住命中判定后才死亡的目标。
+            if (targetNumeric.GetAsInt(NumericType.Now_Dead) == 1 || targetNumeric.GetAsLong(NumericType.HP_Current_8) <= 0)
             {
                 return;
             }

@@ -88,6 +88,9 @@ namespace ET
 		/// <summary>英文</summary>
 		[ProtoMember(3)]
 		public string EN { get; set; }
+		/// <summary>中文</summary>
+		[ProtoMember(4)]
+		public string Review_CN { get; set; }
 
 	}
 }

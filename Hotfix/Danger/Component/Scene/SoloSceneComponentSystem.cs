@@ -79,6 +79,7 @@ namespace ET
             List<SoloPlayerResultInfo> soloPlayerList  = self.GetSoloResult();
 
             long dbCacheId = DBHelper.GetDbCacheId( self.DomainZone() );
+            VersionMode version = CommonHelper.GetVersionMode();
             for (int i = 0; i < soloPlayerList.Count; i++)
             {
                 long combat = 0;
@@ -86,12 +87,12 @@ namespace ET
 
          
                 LDOccupation ldOccupationConfig = LDOccupationCategory.Instance.Get(soloPlayerList[i].Occ);
-                string occName =  WordHelper.GetShowText(ldOccupationConfig.Name);
+                string occName =  WordHelper.GetShowText(ldOccupationConfig.Name, version);
                 RoleInfoComponentServer roleInfoComponentServer = await DBHelper.GetComponent<RoleInfoComponentServer>(UnitZoneHelper.GetHomeZone(soloPlayerList[i].UnitId), soloPlayerList[i].UnitId);
 
                 if (roleInfoComponentServer.RoleInfo.OccTwo > 0)
                 {
-                    occName = WordHelper.GetShowText(LDOccupation_TransferCategory.Instance.Get(roleInfoComponentServer.RoleInfo.OccTwo).Name);
+                    occName = WordHelper.GetShowText(LDOccupation_TransferCategory.Instance.Get(roleInfoComponentServer.RoleInfo.OccTwo).Name, version);
                 }
 
                 string soloInfo =   $"玩家: {soloPlayerList[i].Name}  击杀:{soloPlayerList[i].WinNum} 等级:{roleInfoComponentServer.RoleInfo.Lv} 职业:{occName}  战力:{combat}";

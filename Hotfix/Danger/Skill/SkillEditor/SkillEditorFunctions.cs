@@ -1816,7 +1816,8 @@ namespace ET
         }
 
         /// <summary>
-        /// 物理、法术技能判定共用：闪避、格挡、暴击、重击，结果写入 rs。未命中时直接通知客户端飘字。
+        /// 物理、法术技能判定共用：死亡目标直接跳过；存活目标判定闪避、格挡、暴击、重击，结果写入 rs。
+        /// 存活目标未命中时直接通知客户端飘字，不再向死亡目标发送后续跳伤的飘字。
         /// </summary>
         private static void RunDamageCheck(SkillEditorFunctionContext ctx)
         {
@@ -1858,7 +1859,7 @@ namespace ET
 
             double hitConst = SkillEditorFunctionContext.ParseDouble(ctx.ResolveParam(ctx.GetParamRaw(19)), 0d);
 
-            if (caster == null || target == null)
+            if (caster == null || IsUnitDead(target))
             {
                 ctx.SetVariable("rs", (long)SkillEditorHitResult.Miss);
 
@@ -2379,7 +2380,7 @@ namespace ET
             ctx.SetVariable("createSummon", summonUnit.Id.ToString(CultureInfo.InvariantCulture));
             if (Log.IsDebugEnabled)
             {
-                Log.Debug($"CREATE_SUMMON skill={ctx.SkillId} summonId={summonId} unit={summonUnit.Id} create={runtime.CreateSkillId} action={runtime.ActionSkillId} track={runtime.TrackSkillId} destroy={runtime.DestroySkillId} move={runtime.MoveType}");
+                Log.Debug($"CREATE_SUMMON skill={ctx.SkillId} summonId={summonId} unit={summonUnit.Id} create={runtime.CreateSkillId} action={runtime.ActionSkillId} track={runtime.TrackSkillId} destroy={runtime.DestroySkillId} move={runtime.MoveType} pos={position} target={runtime.TrackTargetId}");
             }
         }
 

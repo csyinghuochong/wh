@@ -631,6 +631,7 @@ namespace ET
         /// BUFF 回调的脚本 caster 使用持有者 target，buff.parent 仍为原施法者。
         /// skillLevel 为本次关联技能的 level；BUFF 回调传实例保存的等级，普通关联技能默认1。
         /// 范围子技能在实际触发位置重新收集目标；技能体的目标关系按其施法者判断，脚本 caster 仍保留技能体。
+        /// 技能体范围敌人回调以自身作为默认目标时，改用排序后的第一个敌人；没有敌人则不执行回调树。
         /// 子技能必须有 Skill_Battle 行，没有直接 return。
         /// </summary>
         public static void ExecuteLinkedSkill(int skillId, Unit caster, Unit target, bool isBuffSkill = false, int skillLevel = 1)
@@ -691,9 +692,18 @@ namespace ET
                 {
                     handler.CollectSkillTargets(targetCaster);
                 }
+
+                // 保留技能体自身的范围中心，仅将占位的自身 target 换成按配置排好的首个敌人。
+                if (from.Type == UnitType.Summon && target == from
+                    && handler.LdSkillConf.Target_Type == LDSkillTargetType.Enemy_4)
+                {
+                    handler.TheUnitTarget = handler.HurtIds.Count > 0
+                        ? from.GetParent<UnitComponent>().Get(handler.HurtIds[0])
+                        : null;
+                }
             }
 
-            if (SkillEditorTreeRegistry.TryGetTree(skillId, out SkillEditorSkillLogic logic))
+            if (handler.TheUnitTarget != null && SkillEditorTreeRegistry.TryGetTree(skillId, out SkillEditorSkillLogic logic))
             {
                 SkillEditorTreeExecutor.Execute(handler, logic, isBuffSkill ? target : from, skillLevel);
             }

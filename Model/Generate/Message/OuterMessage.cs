@@ -9745,6 +9745,7 @@ namespace ET
 
 // 地图服务端在 Time_1 生效点单独通知施法者个人 CD；子弹技能在发射时通知，不等待命中。
 // Time_1 前被打断的技能不发送；公共 CD 由客户端按 Group / GroupCD 自行启动和判断。
+// GM 清空 CD 时，服务端向当前玩家发送 SkillID=0、CDEndTime=0，客户端清空个人及组 CD。
 	[Message(OuterOpcode.M2C_SkillCD)]
 	[ProtoContract]
 	public partial class M2C_SkillCD: Object, IActorMessage

@@ -298,7 +298,7 @@ namespace ET
             self.CollectSkillTargetsInShape(unitComponent, targetCaster);
         }
 
-        /// <summary>先筛范围内有效目标，再按技能配置排序后交给技能树；关联技能可指定敌我判断及排序的施法者，不改变脚本 caster。</summary>
+        /// <summary>沿用原施法者筛选及排序；仅技能体范围敌人回调的默认 target 仍为自身时，改按技能体位置排序。</summary>
         private static void CollectSkillTargetsInShape(this Skill_TreeEditor self, UnitComponent unitComponent, Unit targetCaster)
         {
             Unit caster = targetCaster ?? self.TheUnitFrom;
@@ -321,7 +321,15 @@ namespace ET
                 targets.Add(uu);
             }
 
-            List<Unit> sortedTargets = LDSkillHelper.SortSkillTargets(caster, targets, self.LdSkillConf);
+            Unit sortCaster = caster;
+            if (self.TheUnitFrom.Type == UnitType.Summon && self.TheUnitTarget == self.TheUnitFrom
+                && self.LdSkillConf.Range_Type != SkillRangeType.SkillRangeSingle_0
+                && self.LdSkillConf.Target_Type == LDSkillTargetType.Enemy_4)
+            {
+                sortCaster = self.TheUnitFrom;
+            }
+
+            List<Unit> sortedTargets = LDSkillHelper.SortSkillTargets(sortCaster, targets, self.LdSkillConf);
             for (int i = 0; i < sortedTargets.Count; i++)
             {
                 self.OnAddHurtIds(sortedTargets[i].Id);

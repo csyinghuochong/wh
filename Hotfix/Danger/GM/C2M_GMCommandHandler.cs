@@ -34,8 +34,8 @@ namespace ET
 		{
 			try
 			{
-				// 输入框手误时末尾常多一个空行，先去掉再匹配和解析
-				message.GMMsg = message.GMMsg.TrimEnd();
+				// 去掉输入框首尾空白，避免复制或换行导致 GM 指令匹配失败。
+				message.GMMsg = message.GMMsg.Trim();
 				string[] commands = message.GMMsg.Split('#');
  
 				Console.WriteLine($"C2M_GMCommandRequest: {message.GMMsg}");
@@ -44,6 +44,31 @@ namespace ET
 				{
 					return;
 				}
+                if (message.GMMsg == "clearcd#" || message.GMMsg == "//clearcd#")
+                {
+                    if (unit.Type != UnitType.Player)
+                    {
+                        return;
+                    }
+
+                    // 不按服或版本限制：清空当前角色的主动、被动及组 CD，并阻止当前施法在 Time_1 补写 CD。
+                    SkillManagerComponent skillManager = unit.GetComponent<SkillManagerComponent>();
+                    foreach (Skill_TreeEditor skill in skillManager.Skills)
+                    {
+                        skill.PendingSkillCD = false;
+                    }
+
+                    skillManager.SkillCDs.Clear();
+                    skillManager.GroupCDEndTimes.Clear();
+                    MessageHelper.SendToClient(unit, new M2C_SkillCD
+                    {
+                        UnitId = unit.Id,
+                        SkillID = 0,
+                        CDEndTime = 0,
+                    });
+                    return;
+                }
+
                 if (message.GMMsg == "fillbag#")
                 {
                     if (unit.Type != UnitType.Player)
