@@ -285,7 +285,7 @@ namespace ET
             LDSkillHelper.PrepareSkillCmd(unit, skillcmd);
 
             int errorCode = self.IsCanUseSkill(skillcmd, out bool singComplete, zhudong, checkDead);
-            // Buff 变化导致读条技能不再匹配时也要结束原吟唱，避免残留标记阻塞后续施法。
+            // 读条完成后施法校验失败时清理起手硬直，避免残留状态影响后续操作。
             if (zhudong && skillcmd.SingValue > 0 && errorCode != ErrorCode.ERR_Success)
             {
                 LDSkillHelper.EndSingingRigidity(unit, true);
@@ -530,18 +530,10 @@ namespace ET
             return skillcd;
         }
 
-        /// <summary>统一验证施法指令；singComplete 表示匹配当前吟唱，能否出手仍以返回错误码为准，失败时据此清理原硬直。</summary>
+        /// <summary>读条由客户端推进，完成标记只用于延续起手硬直和清理吟唱；施法仍检查个人 CD、控制及死亡状态。</summary>
         public static int IsCanUseSkill(this SkillManagerComponent self, C2M_SkillCmd skillcmd, out bool singComplete, bool zhudong = true, bool checkDead = true)
         {
-            StateComponent state = self.GetParent<Unit>().GetComponent<StateComponent>();
-            int castSkillId = LDSkillHelper.GetBuffReplacedSkillId(self.GetParent<Unit>(), skillcmd.SkillID);
-            singComplete = zhudong && skillcmd.SingValue > 0 && state.SingingSkillId == castSkillId;
-            // 吟唱完成标记必须对应服务端已开始且未被打断的读条，不能用客户端标记绕过硬直。
-            if (zhudong && skillcmd.SingValue > 0 && !singComplete)
-            {
-                return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail);
-            }
-
+            singComplete = zhudong && skillcmd.SingValue > 0;
             return self.IsCanUseSkill(skillcmd.SkillID, skillcmd.TargetID, zhudong, checkDead, singComplete);
         }
 

@@ -69,7 +69,7 @@ namespace ET
         public static int CanUseSkill(this StateComponent self, LDSkill_Battle ldSkill, bool checkDead, bool singComplete = false)
         {
            
-            // Time_2 内禁止新施法；服务端确认本次吟唱完成后，仅放行它自己的出手，仍检查后续控制及死亡状态。
+            // Time_2 内禁止新施法；读条完成的出手沿用起手硬直，仍检查后续控制及死亡状态。
             if (self.IsRigidity() && !singComplete)
             {
                 return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Battle_Skill_Rigidity);
