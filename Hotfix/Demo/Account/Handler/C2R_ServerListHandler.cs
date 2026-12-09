@@ -131,7 +131,15 @@ namespace ET
                         continue;
                     }
 
-                    response.RoleList.Add(CloneHelper.DeepClone(roleInfo));
+                    CreateRoleInfo copy = CloneHelper.DeepClone(roleInfo);
+                    // 中心账号只在进入游戏时同步等级；列表返回前以角色已保存的等级为准，再参与排序。
+                    using RoleInfoComponentServer savedRole = await DBHelper.GetComponent<RoleInfoComponentServer>(roleInfo.ServerId, roleInfo.UserID);
+                    if (savedRole != null)
+                    {
+                        copy.PlayerLv = savedRole.RoleInfo.Lv;
+                    }
+
+                    response.RoleList.Add(copy);
                 }
 
                 SortAccountRoles(response.RoleList);
