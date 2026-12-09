@@ -79,8 +79,8 @@ namespace ET
             return self.SingSkillCmd != null && self.SingSkillCmd.SkillID != 0;
         }
 
-        /// <summary>暴击、受控或技能脚本触发的吟唱打断；controlState 非零时额外检查受控释放配置，Interrupt_2≠1 时不处理。</summary>
-        public static void InterruptPendingSing(this SkillManagerComponent self, int skillId = 0, long controlState = 0)
+        /// <summary>吟唱打断先校验 Interrupt_2 和受控释放配置；被动打断先通知客户端，主动移动只同步停条。</summary>
+        public static void InterruptPendingSing(this SkillManagerComponent self, int skillId = 0, long controlState = 0, bool notifyInterrupt = true)
         {
             Unit unit = self.GetParent<Unit>();
             bool monsterSinging = self.IsMonsterSinging();
@@ -114,6 +114,10 @@ namespace ET
                 return;
             }
 
+            if (notifyInterrupt)
+            {
+                MessageHelper.Broadcast(unit, new M2C_SkillInterruptResult { UnitId = unit.Id, SkillId = pendingId });
+            }
             LDSkillHelper.EndSingingRigidity(unit, true);
             BroadcastSinging(unit, "0_0", 2);
         }

@@ -259,7 +259,12 @@ namespace ET
             }
             else if (target.Type == UnitType.Player)
             {
-                // 玩家在客户端读条；服务端先清除抬手硬直，再广播停条。
+                // 玩家先接收明确的打断通知，再同步清除读条和抬手硬直。
+                int pendingId = target.GetComponent<StateComponent>().SingingSkillId;
+                if (pendingId != 0)
+                {
+                    MessageHelper.Broadcast(target, new M2C_SkillInterruptResult { UnitId = target.Id, SkillId = pendingId });
+                }
                 LDSkillHelper.EndSingingRigidity(target, true);
                 MessageHelper.Broadcast(target, new M2C_SingingUpdate()
                 {

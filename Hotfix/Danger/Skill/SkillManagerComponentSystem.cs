@@ -224,7 +224,7 @@ namespace ET
                 return;
             }
 
-            self.InterruptPendingSing(skillId);
+            self.InterruptPendingSing(skillId, notifyInterrupt: false);
             self.InterruptSkillsBeforeTime1(skillId);
         }
 
