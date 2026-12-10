@@ -330,7 +330,7 @@ namespace ET
 
         public static void AddPassiveSkillByType(this SkillPassiveComponent self, LDSkill_Battle ldSkill, Dictionary<int, int> magicskills = null)
         {
-            if (ldSkill.Type != SkillTypeEnum.SkillTypePassive_9)
+            if (ldSkill.Type1 != SkillTypeEnum.SkillTypePassive_9)
             {
                 return;
             }

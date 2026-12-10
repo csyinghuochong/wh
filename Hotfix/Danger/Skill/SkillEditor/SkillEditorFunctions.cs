@@ -74,6 +74,7 @@ namespace ET
             SkillEditorFunctionRegistry.Register("CHANGE_CURRENT_HP", ChangeCurrentHp);        //修改生命值
             SkillEditorFunctionRegistry.Register("CHANGE_UNIT_ATTRIBUTE_ADD", ChangeUnitAttributeAdd);        //修改属性
             SkillEditorFunctionRegistry.Register("CHANGE_UNIT_SPEED", ChangeUnitSpeed);        //修改速度（按配置倍率连乘）
+            SkillEditorFunctionRegistry.Register("CHANGE_UNIT_ATTACK_DISTANCE", ChangeUnitAttackDistance);        //修改射程（按 Type2 累加）
             SkillEditorFunctionRegistry.Register("CHANGE_GLOBAL_CD", ChangeGlobalCd);        //修改公共CD
             SkillEditorFunctionRegistry.Register("CHANGE_SKILL_CURRENT_CD", ChangeSkillCurrentCd);        //修改技能当前CD
             SkillEditorFunctionRegistry.Register("CHANGE_SKILL_CURRENT_CD_MULTIPLE", ChangeSkillCurrentCdMultiple);        //修改技能当前CD-批量
@@ -457,7 +458,8 @@ namespace ET
                 return;
             }
 
-            long rs = ctx.GetVariable("rs", 0);
+            // 未配置单独判定的持续伤害，与伤害计算保持一致，默认按普通命中通知。
+            long rs = ctx.GetVariable("rs", (long)SkillEditorHitResult.Hit);
             long totalDamage = ctx.GetVariable("damageTotal", 0);
 
             SendNumbericChangeHelper.InformClientHit(caster, target, rs, totalDamage, skillId);
@@ -1360,6 +1362,33 @@ namespace ET
         }
 
         /// <summary>
+        /// 修改射程（CHANGE_UNIT_ATTACK_DISTANCE）：0 施法者，1 目标，2 技能表 Type2，3 距离增量（米，正加负减）。
+        /// 单位参数沿用 BUFF 的 caster / target / buff.parent / caster.parent 解析；只改目标单位，不修改共享技能表。
+        /// 同类技能的 Cast_Range、Search_Range 使用同一增量；移除、到期不自动恢复，由对应技能配置负值抵消。
+        /// </summary>
+        private static void ChangeUnitAttackDistance(SkillEditorFunctionContext ctx)
+        {
+            Unit caster = ctx.ResolveUnit(ctx.GetParamRaw(0));
+            Unit target = ctx.ResolveUnit(ctx.GetParamRaw(1));
+            if (!int.TryParse(ctx.ResolveParam(ctx.GetParamRaw(2)), NumberStyles.Integer, CultureInfo.InvariantCulture, out int skillType2))
+            {
+                return;
+            }
+
+            double value = SkillEditorFunctionContext.ParseDouble(ctx.ResolveParam(ctx.GetParamRaw(3)), 0d);
+            if (!LDSkillHelper.ChangeAttackDistance(caster, target, skillType2, value, ctx.SkillId))
+            {
+                return;
+            }
+
+            AIComponent ai = target.GetComponent<AIComponent>();
+            if (ai != null)
+            {
+                ai.RefreshAttackDistance(skillType2);
+            }
+        }
+
+        /// <summary>
         /// 修改公共CD（CHANGE_GLOBAL_CD）
         /// 0 对象（默认 [自己] caster）
         /// 1 时间（毫秒）正加负减
@@ -1482,7 +1511,7 @@ namespace ET
                 if (LDSkill_BattleCategory.Instance.Contain(normalSkillId))
                 {
                     ai.AISkillIDList.Add(normalSkillId);
-                    ai.ActDistance = (float)LDSkill_BattleCategory.Instance.Get(normalSkillId).Cast_Range;
+                    ai.ActDistance = (float)LDSkillHelper.GetCastRange(mockedUnit, LDSkill_BattleCategory.Instance.Get(normalSkillId));
                 }
             }
             if (ai == null)

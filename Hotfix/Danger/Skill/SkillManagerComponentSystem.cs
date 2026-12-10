@@ -394,7 +394,7 @@ namespace ET
             {
             }
 
-            if (weaponLdSkill.Type == SkillTypeEnum.SkillTypeInstant_1)
+            if (weaponLdSkill.Type1 == SkillTypeEnum.SkillTypeInstant_1)
             {
                 if (skillcmd.TargetID > 0)
                 {

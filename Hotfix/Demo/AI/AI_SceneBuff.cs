@@ -21,7 +21,7 @@ namespace ET
             long instanceId = aiComponent.InstanceId;
             for (int i = 0; i < 100000; ++i)
             {
-                Unit target = AIGetTargetHelp.GetNearestEnemy(unit, (float)ldSkill.Cast_Range, true);
+                Unit target = AIGetTargetHelp.GetNearestEnemy(unit, (float)LDSkillHelper.GetCastRange(unit, ldSkill), true);
 
                 //检测目标是否在技能范围
                 if (!remove &&  target != null )

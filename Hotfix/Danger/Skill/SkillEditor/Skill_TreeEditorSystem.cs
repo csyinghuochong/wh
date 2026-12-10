@@ -32,7 +32,7 @@ namespace ET
 
             // 引导从 Time_1 开始跳伤，持续 Skill_Time，包含结束时刻；Time_3 不截断最后一跳。
             long guideIntervalMs = 0;
-            if (ldSkill.Type == SkillTypeEnum.SkillTypeGuide_3 && ldSkill.Time_Interval > 0 && ldSkill.Skill_Time > 0)
+            if (ldSkill.Type1 == SkillTypeEnum.SkillTypeGuide_3 && ldSkill.Time_Interval > 0 && ldSkill.Skill_Time > 0)
             {
                 guideIntervalMs = (long)(1000 * ldSkill.Time_Interval);
             }

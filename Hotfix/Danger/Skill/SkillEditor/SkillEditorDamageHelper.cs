@@ -1,7 +1,9 @@
 using OfficeOpenXml.FormulaParsing.Excel.Functions.Database;
 using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Globalization;
+using System.Text.RegularExpressions;
 
 namespace ET
 {
@@ -904,10 +906,60 @@ namespace ET
             return Math.Max(1L, (long)Math.Floor(value));
         }
 
-        /// <summary>读取技能编辑器第 index 个参数并解析为 double。</summary>
+        /// <summary>读取伤害参数；支持数字、变量及含 level 的四则表达式，无效或非有限结果使用默认值。</summary>
         private static double GetParamDouble(SkillEditorFunctionContext ctx, int index, double defaultValue)
         {
-            return SkillEditorFunctionContext.ParseDouble(ctx.ResolveParam(ctx.GetParamRaw(index)), defaultValue);
+            string expression = ctx.GetParamRaw(index).Trim();
+            int labelEnd = expression.StartsWith("[", StringComparison.Ordinal) ? expression.IndexOf(']') : -1;
+            if (labelEnd >= 0)
+            {
+                expression = expression.Substring(labelEnd + 1).Trim();
+            }
+
+            // 单个标记沿用变量解析；公式保留空格，避免只取到最后一项。
+            if (expression.IndexOf(' ') < 0)
+            {
+                expression = ctx.ResolveParam(expression);
+            }
+
+            if (double.TryParse(expression, NumberStyles.Float, CultureInfo.InvariantCulture, out double value)
+                || double.TryParse(expression, NumberStyles.Float, CultureInfo.CurrentCulture, out value))
+            {
+                return double.IsNaN(value) || double.IsInfinity(value) ? defaultValue : value;
+            }
+
+            if (bool.TryParse(expression, out bool flag))
+            {
+                return flag ? 1d : 0d;
+            }
+
+            if (string.IsNullOrWhiteSpace(expression) || expression.Length > 512)
+            {
+                return defaultValue;
+            }
+
+            expression = Regex.Replace(expression, @"\blevel\b", ctx.SkillLevel.ToString(CultureInfo.InvariantCulture));
+            if (!Regex.IsMatch(expression, @"\A[0-9eE+\-*/().\s]+\z"))
+            {
+                return defaultValue;
+            }
+
+            // 仅在数字解析失败后计算配置公式；不执行函数或任意代码。
+            try
+            {
+                using DataTable table = new DataTable { Locale = CultureInfo.InvariantCulture };
+                value = Convert.ToDouble(table.Compute(expression, string.Empty), CultureInfo.InvariantCulture);
+            }
+            catch (DataException)
+            {
+                return defaultValue;
+            }
+            catch (ArithmeticException)
+            {
+                return defaultValue;
+            }
+
+            return double.IsNaN(value) || double.IsInfinity(value) ? defaultValue : value;
         }
 
         /// <summary>读取技能编辑器布尔参数。</summary>
