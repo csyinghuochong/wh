@@ -159,7 +159,7 @@ namespace ET
         }
 
         /// <summary>
-        /// v0: VECTOR_LOOP_START(targets, target) - iterate all skill targets, set TheUnitTarget each round.
+        /// 遍历范围内排好的目标，由技能树执行命中与效果；循环结束还原目标，不在范围外补目标。
         /// </summary>
         private static void ExecuteForRoot(SkillEditorFunctionContext ctx, SkillEditorTreeNode node)
         {

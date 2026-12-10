@@ -792,6 +792,14 @@ namespace ET
                 return 0d;
             }
 
+            // 玩家六维 Numeric 只存已分配点；技能加成与面板一致，包含初始点和等级固定点。
+            if (unit.Type == UnitType.Player && RolePointConvertHelper.IsPointType(numericType))
+            {
+                int level = unit.GetComponent<RoleInfoComponentServer>().RoleInfo.Lv;
+                NumericComponent numeric = unit.GetComponent<NumericComponent>();
+                return RoleAddPointHelper.GetDisplayPoint(numeric, level, numericType - NumericType.Point_Ti_1) * coef;
+            }
+
             return ctx.GetUnitNumericDisplayValue(unit, numericType, 0d) * coef;
         }
 

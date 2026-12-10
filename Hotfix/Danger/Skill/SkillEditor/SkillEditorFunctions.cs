@@ -757,9 +757,7 @@ namespace ET
         /// 参数序与 ADD_DEBUFF_CONTROL 不同，保留给旧技能。
         /// </summary>
         private static void AddBuffControl(SkillEditorFunctionContext ctx)
-
         {
-
             Unit caster = ctx.ResolveUnit(ctx.GetParamRaw(0));
 
             Unit target = ctx.ResolveUnit(ctx.GetParamRaw(1));
@@ -775,7 +773,6 @@ namespace ET
             int buffLevel = ctx.GetParamInt(7, ctx.SkillLevel);
 
             ApplyBuff(ctx, caster, target, buffId, intervalMs, tickCount, ignoreImmune, buffLevel);
-
         }
 
         /// <summary>
@@ -1823,15 +1820,6 @@ namespace ET
                 return;
             }
 
-            if (useAttrDuration && intervalMs > 0 && tickCount > 0)
-            {
-                int extraTicks = ResolveDebuffDurationBonus(caster, target);
-                if (extraTicks != 0)
-                {
-                    tickCount = Math.Max(1, tickCount + extraTicks);
-                }
-            }
-
             bool applied = ApplyBuff(
                 ctx,
                 caster,
@@ -1840,23 +1828,10 @@ namespace ET
                 intervalMs,
                 tickCount,
                 ignoreImmune,
-                buffLevel);
+                buffLevel,
+                useAttrDuration);
             ctx.SetVariable("rs", applied ? 1 : 0);
             ctx.LastConditionResult = applied;
-        }
-
-        /// <summary>
-        /// 受属性影响持续时间时，按施法者与目标等级差折成额外作用次数。
-        /// </summary>
-        private static int ResolveDebuffDurationBonus(Unit caster, Unit target)
-        {
-            if (caster == null || target == null)
-            {
-                return 0;
-            }
-
-            int levelDelta = ResolveUnitLevel(caster) - ResolveUnitLevel(target);
-            return levelDelta / 5;
         }
 
         /// <summary>
@@ -2205,7 +2180,8 @@ namespace ET
         }
 
         /// <summary>
-        /// 挂上 BUFF。处理免疫、间隔与作用次数，并把配置的等级保存到实际 BUFF 实例供关联技能使用。
+        /// 挂上 BUFF。基础时长为间隔毫秒×次数；受属性影响时加施法者乱心188、减目标定心189（均为毫秒）。
+        /// 只调整结束时间，不改作用间隔；非正时长不附加，避免被当作永久 Buff。等级保存到实例供关联技能使用。
         /// </summary>
         private static bool ApplyBuff(
 
@@ -2223,7 +2199,9 @@ namespace ET
 
             bool ignoreImmune,
 
-            int buffLevel)
+            int buffLevel,
+
+            bool useAttrDuration = false)
 
         {
 
@@ -2243,7 +2221,17 @@ namespace ET
             };
             if (intervalMs > 0 && tickCount > 0)
             {
-                buffData.BuffEndTime = TimeHelper.ServerNow() + intervalMs * tickCount;
+                long durationMs = (long)intervalMs * tickCount;
+                if (useAttrDuration)
+                {
+                    durationMs += ctx.GetUnitNumericValue(caster, NumericType.Attr_188)
+                            - ctx.GetUnitNumericValue(target, NumericType.Attr_189);
+                }
+                if (durationMs <= 0)
+                {
+                    return false;
+                }
+                buffData.BuffEndTime = TimeHelper.ServerNow() + durationMs;
             }
 
             if (!buffMgr.BuffFactory(buffData, caster, ctx.Handler, true, ignoreImmune, intervalMs, buffLevel))

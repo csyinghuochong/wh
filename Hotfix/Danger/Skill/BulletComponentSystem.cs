@@ -264,7 +264,7 @@ namespace ET
             return false;
         }
 
-        /// <summary>子弹命中后由原施法者执行技能树，命中、伤害和 Buff 均沿用原施法者属性与归属。</summary>
+        /// <summary>子弹碰撞后按技能配置的基准点、形状和施法朝向收集目标，再由原施法者执行技能树；范围外不补目标。</summary>
         private static void FireOnHit(BulletComponent self, Unit hitTarget)
         {
             Unit bullet = self.GetParent<Unit>();
@@ -288,8 +288,7 @@ namespace ET
             }
 
             LDSkill_Battle actionSkill = LDSkill_BattleCategory.Instance.Get(skillId);
-            Vector3 center = hitTarget.Position;
-            float aoeRadius = actionSkill.Range_Type_Param1 > 0 ? (float)actionSkill.Range_Type_Param1 : 3f;
+            Vector3 center = actionSkill.Base_Position == 1 ? hitTarget.Position : master.Position;
             SkillInfo skillInfo = new SkillInfo
             {
                 SkillID = skillId,
@@ -298,7 +297,7 @@ namespace ET
                 PosX = center.x,
                 PosY = center.y,
                 PosZ = center.z,
-                TargetAngle = AngleHelper.GetQuaternionAngle(bullet.Rotation),
+                TargetAngle = self.TargetAngle,
             };
 
             // 子弹只负责飞行和碰撞，普通技能树中的 caster 始终是释放该子弹的单位。
@@ -306,8 +305,7 @@ namespace ET
             handler.TheUnitTarget = hitTarget;
             handler.ActionPosition = center;
             handler.ICheckShape = handler.CreateCheckShape(skillInfo.TargetAngle);
-            handler.HurtIds.Clear();
-            CollectAoeTargets(handler, master, uc, actionSkill, center, aoeRadius, hitTarget.Id);
+            handler.CollectSkillTargets();
 
             if (SkillEditorTreeRegistry.TryGetTree(skillId, out SkillEditorSkillLogic logic))
             {
@@ -322,44 +320,6 @@ namespace ET
             if (Log.IsDebugEnabled)
             {
                 Log.Debug($"Bullet hit entity={bullet.Id} skill={skillId} target={hitTarget.Id} hurtCount={hurtCount}");
-            }
-        }
-
-        private static void CollectAoeTargets(
-            Skill_TreeEditor handler,
-            Unit master,
-            UnitComponent uc,
-            LDSkill_Battle actionSkill,
-            Vector3 center,
-            float radius,
-            long primaryTargetId)
-        {
-            float radiusSq = radius * radius;
-            List<Unit> all = uc.GetAll();
-            for (int i = 0; i < all.Count; i++)
-            {
-                Unit u = all[i];
-                if (u == null || u.IsDisposed || u.Id == master.Id)
-                {
-                    continue;
-                }
-
-                if (XZSqr(center, u.Position) > radiusSq)
-                {
-                    continue;
-                }
-
-                if (!LDSkillHelper.IsValidTarget(master, u, actionSkill))
-                {
-                    continue;
-                }
-
-                handler.OnAddHurtIds(u.Id);
-            }
-
-            if (primaryTargetId > 0 && !handler.HurtIds.Contains(primaryTargetId))
-            {
-                handler.OnAddHurtIds(primaryTargetId);
             }
         }
 
