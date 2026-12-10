@@ -4691,6 +4691,7 @@ namespace ET
 
 	}
 
+// 客户端 -> 地图服：按当前已扩容格数扣个人配置费用，为角色常规背包增加一格。
 	[ResponseType(nameof(M2C_BagBuyCellResponse))]
 	[Message(OuterOpcode.C2M_BagBuyCellRequest)]
 	[ProtoContract]
@@ -7689,6 +7690,9 @@ namespace ET
 
 		[ProtoMember(27)]
 		public string UnionNotice { get; set; }
+
+		[ProtoMember(28)]
+		public int WarehouseAddedCellNum { get; set; }
 
 	}
 
@@ -12863,6 +12867,36 @@ namespace ET
 
 		[ProtoMember(1)]
 		public string UnionName { get; set; }
+
+	}
+
+// 公会仓库扩容：客户端 -> 地图服，仅会长可购买常规页的一格，按当前次数扣会长个人配置道具/货币。
+	[ResponseType(nameof(M2C_UnionWarehouseBuyCellResponse))]
+	[Message(OuterOpcode.C2M_UnionWarehouseBuyCellRequest)]
+	[ProtoContract]
+	public partial class C2M_UnionWarehouseBuyCellRequest: Object, IActorLocationRequest
+	{
+		[ProtoMember(90)]
+		public int RpcId { get; set; }
+
+	}
+
+// 地图服 -> 客户端：Error=0表示扣费、扩容及存库成功，失败不增加格子。
+	[Message(OuterOpcode.M2C_UnionWarehouseBuyCellResponse)]
+	[ProtoContract]
+	public partial class M2C_UnionWarehouseBuyCellResponse: Object, IActorLocationResponse
+	{
+		[ProtoMember(90)]
+		public int RpcId { get; set; }
+
+		[ProtoMember(91)]
+		public int Error { get; set; }
+
+		[ProtoMember(92)]
+		public string Message { get; set; }
+
+		[ProtoMember(1)]
+		public int AddedCellNum { get; set; }
 
 	}
 

@@ -7,6 +7,11 @@ namespace ET
 	{
 		protected override async ETTask Run(Unit unit, C2M_PathfindingRequest message)
 		{
+            // 技能位移期间忽略主动寻路；不能回发停步打断正在执行的位移路径。
+            if (unit.IsSkillDisplacing())
+            {
+                return;
+            }
             SkillManagerComponent skillManagerComponent = unit.GetComponent<SkillManagerComponent>();
             if (skillManagerComponent.HaveSkillType(SkillHelp.Skill_Other_ChongJi_1))
             {

@@ -650,12 +650,14 @@ namespace ET
 		 public const ushort M2C_UnionWarehouseVerifyResponse = 10647;
 		 public const ushort C2M_UnionRenameRequest = 10648;
 		 public const ushort M2C_UnionRenameResponse = 10649;
-		 public const ushort BeginnerGuideProgress = 10650;
-		 public const ushort M2C_UpdateVersion = 10651;
+		 public const ushort C2M_UnionWarehouseBuyCellRequest = 10650;
+		 public const ushort M2C_UnionWarehouseBuyCellResponse = 10651;
+		 public const ushort BeginnerGuideProgress = 10652;
+		 public const ushort M2C_UpdateVersion = 10653;
 	}
 	/// <summary>当前编译代码的外部协议结构指纹，由协议导出工具生成。</summary>
 	public static class ProtocolVersion
 	{
-		public const string Hash = "5541d0b8d037b2b79ac3f2345f697940f7fcb9167273a3d46ec6ce31ed055131";
+		public const string Hash = "2f4d948a1ca435d8cfe862db035fa883313aa390ac2ac46e1e6d3d6a60b5a6d5";
 	}
 }

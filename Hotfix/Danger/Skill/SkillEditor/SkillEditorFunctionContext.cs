@@ -126,7 +126,87 @@ namespace ET
             return (axis == 'z' ? unit.Position.z : unit.Position.x) + offset;
         }
 
+        /// <summary>朝向分量支持坐标、单位朝向及加减表达式，如 target.x-caster.x、caster.dir_z+1。</summary>
         public float ResolveDirectionComponent(string raw, char defaultAxis)
+        {
+            return this.ResolveFloatExpression(raw, defaultAxis);
+        }
+
+        /// <summary>解析坐标、朝向、加减、括号及 distance(x,z)=sqrt(x*x+z*z)，供朝向和位移距离使用。</summary>
+        public float ResolveFloatExpression(string raw, char defaultAxis = 'x')
+        {
+            float value = this.ResolveFloatExpression(raw, defaultAxis, 0);
+            return float.IsNaN(value) || float.IsInfinity(value) ? 0f : value;
+        }
+
+        private float ResolveFloatExpression(string raw, char defaultAxis, int depth)
+        {
+            // 限制配置表达式嵌套，避免错误配置造成递归栈溢出。
+            if (depth >= 32)
+            {
+                return float.NaN;
+            }
+
+            string expression = raw?.Trim() ?? string.Empty;
+            int labelEnd = expression.StartsWith("[", StringComparison.Ordinal) ? expression.IndexOf(']') : -1;
+            if (labelEnd >= 0)
+            {
+                expression = expression.Substring(labelEnd + 1).Trim();
+            }
+
+            float result = 0f;
+            int start = 0;
+            float sign = 1f;
+            int brackets = 0;
+            for (int i = 0; i <= expression.Length; i++)
+            {
+                if (i < expression.Length && expression[i] == '(')
+                {
+                    brackets++;
+                }
+                if (i < expression.Length && expression[i] == ')')
+                {
+                    brackets--;
+                }
+                if (brackets < 0 || (i == expression.Length && brackets != 0))
+                {
+                    return float.NaN;
+                }
+                if (brackets > 0)
+                {
+                    continue;
+                }
+                if (i < expression.Length && expression[i] != '+' && expression[i] != '-')
+                {
+                    continue;
+                }
+                // 科学计数法中的正负号属于数值，不是加减运算符。
+                if (i > start + 1 && i < expression.Length && char.IsDigit(expression[i - 2])
+                    && (expression[i - 1] == 'e' || expression[i - 1] == 'E'))
+                {
+                    continue;
+                }
+
+                string term = expression.Substring(start, i - start).Trim();
+                if (term.Length > 0)
+                {
+                    result += sign * this.ResolveFloatTerm(term, defaultAxis, depth);
+                    sign = 1f;
+                }
+                if (i == expression.Length && term.Length == 0 && start > 0)
+                {
+                    return float.NaN;
+                }
+                if (i < expression.Length)
+                {
+                    sign *= expression[i] == '-' ? -1f : 1f;
+                }
+                start = i + 1;
+            }
+            return result;
+        }
+
+        private float ResolveFloatTerm(string raw, char defaultAxis, int depth)
         {
             string token = raw?.Trim() ?? string.Empty;
             if (token.Length == 0)
@@ -134,14 +214,59 @@ namespace ET
                 return 0f;
             }
 
+            if (token.StartsWith("(", StringComparison.Ordinal) && token.EndsWith(")", StringComparison.Ordinal))
+            {
+                return this.ResolveFloatExpression(token.Substring(1, token.Length - 2), defaultAxis, depth + 1);
+            }
+            if (token.StartsWith("distance(", StringComparison.OrdinalIgnoreCase) && token.EndsWith(")", StringComparison.Ordinal))
+            {
+                string arguments = token.Substring(9, token.Length - 10);
+                int brackets = 0;
+                for (int i = 0; i < arguments.Length; i++)
+                {
+                    if (arguments[i] == '(')
+                    {
+                        brackets++;
+                    }
+                    if (arguments[i] == ')')
+                    {
+                        brackets--;
+                    }
+                    if (arguments[i] != ',' || brackets != 0)
+                    {
+                        continue;
+                    }
+
+                    string xExpression = arguments.Substring(0, i);
+                    string zExpression = arguments.Substring(i + 1);
+                    if (string.IsNullOrWhiteSpace(xExpression) || string.IsNullOrWhiteSpace(zExpression))
+                    {
+                        return float.NaN;
+                    }
+                    double x = this.ResolveFloatExpression(xExpression, 'x', depth + 1);
+                    double z = this.ResolveFloatExpression(zExpression, 'z', depth + 1);
+                    return (float)Math.Sqrt(x * x + z * z);
+                }
+                return float.NaN;
+            }
+
             string unitToken = ExtractUnitToken(raw);
+            if (unitToken.EndsWith(".x", StringComparison.Ordinal) || unitToken.EndsWith(".z", StringComparison.Ordinal))
+            {
+                char coordinateAxis = unitToken[unitToken.Length - 1];
+                Unit coordinateUnit = this.ResolveUnitByToken(unitToken.Substring(0, unitToken.Length - 2));
+                if (coordinateUnit == null)
+                {
+                    return float.NaN;
+                }
+                return coordinateAxis == 'z' ? coordinateUnit.Position.z : coordinateUnit.Position.x;
+            }
             char axis = defaultAxis;
             int dot = unitToken.LastIndexOf('.');
-            if (dot >= 0 && (unitToken.EndsWith(".x", StringComparison.Ordinal) || unitToken.EndsWith(".z", StringComparison.Ordinal)
-                || unitToken.EndsWith(".dir_x", StringComparison.Ordinal) || unitToken.EndsWith(".dir_z", StringComparison.Ordinal)))
+            if (dot >= 0 && (unitToken.EndsWith(".dir_x", StringComparison.Ordinal) || unitToken.EndsWith(".dir_z", StringComparison.Ordinal)))
             {
                 string suffix = unitToken.Substring(dot + 1);
-                axis = suffix == "x" || suffix == "dir_x" ? 'x' : 'z';
+                axis = suffix == "dir_x" ? 'x' : 'z';
                 unitToken = unitToken.Substring(0, dot);
             }
 
@@ -151,7 +276,7 @@ namespace ET
                 string resolved = ResolveParam(raw);
                 return float.TryParse(resolved, NumberStyles.Float, CultureInfo.InvariantCulture, out float value)
                     ? value
-                    : 0f;
+                    : float.NaN;
             }
 
             Vector3 forward = unit.Rotation * Vector3.forward;

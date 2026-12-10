@@ -8,6 +8,11 @@ namespace ET
     {
         protected override async ETTask Run(Unit unit, C2M_PathfindingResult message)
         {
+            // 客户端迟到的摇杆路径不能覆盖技能位移。
+            if (unit.IsSkillDisplacing())
+            {
+                return;
+            }
             SkillManagerComponent skillManagerComponent = unit.GetComponent<SkillManagerComponent>();
             if (skillManagerComponent.HaveSkillType(SkillHelp.Skill_Other_ChongJi_1))
             {

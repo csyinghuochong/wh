@@ -8,77 +8,34 @@ namespace ET
     {
         protected override async ETTask Run(Unit unit, C2M_BagBuyCellRequest request, M2C_BagBuyCellResponse response, Action reply)
         {
+            int loc = (int)ItemLocType.ItemLocBag;
+            if (request.OperateType != loc)
+            {
+                response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Invalid_Data);
+                reply();
+                return;
+            }
+
+            // 先校验扩容上限，再按已扩容格数取本次费用；扣费成功后才增加一格。
             BagComponentServer bagComponentServer = unit.GetComponent<BagComponentServer>();
-            //string costitems = GlobalValueConfigCategory.Instance.Get(83).Value;
-            //if (!bagComponentServer.CheckNeedItem(costitems))
-            //{
-            //    response.Error = ErrorCode.ERR_DiamondNotEnoughError;
-            //    reply();
-            //    return;
-            //}
-
-            if (request.OperateType == (int)ItemLocType.ItemLocBag)
+            int addedCells = BagCellNumHelper.Get(bagComponentServer.AddedCellNum, loc);
+            response.Error = BagCellNumHelper.GetBuyCellCost(addedCells, out RewardItem cost);
+            if (response.Error != ErrorCode.ERR_Success)
             {
-                int loc = (int)ItemLocType.ItemLocBag;
-                int addcell = BagCellNumHelper.Get(bagComponentServer.AddedCellNum, loc);
-                BuyCellCost buyCellCost = new BuyCellCost();
-                if (string.IsNullOrEmpty(buyCellCost.Cost))
-                {
-                    response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Invalid_Data);
-                    reply();
-                    return;
-                }
-                if (!bagComponentServer.OnCostItemData(buyCellCost.Cost, ItemLocType.ItemLocBag, ItemGetWay.CostItem))
-                {
-                    response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_NoItem);
-                    reply();
-                    return;
-                }
-
-
-                response.GetItem = buyCellCost.Get;
-                BagCellNumHelper.Add(bagComponentServer.AddedCellNum, loc);
-
-                bagComponentServer.OnAddItemData(buyCellCost.Get, $"{ItemGetWay.CostItem}_{TimeHelper.ServerNow()}", true);
-            }
-            else
-            {
-                int storeindex = request.OperateType;
-                if (storeindex < 5 || storeindex > 9)
-                {
-                    Log.Error($"C2M_ItemBuyCellRequest.1");
-                    response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Invalid_Data);
-                    reply();
-                    return;
-                }
-
-                int addcell = BagCellNumHelper.Get(bagComponentServer.AddedCellNum, storeindex);
-                BuyCellCost buyCellCost = new BuyCellCost();
-                if (string.IsNullOrEmpty(buyCellCost.Cost))
-                {
-                    response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Invalid_Data);
-                    reply();
-                    return;
-                }
-                if (!bagComponentServer.OnCostItemData(buyCellCost.Cost,ItemLocType.ItemLocBag, ItemGetWay.CostItem))
-                {
-                    response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_NoItem);
-                    reply();
-                    return;
-                }
-
-                response.GetItem = buyCellCost.Get;
-                BagCellNumHelper.Add(bagComponentServer.AddedCellNum, storeindex);
-
-                bagComponentServer.OnAddItemData(
-                    buyCellCost.Get,
-                    $"{ItemGetWay.CostItem}_{TimeHelper.ServerNow()}",
-                    true,
-                    (ItemLocType)request.OperateType);
+                reply();
+                return;
             }
 
+            List<RewardItem> costs = new List<RewardItem> { cost };
+            if (!bagComponentServer.OnCostItemData(costs, ItemLocType.ItemLocBag, ItemGetWay.CostItem))
+            {
+                response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_NoItem);
+                reply();
+                return;
+            }
+
+            BagCellNumHelper.Add(bagComponentServer.AddedCellNum, loc);
             response.AddedCellNum = BagCellNumHelper.ToProto(bagComponentServer.AddedCellNum);
-            //response.BagAddedCell = bagComponentServer.BagAddedCell;
             reply();
             await ETTask.CompletedTask;
         }

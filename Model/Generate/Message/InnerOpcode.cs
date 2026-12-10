@@ -221,7 +221,9 @@ namespace ET
 		 public const ushort U2M_UnionSendMailResponse = 20218;
 		 public const ushort M2U_UnionWarehouseVerifyRequest = 20219;
 		 public const ushort U2M_UnionWarehouseVerifyResponse = 20220;
-		 public const ushort M2U_UnionRenameRequest = 20221;
-		 public const ushort U2M_UnionRenameResponse = 20222;
+		 public const ushort M2U_UnionWarehouseBuyCellRequest = 20221;
+		 public const ushort U2M_UnionWarehouseBuyCellResponse = 20222;
+		 public const ushort M2U_UnionRenameRequest = 20223;
+		 public const ushort U2M_UnionRenameResponse = 20224;
 	}
 }

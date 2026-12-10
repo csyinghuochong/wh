@@ -8,6 +8,12 @@ namespace ET
 	{
 		protected override async ETTask Run(Unit unit, C2M_Stop message)
 		{
+            // 松开摇杆的停步包不能取消服务端技能位移。
+            if (unit.IsSkillDisplacing())
+            {
+                return;
+            }
+
 			unit.Stop(message.StopType);
 			await ETTask.CompletedTask;
 		}

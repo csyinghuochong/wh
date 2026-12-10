@@ -238,35 +238,38 @@ namespace ET
 		/// <summary>攻击音效</summary>
 		[ProtoMember(53)]
 		public string Attack_Audio { get; set; }
-		/// <summary>动作震动 开时时间</summary>
+		/// <summary>攻击 震动 起始 时间</summary>
 		[ProtoMember(54)]
 		public double Vibrate_Act_Begin { get; set; }
-		/// <summary>动作 震动时间</summary>
+		/// <summary>攻击 震动 强度 1-9</summary>
 		[ProtoMember(55)]
-		public double Vibrate_Act_Time { get; set; }
-		/// <summary>动作 震动次数</summary>
-		[ProtoMember(56)]
-		public int Vibrate_Act_Times { get; set; }
-		/// <summary>动作 震动强度 1-9</summary>
-		[ProtoMember(57)]
 		public int Vibrate_Act_Intensity { get; set; }
-		/// <summary>受击震动 0-否 1-是</summary>
+		/// <summary>攻击 震动 间隔</summary>
+		[ProtoMember(56)]
+		public double Vibrate_Act_Interval { get; set; }
+		/// <summary>攻击 震动 次数</summary>
+		[ProtoMember(57)]
+		public int Vibrate_Act_Times { get; set; }
+		/// <summary>受击 震动 0-否 1-是</summary>
 		[ProtoMember(58)]
 		public int Vibrate_Hit { get; set; }
-		/// <summary>受击 震动时间</summary>
+		/// <summary>受击 震动 强度 1-9</summary>
 		[ProtoMember(59)]
-		public double Vibrate_Hit_Time { get; set; }
-		/// <summary>受击 震动强度 1-9</summary>
-		[ProtoMember(60)]
 		public int Vibrate_Hit_Intensity { get; set; }
-		/// <summary>子弹 特效 Id</summary>
+		/// <summary>受击 震动 间隔</summary>
+		[ProtoMember(60)]
+		public double Vibrate_Hit_Interval { get; set; }
+		/// <summary>受击 震动 次数</summary>
 		[ProtoMember(61)]
+		public int Vibrate_Hit_Times { get; set; }
+		/// <summary>子弹 特效 Id</summary>
+		[ProtoMember(62)]
 		public int Bullet_Effect { get; set; }
 		/// <summary>子弹 速度</summary>
-		[ProtoMember(62)]
+		[ProtoMember(63)]
 		public double Bullet_Speed { get; set; }
 		/// <summary>子弹 时间</summary>
-		[ProtoMember(63)]
+		[ProtoMember(64)]
 		public double Bullet_Time_Max { get; set; }
 
 	}

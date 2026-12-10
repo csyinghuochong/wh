@@ -484,21 +484,51 @@ namespace ET
                     teamDungeon.OnDungeonOver();
                     return;
                 }
-                if (message.GMMsg == "killall#")
+                if (message.GMMsg == "jall#")
                 {
-					List<Unit> units = unit.GetParent<UnitComponent>().GetAll();
-					
-					for(int i = units.Count - 1; i >= 0; i--)
-					{
-						if (units[i].Type != UnitType.Monster)
-						{
-							continue;
-						}
+                    // 死亡会移除召唤物或触发刷怪，按执行前快照逐个扣完当前生命，沿用正常击杀流程。
+                    List<Unit> units = unit.GetParent<UnitComponent>().GetAll().ToList();
+                    for (int i = units.Count - 1; i >= 0; i--)
+                    {
+                        Unit monster = units[i];
+                        if (monster.IsDisposed || monster.Type != UnitType.Monster)
+                        {
+                            continue;
+                        }
 
-						units[i].GetComponent<NumericComponent>().ApplyChange(unit, NumericType.HP_Current_8, -1000000000, 0);
-					}
-					return;
-				}
+                        NumericComponent numeric = monster.GetComponent<NumericComponent>();
+                        if (numeric.GetAsInt(NumericType.Now_Dead) != 0)
+                        {
+                            continue;
+                        }
+
+                        numeric.ApplyChange(unit, NumericType.HP_Current_8, -numeric.GetAsLong(NumericType.HP_Current_8), 0);
+                    }
+                    return;
+                }
+                if (message.GMMsg == "jai#")
+                {
+                    List<Unit> units = unit.GetParent<UnitComponent>().GetAll().ToList();
+
+                    for (int i = units.Count - 1; i >= 0; i--)
+                    {
+                        Unit monster = units[i];
+                        if (monster.IsDisposed || monster.Type != UnitType.Monster)
+                        {
+                            continue;
+                        }
+
+                        // 先禁止 AI 重启，再取消行为、读条和技能，最后同步停止移动。
+                        AIComponent ai = monster.GetComponent<AIComponent>();
+                        ai.IsGmStopped = true;
+                        ai.Stop();
+                        SkillManagerComponent skillManager = monster.GetComponent<SkillManagerComponent>();
+                        skillManager.ClearMonsterSing();
+                        skillManager.OnFinish(true);
+                        monster.Stop(0);
+                    }
+                    return;
+                }
                 if (message.GMMsg.Contains("jitui"))
                 {
                     HitFlyServerHelper.GmNearbyMonsters(unit);

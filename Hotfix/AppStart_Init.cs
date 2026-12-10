@@ -86,7 +86,6 @@ namespace ET
 
             Game.Scene.AddComponent<NavmeshComponent, Func<string, byte[]>>(RecastFileReader.Read);
 
-            ConfigData.OldNavMesh =  !Game.Options.StartConfig.Contains("Google");
             Game.Scene.AddComponent<RecastPathComponent>();
 
             //添加db数据库的链接

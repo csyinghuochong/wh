@@ -321,6 +321,7 @@ namespace ET
             }
         }
 
+        /// <summary>实名登录未满16岁禁止进入；16至未满18岁仅在允许日20:00至21:00登录，返回Word_Prompt业务码，由客户端转换显示文案。</summary>
         public int CanLogin(string identityCard, bool isHoliday, int thirdlogin)
         {
             if (thirdlogin == LoginTypeEnum.Google
@@ -331,26 +332,21 @@ namespace ET
             }
 
             int age = IDCardHelper.GetBirthdayAgeSex(identityCard);
+            if (age < 16)
+            {
+                // 登录失败时暂用812标识未满16岁，客户端显示Word 11308。
+                return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_AntiAddiction_OverTime);
+            }
             if (age >= 18)
             {
                 return ErrorCode.ERR_Success;
             }
             DateTime dateTime = TimeHelper.DateTimeNow();
-            if (isHoliday)
+            if (isHoliday && dateTime.Hour == 20)
             {
-                if (dateTime.Hour == 20)
-                {
-                    return ErrorCode.ERR_Success;           //允许登录
-                }
-                else
-                {
-                    return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_AntiAddiction_Nologgin);
-                }
+                return ErrorCode.ERR_Success;
             }
-            else
-            {
-                return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_AntiAddiction_Nologgin);
-            }
+            return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_AntiAddiction_Nologgin);
         }
 
     }

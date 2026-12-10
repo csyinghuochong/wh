@@ -4151,6 +4151,54 @@ namespace ET
 
 	}
 
+// 公会仓库扩容：地图服 -> 公会服；先预检，再扣会长个人费用后提交，身份和扩容次数均由公会服校验。
+	[ResponseType(nameof(U2M_UnionWarehouseBuyCellResponse))]
+	[Message(InnerOpcode.M2U_UnionWarehouseBuyCellRequest)]
+	[ProtoContract]
+	public partial class M2U_UnionWarehouseBuyCellRequest: Object, IActorRequest
+	{
+		[ProtoMember(90)]
+		public int RpcId { get; set; }
+
+		[ProtoMember(93)]
+		public long ActorId { get; set; }
+
+		[ProtoMember(1)]
+		public long UnionId { get; set; }
+
+		[ProtoMember(2)]
+		public long UnitId { get; set; }
+
+		[ProtoMember(3)]
+		public bool Preview { get; set; }
+
+		[ProtoMember(4)]
+		public int AddedCellNum { get; set; }
+
+	}
+
+// 公会服 -> 地图服：预检返回扣费依据；提交成功后返回最新累计格数。
+	[Message(InnerOpcode.U2M_UnionWarehouseBuyCellResponse)]
+	[ProtoContract]
+	public partial class U2M_UnionWarehouseBuyCellResponse: Object, IActorResponse
+	{
+		[ProtoMember(90)]
+		public int RpcId { get; set; }
+
+		[ProtoMember(91)]
+		public int Error { get; set; }
+
+		[ProtoMember(92)]
+		public string Message { get; set; }
+
+		[ProtoMember(1)]
+		public int AddedCellNum { get; set; }
+
+		[ProtoMember(2)]
+		public RewardItem Cost { get; set; }
+
+	}
+
 //公会改名：UnitId、UnionId 由地图服填写
 	[ResponseType(nameof(U2M_UnionRenameResponse))]
 	[Message(InnerOpcode.M2U_UnionRenameRequest)]

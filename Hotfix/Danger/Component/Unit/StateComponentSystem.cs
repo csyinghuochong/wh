@@ -62,7 +62,7 @@ namespace ET
             {
                 return false;
             }
-            return !self.StateTypeGet(StateTypeEnum.HunMi | StateTypeEnum.MaBi | StateTypeEnum.Sleep | StateTypeEnum.PassiveMove)
+            return !self.StateTypeGet(StateTypeEnum.HunMi | StateTypeEnum.MaBi | StateTypeEnum.Sleep | StateTypeEnum.PassiveMove | StateTypeEnum.SkillDisplacement)
                     && self.GetParent<Unit>().GetComponent<NumericComponent>().GetAsInt(NumericType.Now_Dead) == 0;
         }
 
@@ -84,7 +84,7 @@ namespace ET
             {
                 return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail);
             }
-            if (self.StateTypeGet(StateTypeEnum.PassiveMove) )
+            if (self.StateTypeGet(StateTypeEnum.PassiveMove | StateTypeEnum.SkillDisplacement) )
             {
                 return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail);
             }
@@ -132,7 +132,9 @@ namespace ET
             {
                 return canMove;
             }
-            if (self.StateTypeGet(StateTypeEnum.PassiveMove))
+            // 技能位移中只放行服务端强制路径；普通寻路仍按状态限制。
+            if (self.StateTypeGet(StateTypeEnum.PassiveMove | StateTypeEnum.SkillDisplacement)
+                && (isSkillMove || !self.GetParent<Unit>().IsSkillDisplacing()))
             {
                 return ErrorCode.ERR_Success;
             }
@@ -142,7 +144,7 @@ namespace ET
         // 技能自身位移只跳过硬直的移动限制，保留其它控制、速度和死亡校验。
         public static int CanMove(this StateComponent self, bool isSkillMove = false)
         {
-            if (self.StateTypeGet(StateTypeEnum.PassiveMove) || 
+            if (self.StateTypeGet(StateTypeEnum.PassiveMove | StateTypeEnum.SkillDisplacement) || 
                self.StateTypeGet(StateTypeEnum.ForbidMove))
             {
                 return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail);
