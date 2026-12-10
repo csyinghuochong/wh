@@ -32,7 +32,7 @@ namespace ET
                 }
                 if (path.Count < 2 && yaogan)
                 {
-                    unit.SendStop(-1);
+                    unit.SendStop(MoveStopType.Interrupted);
                     return -1;
                 }
                 if (path.Count < 2 && !yaogan)
@@ -44,7 +44,7 @@ namespace ET
                 }
                 if (path.Count >= 1000)
                 {
-                    unit.SendStop(-1);
+                    unit.SendStop(MoveStopType.Interrupted);
                     return -1;
                 }
                 
@@ -82,7 +82,7 @@ namespace ET
                 if (ret) // 如果返回false，说明被其它移动取消了，这时候不需要通知客户端stop
                 {
                     TryFaceTargetOnArrive(unit, moveFlags, faceTargetId);
-                    unit.SendStop(0);
+                    unit.SendStop();
                     return 0;
                 }
                 return -1;
@@ -137,7 +137,7 @@ namespace ET
             float speed = unit.GetComponent<NumericComponent>().GetAsFloat(NumericType.Numeric_Error);
             if (speed < 0.01)
             {
-                unit.SendStop(-1);
+                unit.SendStop(MoveStopType.Interrupted);
                 return -1;
             }
 
@@ -166,7 +166,7 @@ namespace ET
             bool ret = await moveComponent.MoveToAsync(list, speed, 0, null);
             if (ret) // 如果返回false，说明被其它移动取消了，这时候不需要通知客户端stop
             {
-                unit.SendStop(0);
+                unit.SendStop();
                 return 0;
             }
             return -1;
@@ -190,27 +190,51 @@ namespace ET
             MessageHelper.Broadcast(unit, m2CStop);
         }
 
-        public static void Stop(this Unit unit, int error)
+        public static void Stop(this Unit unit, MoveStopType stopType = MoveStopType.Normal)
         {
             unit.GetComponent<MoveComponent>().Stop();
-            unit.SendStop(error);
+            unit.SendStop(stopType);
         }
 
-        public static void SendStop(this Unit unit, int error)
+        /// <summary>技能起手停步；技能身份单独传递，客户端按该技能处理移动等待。</summary>
+        public static void StopForSkill(this Unit unit, int skillId)
         {
-            MessageHelper.Broadcast(unit, new M2C_Stop()
+            unit.GetComponent<MoveComponent>().Stop();
+            unit.SendStop(new M2C_Stop
             {
-                Error = error,
-                Id = unit.Id, 
-                X = unit.Position.x,
-                Y = unit.Position.y,
-                Z = unit.Position.z,
-						
-                A = unit.Rotation.x,
-                B = unit.Rotation.y,
-                C = unit.Rotation.z,
-                W = unit.Rotation.w,
+                StopType = (int)MoveStopType.Skill,
+                SkillId = skillId,
             });
+        }
+
+        /// <summary>技能位移成功且最终朝向设置完成后调用；瞬移和路径位移共用此入口，本机镜头按结束转向配置对齐。</summary>
+        public static void FinishSkillDisplacement(this Unit unit, bool faceTarget)
+        {
+            unit.GetComponent<MoveComponent>().Stop();
+            unit.SendStop(new M2C_Stop
+            {
+                StopType = (int)MoveStopType.SkillDisplacement,
+                FaceTargetOnArrive = faceTarget,
+            });
+        }
+
+        public static void SendStop(this Unit unit, MoveStopType stopType = MoveStopType.Normal)
+        {
+            unit.SendStop(new M2C_Stop { StopType = (int)stopType });
+        }
+
+        /// <summary>统一填充最终位置和旋转；调用入口只负责各自的停步语义。</summary>
+        private static void SendStop(this Unit unit, M2C_Stop message)
+        {
+            message.Id = unit.Id;
+            message.X = unit.Position.x;
+            message.Y = unit.Position.y;
+            message.Z = unit.Position.z;
+            message.A = unit.Rotation.x;
+            message.B = unit.Rotation.y;
+            message.C = unit.Rotation.z;
+            message.W = unit.Rotation.w;
+            MessageHelper.Broadcast(unit, message);
         }
     }
 }

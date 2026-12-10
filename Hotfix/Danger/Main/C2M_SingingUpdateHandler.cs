@@ -24,7 +24,7 @@ namespace ET
                 LDSkill_Battle ldSkill = LDSkill_BattleCategory.Instance.Get(castSkillId);
 
                 // 客户端入施法范围后已本地停步；服务端先取消旧追击路径，再广播吟唱，避免稍后普通停步回包补位。
-                unit.Stop(castSkillId);
+                unit.StopForSkill(castSkillId);
                 unit.Rotation = Quaternion.Euler(0, targetAngle, 0);
                 // 收到抬手开始计时；正常出手沿用此结束时间，打断在移除分支立即清除。
                 LDSkillHelper.BeginSingingRigidity(unit, ldSkill);

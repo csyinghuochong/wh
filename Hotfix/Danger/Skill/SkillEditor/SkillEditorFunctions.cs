@@ -1529,7 +1529,7 @@ namespace ET
             {
                 ai.IsRetreat = 0;
                 ai.AIDelay = 0;
-                mockedUnit.Stop(0);
+                mockedUnit.Stop();
                 ai.Begin();
                 ai.Check();
             }
@@ -2613,7 +2613,7 @@ namespace ET
                 Log.Console($"[技能位移1734] 阶段=停止旧移动 target={unit.Id} start={unit.Position} requested={dest} oldState={unit.GetComponent<StateComponent>().CurrentStateType} dead={unit.GetComponent<NumericComponent>()?.GetAsInt(NumericType.Now_Dead)} hp={unit.GetComponent<NumericComponent>()?.GetAsLong(NumericType.HP_Current_8)}");
             }
             unit.GetComponent<AIComponent>()?.Interrupt();
-            unit.Stop(0);
+            unit.Stop();
             Vector3 start = unit.Position;
             Quaternion rotation = unit.Rotation;
             MapComponent map = unit.DomainScene()?.GetComponent<MapComponent>();
@@ -2647,7 +2647,7 @@ namespace ET
                         }
                         FaceUnitToward(unit, facePoint);
                     }
-                    unit.Stop(MoveStopTypeEnum.MoveStopTypeFu2);
+                    unit.FinishSkillDisplacement(faceTarget);
                     return;
                 }
 
@@ -2720,7 +2720,7 @@ namespace ET
                     {
                         unit.Rotation = rotation;
                     }
-                    unit.SendStop(0);
+                    unit.FinishSkillDisplacement(faceTarget);
                 }
                 finally
                 {

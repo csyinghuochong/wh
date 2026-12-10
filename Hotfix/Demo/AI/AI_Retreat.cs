@@ -68,7 +68,7 @@ namespace ET
             SkillManagerComponent skillManagerComponent = unit.GetComponent<SkillManagerComponent>();
             skillManagerComponent.ClearMonsterSing();
             skillManagerComponent.OnFinish(true);
-            unit.Stop(0);
+            unit.Stop();
             List<Unit> units = UnitHelper.GetUnitList(unit.DomainScene(), UnitType.Player);
             for (int i = 0; i < units.Count; i++)
             {

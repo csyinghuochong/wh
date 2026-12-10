@@ -16,7 +16,7 @@ namespace ET
         {
             await ETTask.CompletedTask;
             Unit unit = aiComponent.GetParent<Unit>();
-            unit.Stop(0);
+            unit.Stop();
             unit.SetBornPosition(unit.Position, true);
             aiComponent.IsRetreat = 0;
            // aiComponent.AIConfigId = int.Parse(ldai.NodeParams);

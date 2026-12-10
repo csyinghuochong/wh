@@ -57,7 +57,7 @@ namespace ET
             unit.Rotation = Quaternion.Euler(0, skillcmd.TargetAngle, 0);
             if (!unit.GetComponent<MoveComponent>().IsArrived())
             {
-                unit.Stop(skillcmd.SkillID);
+                unit.StopForSkill(skillcmd.SkillID);
             }
 
             CopySkillCmd(skillcmd, self.SingSkillCmd);

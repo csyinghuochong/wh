@@ -43,7 +43,7 @@ namespace ET
             Unit unit = aiComponent.GetParent<Unit>();
             SkillManagerComponent skillManagerComponent = unit.GetComponent<SkillManagerComponent>();
             // 切入攻击时同步停止，避免取消追击协程后客户端仍沿旧路径移动。
-            unit.Stop(0);
+            unit.Stop();
 
             for (int i = 0; i < 100000; ++i)
             {
@@ -52,7 +52,7 @@ namespace ET
                 {
                     // 目标在两次 AI 检查之间死亡时立即退出攻击循环，后续由回撤/跟随节点接管。
                     aiComponent.Interrupt();
-                    unit.Stop(0);
+                    unit.Stop();
                     return;
                 }
 

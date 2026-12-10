@@ -1186,6 +1186,7 @@ namespace ET
 
 	}
 
+// 客户端向服务端请求停止本单位移动；技能位移完成由服务端推进，不由此请求上报。
 	[Message(OuterOpcode.C2M_Stop)]
 	[ProtoContract]
 	public partial class C2M_Stop: Object, IActorLocationMessage
@@ -1264,12 +1265,13 @@ namespace ET
 
 	}
 
+// 服务端向客户端广播停止移动及最终位置、朝向；技能位移成功结束时可附带结束行为标记。
 	[Message(OuterOpcode.M2C_Stop)]
 	[ProtoContract]
 	public partial class M2C_Stop: Object, IActorMessage
 	{
 		[ProtoMember(1)]
-		public int Error { get; set; }
+		public int StopType { get; set; }
 
 		[ProtoMember(2)]
 		public long Id { get; set; }
@@ -1294,6 +1296,12 @@ namespace ET
 
 		[ProtoMember(9)]
 		public float W { get; set; }
+
+		[ProtoMember(10)]
+		public bool FaceTargetOnArrive { get; set; }
+
+		[ProtoMember(11)]
+		public int SkillId { get; set; }
 
 	}
 

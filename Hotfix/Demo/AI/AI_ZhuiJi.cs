@@ -46,7 +46,7 @@ namespace ET
                 {
                     // 不继续向尸体或旧位置寻路，下一次 AI 检查进入回撤/跟随。
                     aiComponent.Interrupt();
-                    unit.Stop(0);
+                    unit.Stop();
                     return;
                 }
 
@@ -59,7 +59,7 @@ namespace ET
                 {
                     if (moving)
                     {
-                        unit.Stop(canMove ? 0 : MoveStopTypeEnum.MoveStopTypeFu2);
+                        unit.Stop(canMove ? MoveStopType.Normal : MoveStopType.SyncPosition);
                     }
                 }
                 else

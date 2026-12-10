@@ -84,7 +84,7 @@ namespace ET
             Unit unit = aiComponent.GetParent<Unit>();
             long masterid = unit.MasterId;
             NumericComponent numericComponent = unit.GetComponent<NumericComponent>();
-            unit.Stop(0);
+            unit.Stop();
 
             if (aiComponent.IsRetreat != 0)
             {
@@ -98,7 +98,7 @@ namespace ET
                 Unit master = aiComponent.UnitComponent.Get(masterid);
                 if (master == null || master.IsDisposed)
                 {
-                    unit.Stop(0);
+                    unit.Stop();
                     return;
                 }
 
@@ -128,7 +128,7 @@ namespace ET
                 }
                 else if (!unit.GetComponent<MoveComponent>().IsArrived())
                 {
-                    unit.Stop(errorCode == ErrorCode.ERR_Success ? 0 : MoveStopTypeEnum.MoveStopTypeFu2);
+                    unit.Stop(errorCode == ErrorCode.ERR_Success ? MoveStopType.Normal : MoveStopType.SyncPosition);
                 }
                 bool result = await TimerComponent.Instance.WaitAsync(200, cancellationToken);
                 if (!result)

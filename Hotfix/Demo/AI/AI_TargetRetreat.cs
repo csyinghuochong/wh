@@ -29,7 +29,7 @@ namespace ET
             }
             aiComponent.TargetID = 0;
             aiComponent.IsRetreat = TimeHelper.ServerNow();
-            unit.Stop(0);
+            unit.Stop();
             await ETTask.CompletedTask;
         }
     }

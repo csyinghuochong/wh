@@ -203,7 +203,7 @@ namespace ET
             //眩晕状态停止当前移动(服务器代码)
             if ( ErrorCode.ERR_Success!=self.CanMove())
             {
-                unit.Stop(0);        //停止当前移动
+                unit.Stop();        //停止当前移动
             }
 
             SkillManagerComponent skillManager = unit.GetComponent<SkillManagerComponent>();
@@ -242,7 +242,7 @@ namespace ET
                 return;
             }
             ai.Stop();
-            unit.Stop(0);
+            unit.Stop();
             if (ai.AIConfigId == 0)
             {
                 unit.RemoveComponent<AIComponent>();

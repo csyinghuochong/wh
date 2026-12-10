@@ -27,7 +27,7 @@ namespace ET
 
             if (unit.GetComponent<StateComponent>().CanMove() != ErrorCode.ERR_Success)
             {
-                unit.SendStop(0);
+                unit.SendStop();
                 return;
             }
 

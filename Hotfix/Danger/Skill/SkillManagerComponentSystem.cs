@@ -326,7 +326,7 @@ namespace ET
             unit.Rotation = Quaternion.Euler(0, skillcmd.TargetAngle, 0);
             if ( !unit.GetComponent<MoveComponent>().IsArrived())
             {
-                unit.Stop(weaponSkillid);
+                unit.StopForSkill(weaponSkillid);
             }
 
             // Interrupt_1 / Interrupt_2：新技能可打断其它可被打断的进行中技能

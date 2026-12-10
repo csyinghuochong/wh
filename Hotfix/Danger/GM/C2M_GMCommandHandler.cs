@@ -525,7 +525,7 @@ namespace ET
                         SkillManagerComponent skillManager = monster.GetComponent<SkillManagerComponent>();
                         skillManager.ClearMonsterSing();
                         skillManager.OnFinish(true);
-                        monster.Stop(0);
+                        monster.Stop();
                     }
                     return;
                 }
