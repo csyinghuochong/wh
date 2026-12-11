@@ -214,31 +214,31 @@ namespace ET
 		/// <summary>总 时间</summary>
 		[ProtoMember(45)]
 		public double Time_3 { get; set; }
-		/// <summary>攻击动作</summary>
+		/// <summary>攻击 动作</summary>
 		[ProtoMember(46)]
 		public string Attack_Animation { get; set; }
-		/// <summary>攻击特效</summary>
+		/// <summary>攻击 特效</summary>
 		[ProtoMember(47)]
 		public string Attack_VFX { get; set; }
-		/// <summary>攻击挂点</summary>
+		/// <summary>攻击 挂点</summary>
 		[ProtoMember(48)]
 		public string Attack_Socket { get; set; }
-		/// <summary>攻击材质</summary>
+		/// <summary>攻击 材质</summary>
 		[ProtoMember(49)]
 		public string Attack_Shader { get; set; }
-		/// <summary>受击动作</summary>
+		/// <summary>受击 动作</summary>
 		[ProtoMember(50)]
 		public string Hit_Animation { get; set; }
-		/// <summary>受击特效</summary>
+		/// <summary>受击 特效</summary>
 		[ProtoMember(51)]
 		public string Hit_VFX { get; set; }
-		/// <summary>受击挂点</summary>
+		/// <summary>受击 挂点</summary>
 		[ProtoMember(52)]
 		public string Hit_Socket { get; set; }
-		/// <summary>受击材质</summary>
+		/// <summary>受击 材质</summary>
 		[ProtoMember(53)]
 		public string Hit_Shader { get; set; }
-		/// <summary>攻击音效</summary>
+		/// <summary>攻击 音效</summary>
 		[ProtoMember(54)]
 		public string Attack_Audio { get; set; }
 		/// <summary>攻击 震动 起始 时间</summary>

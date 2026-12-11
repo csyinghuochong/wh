@@ -27,6 +27,13 @@ namespace ET
                 return;
             }
 
+            if (!MountHelper.CanRide(unit))
+            {
+                response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Battle_Use_Mount_Fail);
+                reply();
+                return;
+            }
+
             mountComponentServer.WantRide = true;
             mountComponentServer.SetRide(true);
             response.RideConfigId = mountComponentServer.GetRideConfigId();

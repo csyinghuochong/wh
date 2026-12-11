@@ -377,6 +377,11 @@ namespace ET
 
             self.BroadcastSkill(unit, useSkill);
 
+            if (zhudong && weaponLdSkill.Target_Type == LDSkillTargetType.Enemy_4)
+            {
+                BuffManagerComponentSystem.RefreshPlayerBattle(unit);
+            }
+
             // 敌对指向技能成功释放即记录攻击者，未扣血时宠物也能响应主人受击。
             Unit target = self.SelfUnitComponent.Get(skillcmd.TargetID);
             if (weaponLdSkill.Target_Type == LDSkillTargetType.Enemy_4
