@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Globalization;
+using System.Text.RegularExpressions;
 using UnityEngine;
 
 namespace ET
@@ -469,6 +471,62 @@ namespace ET
         public bool GetParamBool(int index, bool defaultValue = true)
         {
             return ParseBool(this.ResolveParam(this.GetParamRaw(index)), defaultValue);
+        }
+
+        /// <summary>读取数字、变量或含 level 的四则表达式；无效、非有限结果返回默认值，level 使用本次回调等级。</summary>
+        public double GetParamDouble(int index, double defaultValue = 0d)
+        {
+            string expression = this.GetParamRaw(index).Trim();
+            int labelEnd = expression.StartsWith("[", StringComparison.Ordinal) ? expression.IndexOf(']') : -1;
+            if (labelEnd >= 0)
+            {
+                expression = expression.Substring(labelEnd + 1).Trim();
+            }
+
+            // 单个标记沿用变量解析；公式保留空格，避免只取到最后一项。
+            if (expression.IndexOf(' ') < 0)
+            {
+                expression = this.ResolveParam(expression);
+            }
+
+            if (double.TryParse(expression, NumberStyles.Float, CultureInfo.InvariantCulture, out double value)
+                || double.TryParse(expression, NumberStyles.Float, CultureInfo.CurrentCulture, out value))
+            {
+                return double.IsNaN(value) || double.IsInfinity(value) ? defaultValue : value;
+            }
+
+            if (bool.TryParse(expression, out bool flag))
+            {
+                return flag ? 1d : 0d;
+            }
+
+            if (string.IsNullOrWhiteSpace(expression) || expression.Length > 512)
+            {
+                return defaultValue;
+            }
+
+            expression = Regex.Replace(expression, @"\blevel\b", this.SkillLevel.ToString(CultureInfo.InvariantCulture));
+            if (!Regex.IsMatch(expression, @"\A[0-9eE+\-*/().\s]+\z"))
+            {
+                return defaultValue;
+            }
+
+            // 仅在数字解析失败后计算配置公式；不执行函数或任意代码。
+            try
+            {
+                using DataTable table = new DataTable { Locale = CultureInfo.InvariantCulture };
+                value = Convert.ToDouble(table.Compute(expression, string.Empty), CultureInfo.InvariantCulture);
+            }
+            catch (DataException)
+            {
+                return defaultValue;
+            }
+            catch (ArithmeticException)
+            {
+                return defaultValue;
+            }
+
+            return double.IsNaN(value) || double.IsInfinity(value) ? defaultValue : value;
         }
 
         public int GetParamInt(int index, int defaultValue = 0)

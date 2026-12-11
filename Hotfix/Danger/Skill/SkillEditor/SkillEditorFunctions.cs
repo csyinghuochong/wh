@@ -1287,7 +1287,7 @@ namespace ET
         /// 0 施法者（默认 [自己] caster）
         /// 1 目标（默认 [目标] target）
         /// 2 属性
-        /// 3 值（正加负减）
+        /// 3 值（正加负减），支持含 level 的四则表达式；BUFF 附加和移除均使用实例保存的等级。
         /// 固定值改属性，配表 ID 直接传（21→100211，27→分项，80→StaticStore）。
         /// </summary>
         private static void ChangeUnitAttributeAdd(SkillEditorFunctionContext ctx)
@@ -1295,7 +1295,7 @@ namespace ET
             Unit caster = ctx.ResolveUnit(ctx.GetParamRaw(0));
             Unit target = ctx.ResolveUnit(ctx.GetParamRaw(1));
             int numericType = ctx.ResolveNumericType(ctx.GetParamRaw(2), 0);
-            double deltaDisplay = SkillEditorFunctionContext.ParseDouble(ctx.ResolveParam(ctx.GetParamRaw(3)), 0d);
+            double deltaDisplay = ctx.GetParamDouble(3);
 
 
             if (target == null || numericType <= 0 || Math.Abs(deltaDisplay) < 1e-9)
