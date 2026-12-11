@@ -457,7 +457,7 @@ namespace ET
             SkillManagerComponentSystem.ExecuteLinkedSkill(ldSkillBuff.Skill_Refresh, from, unit, isBuffSkill: true, skillLevel: buffHandler.BuffLevel);
         }
 
-        private static Buff FindSameIdBuff(this BuffManagerComponent self, int buffId)
+        public static Buff FindSameIdBuff(this BuffManagerComponent self, int buffId)
         {
             for (int i = 0; i < self.m_Buffs.Count; i++)
             {
@@ -765,6 +765,7 @@ namespace ET
                     BeginTime = buffHandler.BeginTime,
                     InterValTime = buffHandler.InterValTime,
                     InterValTimeBegin = buffHandler.InterValTimeBegin,
+                    CustomData = (string[])buffHandler.CustomData.Clone(),
                     RemoveOnRestore = changeScene && buffHandler.MBuff.Remove_ChangeScene == 1,
                 });
             }
@@ -796,6 +797,7 @@ namespace ET
                 buff.BeginTime = saved.BeginTime;
                 buff.InterValTime = saved.InterValTime;
                 buff.InterValTimeBegin = saved.InterValTimeBegin;
+                Array.Copy(saved.CustomData, buff.CustomData, buff.CustomData.Length);
                 buff.IsTimeEnd = false;
                 buff.IsInterrupt = saved.RemoveOnRestore || (data.BuffEndTime > 0 && data.BuffEndTime <= now)
                     || (self.SceneType == MapTypeEnum.MainCityScene && config.Remove_SafeArea == 1);

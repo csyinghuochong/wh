@@ -210,7 +210,7 @@ namespace ET
         }
 
         /// <summary>
-        /// Prefer HurtIds collected at runtime; fall back to SkillInfo.TargetID for single-target skills.
+        /// 仅遍历本次技能收集的 HurtIds；循环内获取的 BUFF 数据只影响后续函数参数。
         /// </summary>
         private static List<long> CollectLoopTargetIds(Skill_TreeEditor handler)
         {

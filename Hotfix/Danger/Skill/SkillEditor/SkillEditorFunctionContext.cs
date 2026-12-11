@@ -24,9 +24,6 @@ namespace ET
         /// <summary>Tree variables (rs, hasTarget, _hpPct, ...). Values kept as string.</summary>
         public readonly Dictionary<string, string> Variables = new Dictionary<string, string>(StringComparer.Ordinal);
 
-        /// <summary>Per-unit buff custom values: key = "{unitId}_{buffId}", length 5 for VALUE1..5.</summary>
-        public readonly Dictionary<string, string[]> BuffCustomData = new Dictionary<string, string[]>(StringComparer.Ordinal);
-
         /// <summary>Set by condition functions; used when IF node has no operators.</summary>
         public bool LastConditionResult;
 
@@ -368,21 +365,11 @@ namespace ET
             return ParseLong(this.ResolveParam(raw), defaultValue);
         }
 
-        public string GetBuffDataKey(Unit owner, int buffId)
+        /// <summary>从目标实际持有的 BUFF 读取 VALUE1~VALUE5；沿用同 ID 实例的现有查找规则，未持有时不创建临时数据。</summary>
+        public string[] GetBuffDataValues(Unit owner, int buffId)
         {
-            return owner == null ? $"0_{buffId}" : $"{owner.Id}_{buffId}";
-        }
-
-        public string[] GetOrCreateBuffDataValues(Unit owner, int buffId)
-        {
-            string key = GetBuffDataKey(owner, buffId);
-            if (!this.BuffCustomData.TryGetValue(key, out string[] values))
-            {
-                values = new string[5];
-                this.BuffCustomData[key] = values;
-            }
-
-            return values;
+            Buff buff = owner.GetComponent<BuffManagerComponent>()?.FindSameIdBuff(buffId);
+            return buff?.CustomData;
         }
 
         /// <summary>

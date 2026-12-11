@@ -922,10 +922,18 @@ namespace ET
                 return;
             }
 
-            string[] values = ctx.GetOrCreateBuffDataValues(owner, buffId);
+            string[] values = ctx.GetBuffDataValues(owner, buffId);
+            if (values == null)
+            {
+                return;
+            }
+
             for (int i = 0; i < values.Length; i++)
             {
-                values[i] = ctx.ResolveParam(ctx.GetParamRaw(3 + i));
+                // 单位参数转成 ID 保存；数值及其他字符串仍沿用原有参数解析。
+                string raw = ctx.GetParamRaw(3 + i);
+                Unit valueUnit = ctx.ResolveUnit(raw);
+                values[i] = valueUnit != null ? valueUnit.Id.ToString(CultureInfo.InvariantCulture) : ctx.ResolveParam(raw);
             }
         }
 
@@ -945,10 +953,17 @@ namespace ET
                 return;
             }
 
-            string[] values = ctx.GetOrCreateBuffDataValues(owner, buffId);
+            string[] values = ctx.GetBuffDataValues(owner, buffId);
+            if (values == null)
+            {
+                return;
+            }
+
             for (int i = 0; i < values.Length && 3 + i < ctx.Node.Params.Count; i++)
             {
-                values[i] = ctx.ResolveParam(ctx.GetParamRaw(3 + i));
+                string raw = ctx.GetParamRaw(3 + i);
+                Unit valueUnit = ctx.ResolveUnit(raw);
+                values[i] = valueUnit != null ? valueUnit.Id.ToString(CultureInfo.InvariantCulture) : ctx.ResolveParam(raw);
             }
         }
 
@@ -972,13 +987,14 @@ namespace ET
                 return;
             }
 
-            string[] values = ctx.GetOrCreateBuffDataValues(owner, buffId);
-            for (int i = 0; i < values.Length; i++)
+            string[] values = ctx.GetBuffDataValues(owner, buffId);
+            for (int i = 0; i < 5; i++)
             {
                 string varName = ctx.ResolveVarName(ctx.GetParamRaw(3 + i));
                 if (!string.IsNullOrEmpty(varName))
                 {
-                    ctx.SetVariable(varName, values[i] ?? string.Empty);
+                    string value = values == null ? string.Empty : values[i] ?? string.Empty;
+                    ctx.SetVariable(varName, value);
                 }
             }
         }
@@ -999,13 +1015,14 @@ namespace ET
                 return;
             }
 
-            string[] values = ctx.GetOrCreateBuffDataValues(owner, buffId);
-            for (int i = 0; i < values.Length; i++)
+            string[] values = ctx.GetBuffDataValues(owner, buffId);
+            for (int i = 0; i < 5; i++)
             {
                 string varName = ctx.ResolveVarName(ctx.GetParamRaw(3 + i));
                 if (!string.IsNullOrEmpty(varName))
                 {
-                    ctx.SetVariable(varName, values[i] ?? string.Empty);
+                    string value = values == null ? string.Empty : values[i] ?? string.Empty;
+                    ctx.SetVariable(varName, value);
                 }
             }
         }
@@ -1661,7 +1678,10 @@ namespace ET
             }
 
             Vector3 dest = mover.Position + dir * distance;
-            MoveUnitToPositionAsync(mover, dest, moveType, moveParam1, obstruct, faceTarget, dest, skillId: ctx.SkillId).Coroutine();
+            // 位移方向与结束朝向独立：后撤仍沿配置方向移动，结束后转向技能当前目标。
+            Unit faceUnit = faceTarget ? ctx.ResolveUnit("target") : null;
+            Vector3 facePoint = faceUnit != null ? faceUnit.Position : dest;
+            MoveUnitToPositionAsync(mover, dest, moveType, moveParam1, obstruct, faceTarget, facePoint, faceUnit, ctx.SkillId).Coroutine();
         }
 
         /// <summary>

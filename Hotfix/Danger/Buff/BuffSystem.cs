@@ -20,6 +20,7 @@ namespace ET
 
         public static void OnBaseBuffInit(this Buff self, BuffData buffData, Unit theUnitFrom, long intervalMs = 0)
         {
+            System.Array.Clear(self.CustomData, 0, self.CustomData.Length);
             self.PassTime = 0;
             self.IsTrigger = false;
             self.IsExecutingTrigger = false;

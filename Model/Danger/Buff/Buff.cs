@@ -17,6 +17,8 @@ namespace ET
         public long BeginTime;
         public long InterValTime;
         public long InterValTimeBegin;
+        /// <summary>技能编辑器 VALUE1~VALUE5；单位只保存 ID 字符串，随 BUFF 快照传递。</summary>
+        public string[] CustomData = new string[5];
         /// <summary>本次切图按配置清除；随原属性一起送到目标，在传送提交成功后执行移除技能。</summary>
         public bool RemoveOnRestore;
     }
@@ -37,6 +39,9 @@ namespace ET
         /// Buff数据
         /// </summary>
         public BuffData BuffData;
+
+        /// <summary>技能编辑器 VALUE1~VALUE5；单位保存 ID，不持有 Unit 引用，跨关联技能回调读取。</summary>
+        public string[] CustomData = new string[5];
 
         /// <summary>创建时传入的 BUFF 等级；该实例的附加、刷新、触发和移除技能统一使用此值。</summary>
         public int BuffLevel = 1;
