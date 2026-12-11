@@ -255,10 +255,12 @@ namespace ET
                 return;
             }
 
+            // 技能体关联技能的单体筛选也按原施法者判断阵营、队伍和过滤条件。
+            Unit caster = targetCaster ?? self.TheUnitFrom;
             if (self.LdSkillConf.NeedTarget == (int)SkillNeedTargetType.NeedTarget_1)
             {
                 Unit targetUnit = unitComponent.Get(self.SkillInfo.TargetID);
-                if (targetUnit != null && self.SkillCanAttackUnit(targetUnit))
+                if (targetUnit != null && LDSkillHelper.IsValidTarget(caster, targetUnit, self.LdSkillConf))
                 {
                     self.TheUnitTarget = targetUnit;
                     self.OnAddHurtIds(targetUnit.Id);
@@ -270,7 +272,7 @@ namespace ET
             if (self.LdSkillConf.NeedTarget == (int)SkillNeedTargetType.NeedTargetOrForce_2)
             {
                 Unit targetUnit = unitComponent.Get(self.SkillInfo.TargetID);
-                if (targetUnit != null && self.SkillCanAttackUnit(targetUnit))
+                if (targetUnit != null && LDSkillHelper.IsValidTarget(caster, targetUnit, self.LdSkillConf))
                 {
                     self.TheUnitTarget = targetUnit;
                     self.OnAddHurtIds(targetUnit.Id);
@@ -286,7 +288,7 @@ namespace ET
             if (self.LdSkillConf.Range_Type == SkillRangeType.SkillRangeSingle_0)
             {
                 Unit targetUnit = unitComponent.Get(self.SkillInfo.TargetID);
-                if (targetUnit != null && LDSkillHelper.IsValidTarget(self.TheUnitFrom, targetUnit, self.LdSkillConf))
+                if (targetUnit != null && LDSkillHelper.IsValidTarget(caster, targetUnit, self.LdSkillConf))
                 {
                     self.TheUnitTarget = targetUnit;
                     self.OnAddHurtIds(targetUnit.Id);

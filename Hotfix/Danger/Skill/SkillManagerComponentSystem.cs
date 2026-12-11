@@ -627,11 +627,12 @@ namespace ET
         /// TheUnitFrom=caster，TheUnitTarget=target。技能体 caster 无 SkillManager 时用 MasterId 主人。
         /// BUFF 回调的脚本 caster 使用持有者 target，buff.parent 仍为原施法者。
         /// skillLevel 为本次关联技能的 level；BUFF 回调传实例保存的等级，普通关联技能默认1。
-        /// 范围子技能在实际触发位置重新收集目标；技能体的目标关系按其施法者判断，脚本 caster 仍保留技能体。
+        /// 技能体回调的范围中心按 Base_Position 取自身或目标位置；目标关系按其施法者判断，脚本 caster 仍保留技能体。
         /// 技能体范围敌人回调以自身作为默认目标时，改用排序后的第一个敌人；没有敌人则不执行回调树。
+        /// 追踪到达回调保留被追踪对象作为默认 target，For 目标独立按技能表筛选；空列表只跳过 For。
         /// 子技能必须有 Skill_Battle 行，没有直接 return。
         /// </summary>
-        public static void ExecuteLinkedSkill(int skillId, Unit caster, Unit target, bool isBuffSkill = false, int skillLevel = 1)
+        public static void ExecuteLinkedSkill(int skillId, Unit caster, Unit target, bool isBuffSkill = false, int skillLevel = 1, bool isTrackSkill = false)
         {
             if (skillId <= 0)
             {
@@ -651,6 +652,11 @@ namespace ET
 
             if (target == null || target.IsDisposed)
             {
+                if (isTrackSkill)
+                {
+                    return;
+                }
+
                 target = from;
             }
 
@@ -663,6 +669,13 @@ namespace ET
             }
 
             Vector3 center = target.Position;
+            // 技能体的自身基准点随技能体取值，不能被默认 target 带走；BUFF 回调保留持有者位置。
+            if (!isBuffSkill && from.Type == UnitType.Summon
+                && LDSkill_BattleCategory.Instance.Get(skillId).Base_Position == 0)
+            {
+                center = from.Position;
+            }
+
             SkillInfo skillInfo = new SkillInfo
             {
                 SkillID = skillId,
@@ -678,7 +691,7 @@ namespace ET
             handler.TheUnitTarget = target;
             handler.ActionPosition = center;
             handler.HurtIds.Clear();
-            if (handler.LdSkillConf.Range_Type == SkillRangeType.SkillRangeSingle_0)
+            if (!isTrackSkill && handler.LdSkillConf.Range_Type == SkillRangeType.SkillRangeSingle_0)
             {
                 handler.OnAddHurtIds(target.Id);
             }
@@ -691,7 +704,7 @@ namespace ET
                 }
 
                 // 保留技能体自身的范围中心，仅将占位的自身 target 换成按配置排好的首个敌人。
-                if (from.Type == UnitType.Summon && target == from
+                if (!isTrackSkill && from.Type == UnitType.Summon && target == from
                     && handler.LdSkillConf.Target_Type == LDSkillTargetType.Enemy_4)
                 {
                     handler.TheUnitTarget = handler.HurtIds.Count > 0

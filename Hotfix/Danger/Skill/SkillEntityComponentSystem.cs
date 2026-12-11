@@ -199,7 +199,7 @@ namespace ET
                 rt.TrackSkillFired = true;
                 if (rt.TrackSkillId > 0)
                 {
-                    SkillManagerComponentSystem.ExecuteLinkedSkill(rt.TrackSkillId, unit, trackTarget);
+                    SkillManagerComponentSystem.ExecuteLinkedSkill(rt.TrackSkillId, unit, trackTarget, isTrackSkill: true);
                 }
 
                 if (self.BuffState == BuffState.Finished)

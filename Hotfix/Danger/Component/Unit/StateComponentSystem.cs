@@ -147,7 +147,7 @@ namespace ET
             if (self.StateTypeGet(StateTypeEnum.PassiveMove | StateTypeEnum.SkillDisplacement) || 
                self.StateTypeGet(StateTypeEnum.ForbidMove))
             {
-                return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail);
+                return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Battle_Move_Restricted);
             }
             // 只在硬直内应用 Limit_Move；Limit_Move=0 可移动，不代表可以转向（另查 Limit_Rotate）。
             // RigiditySkillId=0 表示未指定技能的硬直，仍禁止移动。
