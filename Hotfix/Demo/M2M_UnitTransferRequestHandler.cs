@@ -210,7 +210,8 @@ namespace ET
                         aoiValue = (CommonHelper.IsInnerNet() ? 400 : 10) * 1000;
 
                         // 登录入口参数为 1 时恢复主城下线位置；副本返回等普通回城使用 Scene 出生点。
-                        unit.Position = request.ParamInfo == "1" ? unit.GetBornPostion() : ldScene.GetBornPos();
+                        unit.Position = request.ParamInfo == "1"
+                            ? unit.GetComponent<RoleInfoComponentServer>().MainCityLogoutPosition.Value : ldScene.GetBornPos();
 
 						// 新角色首次进主城优先读取 X~Y~Z~朝向（绕 Y 轴的角度）。
                         if (unit.GetComponent<RoleInfoComponentServer>().PendingBeginnerPoint)
@@ -286,13 +287,14 @@ namespace ET
                 // 提交成功才执行切图清除的消失技能，避免失败目标提前结算、源角色回滚后再次结算。
                 unit.GetComponent<BuffManagerComponent>().RestoreBuffs();
                 createMyUnit.Unit = UnitHelper.CreateUnitInfo(unit);
-                // 传送提交成功才消费首次进城标记；失败回退、重试时继续使用新手坐标。
+                // 传送提交成功才消费新手标记和下线位置；失败回退、重试继续沿用。
                 if (request.SceneType == MapTypeEnum.MainCityScene)
                 {
                     RoleInfoComponentServer roleInfo = unit.GetComponent<RoleInfoComponentServer>();
-                    if (roleInfo.PendingBeginnerPoint)
+                    if (roleInfo.PendingBeginnerPoint || roleInfo.MainCityLogoutPosition.HasValue)
                     {
                         roleInfo.PendingBeginnerPoint = false;
+                        roleInfo.MainCityLogoutPosition = null;
                         unit.GetComponent<DBSaveComponent>().UpdateCacheDB();
                     }
                 }

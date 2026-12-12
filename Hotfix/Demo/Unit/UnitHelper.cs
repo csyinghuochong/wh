@@ -398,22 +398,10 @@ namespace ET
 
         public static void RecordPostion(this Unit self, int sceneType, int sceneId)
         {
-            // 主城下线保存当前位置；进入副本时清除，返回主城仍使用出生点。
-            bool record = sceneType == MapTypeEnum.MainCityScene && sceneId == SceneConfigHelper.MainCityID();
-            NumericComponent numericComponent = self.GetComponent<NumericComponent>();
-     
-            if (record)
-            {
-                numericComponent.Set(NumericType.Born_X, self.Position.x);
-                numericComponent.Set(NumericType.Born_Y, self.Position.y);
-                numericComponent.Set(NumericType.Born_Z, self.Position.z);
-            }
-            else
-            {
-                numericComponent.Set(NumericType.Born_X, 0f);
-                numericComponent.Set(NumericType.Born_Y, 0f);
-                numericComponent.Set(NumericType.Born_Z, 0f);
-            }
+            // Unit 不参与登录缓存加载，坐标必须保存在 IUnitCache 角色组件；空值与合法原点分开。
+            self.GetComponent<RoleInfoComponentServer>().MainCityLogoutPosition =
+                sceneType == MapTypeEnum.MainCityScene && sceneId == SceneConfigHelper.MainCityID()
+                    ? self.Position : (Vector3?)null;
         }
 
         public static void BroadcastUnitAppear(Unit unit)

@@ -116,7 +116,11 @@ namespace ET
             Unit unit = self.GetParent<Unit>();
             RoleInfoComponentServer roleInfoComponentServer = unit.GetComponent<RoleInfoComponentServer>();
             NumericComponent numericComponent = unit.GetComponent<NumericComponent>();
-           
+
+            // 连接关闭时先记录所在地图的位置，再发起离线存档；不等待离线超时移除。
+            MapComponent map = unit.DomainScene().GetComponent<MapComponent>();
+            unit.RecordPostion(map.MapTypeEnum, map.SceneId);
+
             DataCollationComponent dataCollationComponent = unit.GetComponent<DataCollationComponent>();
             string oaid = dataCollationComponent.OAID;
             string lastgametime = TimeHelper.DateTimeNow().ToString();
@@ -151,10 +155,8 @@ namespace ET
             RoleInfoComponentServer roleInfo = unit.GetComponent<RoleInfoComponentServer>();
             Scene scene = unit.DomainScene();
             int sceneTypeEnum = scene.GetComponent<MapComponent>().MapTypeEnum;
-            if (sceneTypeEnum == MapTypeEnum.MainCityScene)
-            {
-                unit.RecordPostion(sceneTypeEnum, SceneConfigHelper.MainCityID());
-            }
+            // 返回登录、快速重登和离线超时移除共用最终存档；副本下线清除主城恢复位置。
+            unit.RecordPostion(sceneTypeEnum, scene.GetComponent<MapComponent>().SceneId);
 
             TransferHelper.BeforeTransfer(unit, 2);
             if (!unit.IsRobot())

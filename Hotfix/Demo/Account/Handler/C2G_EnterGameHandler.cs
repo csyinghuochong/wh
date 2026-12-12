@@ -330,7 +330,7 @@ namespace ET
                         // 主城参数 1 仅用于恢复主城下线位置；副本下线和普通回城仍传 0。
                         int transferError = await TransferHelper.Transfer(unit, startSceneConfig.InstanceId,
                             new TransferArgs(sceneType: (int)MapTypeEnum.MainCityScene, sceneId: SceneConfigHelper.MainCityID(),
-                                difficulty: 0, paramInfo: unit.SceneType == MapTypeEnum.MainCityScene ? "1" : "0"));
+                                difficulty: 0, paramInfo: roleInfoComponentServer.MainCityLogoutPosition.HasValue ? "1" : "0"));
                         if (transferError != ErrorCode.ERR_Success)
                         {
                             await DisconnectHelper.KickPlayer(player, true);
