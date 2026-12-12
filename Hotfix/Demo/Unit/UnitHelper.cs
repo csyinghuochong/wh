@@ -398,12 +398,9 @@ namespace ET
 
         public static void RecordPostion(this Unit self, int sceneType, int sceneId)
         {
-            bool record = false;
+            // 主城下线保存当前位置；进入副本时清除，返回主城仍使用出生点。
+            bool record = sceneType == MapTypeEnum.MainCityScene && sceneId == SceneConfigHelper.MainCityID();
             NumericComponent numericComponent = self.GetComponent<NumericComponent>();
-            if (!SceneConfigHelper.UseSceneConfig(sceneType) || sceneId == 0)
-            {
-                record = false;
-            }
      
             if (record)
             {

@@ -209,9 +209,10 @@ namespace ET
 
                         aoiValue = (CommonHelper.IsInnerNet() ? 400 : 10) * 1000;
 
-						unit.Position = ldScene.GetBornPos();
+                        // 登录入口参数为 1 时恢复主城下线位置；副本返回等普通回城使用 Scene 出生点。
+                        unit.Position = request.ParamInfo == "1" ? unit.GetBornPostion() : ldScene.GetBornPos();
 
-						// 仅新角色首次进主城读取 X~Y~Z~朝向（绕 Y 轴的角度）；后续仍使用 Scene 出生点。
+						// 新角色首次进主城优先读取 X~Y~Z~朝向（绕 Y 轴的角度）。
                         if (unit.GetComponent<RoleInfoComponentServer>().PendingBeginnerPoint)
                         {
                             string value = LDGlobalValueCategory.Instance.GetByKey(GlobalValueKey.Global_Beginner_Point).Value;
