@@ -1866,9 +1866,9 @@ namespace ET
 
         /// <summary>
         /// 物理、法术技能判定共用：死亡目标直接跳过；存活目标判定闪避、格挡、暴击、重击，结果写入 rs。
+        /// 先按伤害类型检查目标 Buff 免疫，再进行命中判定；免疫沿用零伤害回包并跳过命中分支。
         /// 存活目标未命中时直接通知客户端飘字，不再向死亡目标发送后续跳伤的飘字。
         /// </summary>
-        /// <summary>先按伤害类型检查目标 Buff 免疫，再进行命中判定；免疫沿用零伤害回包并跳过命中分支。</summary>
         private static void RunDamageCheck(SkillEditorFunctionContext ctx, SkillEditorDamageKind kind)
         {
             Unit caster = ctx.ResolveUnit(ctx.GetParamRaw(0));
