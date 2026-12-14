@@ -260,7 +260,7 @@ namespace ET
             if (self.LdSkillConf.NeedTarget == (int)SkillNeedTargetType.NeedTarget_1)
             {
                 Unit targetUnit = unitComponent.Get(self.SkillInfo.TargetID);
-                if (targetUnit != null && LDSkillHelper.IsValidTarget(caster, targetUnit, self.LdSkillConf))
+                if (self.IsSkillTarget(caster, targetUnit))
                 {
                     self.TheUnitTarget = targetUnit;
                     self.OnAddHurtIds(targetUnit.Id);
@@ -272,7 +272,7 @@ namespace ET
             if (self.LdSkillConf.NeedTarget == (int)SkillNeedTargetType.NeedTargetOrForce_2)
             {
                 Unit targetUnit = unitComponent.Get(self.SkillInfo.TargetID);
-                if (targetUnit != null && LDSkillHelper.IsValidTarget(caster, targetUnit, self.LdSkillConf))
+                if (self.IsSkillTarget(caster, targetUnit))
                 {
                     self.TheUnitTarget = targetUnit;
                     self.OnAddHurtIds(targetUnit.Id);
@@ -288,7 +288,7 @@ namespace ET
             if (self.LdSkillConf.Range_Type == SkillRangeType.SkillRangeSingle_0)
             {
                 Unit targetUnit = unitComponent.Get(self.SkillInfo.TargetID);
-                if (targetUnit != null && LDSkillHelper.IsValidTarget(caster, targetUnit, self.LdSkillConf))
+                if (self.IsSkillTarget(caster, targetUnit))
                 {
                     self.TheUnitTarget = targetUnit;
                     self.OnAddHurtIds(targetUnit.Id);
@@ -315,7 +315,7 @@ namespace ET
                     continue;
                 }
 
-                if (!LDSkillHelper.IsValidTarget(caster, uu, self.LdSkillConf))
+                if (!self.IsSkillTarget(caster, uu))
                 {
                     continue;
                 }
@@ -340,7 +340,58 @@ namespace ET
 
         public static bool SkillCanAttackUnit(this Skill_TreeEditor self, Unit uu)
         {
-            return LDSkillHelper.IsValidTarget(self.TheUnitFrom, uu, self.LdSkillConf);
+            return self.IsSkillTarget(self.TheUnitFrom, uu);
+        }
+
+        /// <summary>服务端收集作用目标时先校验阵营，再排除指定来源的有效 BUFF；来源使用保存的 ID，不依赖施法者仍在场。</summary>
+        private static bool IsSkillTarget(this Skill_TreeEditor self, Unit caster, Unit target)
+        {
+            if (!LDSkillHelper.IsValidTarget(caster, target, self.LdSkillConf))
+            {
+                return false;
+            }
+
+            int[] buffIds = self.LdSkillConf.Target_Buff_Filter;
+            string sourceConfig = self.LdSkillConf.Target_Buff_Filter_Param;
+            BuffManagerComponent manager = target.GetComponent<BuffManagerComponent>();
+            if (buffIds == null || string.IsNullOrWhiteSpace(sourceConfig) || manager == null)
+            {
+                return true;
+            }
+
+            // 来源按 | 切分依次对应，不足时沿用最后一项；保留空项以免后面的规则错位。
+            string[] sourceParams = sourceConfig.Split('|');
+            long now = TimeHelper.ServerNow();
+            for (int i = 0; i < buffIds.Length; i++)
+            {
+                if (buffIds[i] <= 0)
+                {
+                    continue;
+                }
+
+                string sourceParam = sourceParams[System.Math.Min(i, sourceParams.Length - 1)].Trim();
+                long sourceId = sourceParam == "caster.parent" ? self.TheUnitFrom.MasterId : 0;
+                if (sourceParam != "-1" && sourceId <= 0)
+                {
+                    continue;
+                }
+
+                for (int j = 0; j < manager.m_Buffs.Count; j++)
+                {
+                    Buff buff = manager.m_Buffs[j];
+                    if (buff.IsDisposed || buff.BuffState == BuffState.Finished || buff.BuffData.BuffId != buffIds[i]
+                        || (buff.BuffEndTime > 0 && buff.BuffEndTime <= now))
+                    {
+                        continue;
+                    }
+
+                    if (sourceParam == "-1" || buff.BuffData.UnitIdFrom == sourceId)
+                    {
+                        return false;
+                    }
+                }
+            }
+            return true;
         }
 
         public static bool CheckShape(this Skill_TreeEditor self, Vector3 t_positon)
@@ -368,7 +419,8 @@ namespace ET
                     break;
                 case SkillRangeType.SkillRangeFan_2:
                     ishape = new Fan();
-                    (ishape as Fan).s_position = self.ActionPosition;
+                    // 普通、子弹及关联技能统一以执行该技能的施法者脚下为扇形顶点。
+                    (ishape as Fan).s_position = self.TheUnitFrom.Position;
                     (ishape as Fan).s_rotation = Quaternion.Euler(0, targetAngle, 0);
                     (ishape as Fan).skill_distance = (float)(self.LdSkillConf.Range_Type_Param1);
                     (ishape as Fan).skill_angle = (float)(self.LdSkillConf.Range_Type_Param2) * 0.5f;

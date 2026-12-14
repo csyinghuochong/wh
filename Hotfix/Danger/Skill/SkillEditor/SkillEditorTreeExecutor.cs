@@ -159,7 +159,7 @@ namespace ET
         }
 
         /// <summary>
-        /// 遍历范围内排好的目标，由技能树执行命中与效果；循环结束还原目标，不在范围外补目标。
+        /// 进入 For 时重新筛选并排序目标，前置节点的伤害和 BUFF 即时参与筛选；循环结束还原目标。
         /// </summary>
         private static void ExecuteForRoot(SkillEditorFunctionContext ctx, SkillEditorTreeNode node)
         {
@@ -210,18 +210,24 @@ namespace ET
         }
 
         /// <summary>
-        /// 仅遍历本次技能收集的 HurtIds；循环内获取的 BUFF 数据只影响后续函数参数。
+        /// 按当前配置重新收集，并复制列表以免内层 For 改写外层遍历；无选目标配置的单体回调沿用传入对象。
         /// </summary>
         private static List<long> CollectLoopTargetIds(Skill_TreeEditor handler)
         {
-            List<long> targetIds = new List<long>();
-            if (handler?.HurtIds != null && handler.HurtIds.Count > 0)
+            Unit savedTarget = handler.TheUnitTarget;
+            if (handler.LdSkillConf.Target_Type != LDSkillTargetType.None_0
+                || handler.LdSkillConf.Range_Type != SkillRangeType.SkillRangeSingle_0)
             {
-                targetIds.AddRange(handler.HurtIds);
-                return targetIds;
+                Unit caster = handler.TheUnitFrom;
+                Unit targetCaster = caster.Type == UnitType.Summon ? FlyHeightHelper.GetCaster(caster) : caster;
+                if (targetCaster == null || targetCaster.IsDisposed)
+                {
+                    return new List<long>();
+                }
+                handler.CollectSkillTargets(targetCaster);
+                handler.TheUnitTarget = savedTarget;
             }
-
-            return targetIds;
+            return new List<long>(handler.HurtIds);
         }
 
         private static bool EvaluateCondition(SkillEditorFunctionContext ctx, SkillEditorTreeNode conditionNode)

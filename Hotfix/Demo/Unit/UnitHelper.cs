@@ -92,6 +92,7 @@ namespace ET
             MoveComponent moveComponent = unit.GetComponent<MoveComponent>();
             if (moveComponent != null)
             {
+                unitInfo.Displacement = moveComponent.GetDisplacementInfo();
                 if (!moveComponent.IsArrived())
                 {
                     unitInfo.MoveInfo = new MoveInfo();

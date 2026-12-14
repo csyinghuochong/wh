@@ -8,8 +8,8 @@ namespace ET
     /// </summary>
     public static class UnitStaticAttrBuilder
     {
-        /// <summary>MountComponent：列表每只按 Ride/No_Ride 比例合转换属性后累加；速度仅骑乘。</summary>
-        public static void MergeMountAttributes(Unit unit, Dictionary<int, long> dic)
+        /// <summary>已激活坐骑的六维折算点常驻并入玩家点数；速度仅骑乘。</summary>
+        public static void MergeMountAttributes(Unit unit, int[] pointValues, Dictionary<int, long> dic)
         {
             MountComponentServer mountComponent = unit.GetComponent<MountComponentServer>();
             if (mountComponent == null)
@@ -17,7 +17,7 @@ namespace ET
                 return;
             }
 
-            MountHelper.MergeMountListAttributes(mountComponent.GetAllMounts(), dic);
+            MountHelper.MergeMountListAttributes(mountComponent.GetAllMounts(), pointValues, dic);
         }
 
         /// <summary>TitleList 全部有效称号：六维点并入 pointValues，其余属性写入 dic。</summary>

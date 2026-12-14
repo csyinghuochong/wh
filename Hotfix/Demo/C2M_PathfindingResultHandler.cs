@@ -8,15 +8,21 @@ namespace ET
     {
         protected override async ETTask Run(Unit unit, C2M_PathfindingResult message)
         {
-            // 客户端迟到的摇杆路径不能覆盖技能位移。
-            if (unit.IsSkillDisplacing())
+            // 普通路径与编辑器位移分开推进，摇杆换路不会取消位移速度。
+            SkillManagerComponent skillManagerComponent = unit.GetComponent<SkillManagerComponent>();
+            if (message.Xs.Count < 2 || message.Xs.Count >= 1000
+                || message.Ys.Count != message.Xs.Count || message.Zs.Count != message.Xs.Count)
             {
                 return;
             }
-            SkillManagerComponent skillManagerComponent = unit.GetComponent<SkillManagerComponent>();
-            if (skillManagerComponent.HaveSkillType(SkillHelp.Skill_Other_ChongJi_1))
+            for (int i = 0; i < message.Xs.Count; i++)
             {
-                return;
+                if (float.IsNaN(message.Xs[i]) || float.IsInfinity(message.Xs[i])
+                    || float.IsNaN(message.Ys[i]) || float.IsInfinity(message.Ys[i])
+                    || float.IsNaN(message.Zs[i]) || float.IsInfinity(message.Zs[i]))
+                {
+                    return;
+                }
             }
 
             MapComponent mapComponent = unit.DomainScene().GetComponent<MapComponent>();

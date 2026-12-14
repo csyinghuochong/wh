@@ -14,8 +14,8 @@ namespace ET
                 return;
             }
 
-            // 松开摇杆的停步包不能取消服务端技能位移，也不能伪造技能位移完成。
-            if (unit.IsSkillDisplacing())
+            // 保留BUFF的控制判定；松开摇杆只停止普通移动，不取消独立位移分量。
+            if (unit.GetComponent<StateComponent>().StateTypeGet(StateTypeEnum.SkillDisplacement))
             {
                 return;
             }

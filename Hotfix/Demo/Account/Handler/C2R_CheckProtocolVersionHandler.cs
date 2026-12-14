@@ -24,19 +24,19 @@ namespace ET
                 return;
             }
 
-            if (string.IsNullOrEmpty(request.ConfigHash) || string.IsNullOrEmpty(ConfigComponent.Instance.VersionHash))
-            {
-                response.Error = ErrorCode.ERR_ConfigVersionCheckFailed;
-                response.Message = "配置版本检查失败，请退出并重新启动游戏完成更新。";
-                reply();
-                return;
-            }
+            //if (string.IsNullOrEmpty(request.ConfigHash) || string.IsNullOrEmpty(ConfigComponent.Instance.VersionHash))
+            //{
+            //    response.Error = ErrorCode.ERR_ConfigVersionCheckFailed;
+            //    response.Message = "配置版本检查失败，请退出并重新启动游戏完成更新。";
+            //    reply();
+            //    return;
+            //}
 
-            if (!string.Equals(request.ConfigHash, ConfigComponent.Instance.VersionHash, StringComparison.Ordinal))
-            {
-                response.Error = ErrorCode.ERR_ConfigVersionMismatch;
-                response.Message = "游戏配置已更新，请退出并重新启动游戏完成更新。";
-            }
+            //if (!string.Equals(request.ConfigHash, ConfigComponent.Instance.VersionHash, StringComparison.Ordinal))
+            //{
+            //    response.Error = ErrorCode.ERR_ConfigVersionMismatch;
+            //    response.Message = "游戏配置已更新，请退出并重新启动游戏完成更新。";
+            //}
 
             reply();
             await ETTask.CompletedTask;

@@ -178,101 +178,116 @@ namespace ET
 		/// <summary>目标 类型</summary>
 		[ProtoMember(33)]
 		public int Target_Type { get; set; }
-		/// <summary>目标 过滤</summary>
+		/// <summary>目标 数量 限制</summary>
 		[ProtoMember(34)]
-		public int[] Target_Filter { get; set; }
-		/// <summary>目标 优先级</summary>
+		public int Target_Num { get; set; }
+		/// <summary>目标 类型 过滤</summary>
 		[ProtoMember(35)]
+		public int[] Target_Filter { get; set; }
+		/// <summary>目标 状态 需求</summary>
+		[ProtoMember(36)]
+		public int[] Target_Buff_Need { get; set; }
+		/// <summary>目标 状态 需求 施法者</summary>
+		[ProtoMember(37)]
+		public string Target_Buff_Need_Param { get; set; }
+		/// <summary>目标 状态 过滤</summary>
+		[ProtoMember(38)]
+		public int[] Target_Buff_Filter { get; set; }
+		/// <summary>目标 状态 过滤 施法者</summary>
+		[ProtoMember(39)]
+		public string Target_Buff_Filter_Param { get; set; }
+		/// <summary>目标 类型 优先级</summary>
+		[ProtoMember(40)]
 		public int[] Target_Priority { get; set; }
 		/// <summary>优先级 是否顺序 0-否 1-是</summary>
-		[ProtoMember(36)]
+		[ProtoMember(41)]
 		public int Target_Priority_Param { get; set; }
 		/// <summary>目标 筛选方式 0-最近优先 1-朝向最近优先 2-最远优先 3-朝向最远优先 4-属性最多 5-属性最少 8-仇恨优先 9-手动锁定</summary>
-		[ProtoMember(37)]
+		[ProtoMember(42)]
 		public int[] Target_Select_Type { get; set; }
 		/// <summary>目标筛选 属性ID</summary>
-		[ProtoMember(38)]
+		[ProtoMember(43)]
 		public int Target_Select_Type_Param { get; set; }
 		/// <summary>施法 面对目标 0-否 1-是</summary>
-		[ProtoMember(39)]
+		[ProtoMember(44)]
 		public int LookTarget { get; set; }
 		/// <summary>施法 自身 属性 要求</summary>
-		[ProtoMember(40)]
+		[ProtoMember(45)]
 		public string Self_Attribute_Limit { get; set; }
 		/// <summary>施法 自身 BUFF 要求</summary>
-		[ProtoMember(41)]
+		[ProtoMember(46)]
 		public int[] Self_Buff_Limit { get; set; }
 		/// <summary>施法 目标 BUFF 要求</summary>
-		[ProtoMember(42)]
+		[ProtoMember(47)]
 		public int[] Target_Buff_Limit { get; set; }
 		/// <summary>生效 时间  发射 时间</summary>
-		[ProtoMember(43)]
+		[ProtoMember(48)]
 		public double Time_1 { get; set; }
 		/// <summary>硬直 时间</summary>
-		[ProtoMember(44)]
+		[ProtoMember(49)]
 		public double Time_2 { get; set; }
 		/// <summary>总 时间</summary>
-		[ProtoMember(45)]
+		[ProtoMember(50)]
 		public double Time_3 { get; set; }
 		/// <summary>攻击 动作</summary>
-		[ProtoMember(46)]
+		[ProtoMember(51)]
 		public string Attack_Animation { get; set; }
 		/// <summary>攻击 特效</summary>
-		[ProtoMember(47)]
+		[ProtoMember(52)]
 		public string Attack_VFX { get; set; }
 		/// <summary>攻击 挂点</summary>
-		[ProtoMember(48)]
+		[ProtoMember(53)]
 		public string Attack_Socket { get; set; }
 		/// <summary>攻击 材质</summary>
-		[ProtoMember(49)]
+		[ProtoMember(54)]
 		public string Attack_Shader { get; set; }
 		/// <summary>受击 动作</summary>
-		[ProtoMember(50)]
+		[ProtoMember(55)]
 		public string Hit_Animation { get; set; }
 		/// <summary>受击 特效</summary>
-		[ProtoMember(51)]
+		[ProtoMember(56)]
 		public string Hit_VFX { get; set; }
 		/// <summary>受击 挂点</summary>
-		[ProtoMember(52)]
+		[ProtoMember(57)]
 		public string Hit_Socket { get; set; }
 		/// <summary>受击 材质</summary>
-		[ProtoMember(53)]
+		[ProtoMember(58)]
 		public string Hit_Shader { get; set; }
 		/// <summary>攻击 音效</summary>
-		[ProtoMember(54)]
+		[ProtoMember(59)]
 		public string Attack_Audio { get; set; }
 		/// <summary>攻击 震动 起始 时间</summary>
-		[ProtoMember(55)]
+		[ProtoMember(60)]
 		public double Vibrate_Act_Begin { get; set; }
 		/// <summary>攻击 震动 强度 1-9</summary>
-		[ProtoMember(56)]
+		[ProtoMember(61)]
 		public int Vibrate_Act_Intensity { get; set; }
 		/// <summary>攻击 震动 间隔</summary>
-		[ProtoMember(57)]
+		[ProtoMember(62)]
 		public double Vibrate_Act_Interval { get; set; }
 		/// <summary>攻击 震动 次数</summary>
-		[ProtoMember(58)]
+		[ProtoMember(63)]
 		public int Vibrate_Act_Times { get; set; }
 		/// <summary>受击 震动 0-否 1-是</summary>
-		[ProtoMember(59)]
+		[ProtoMember(64)]
 		public int Vibrate_Hit { get; set; }
 		/// <summary>受击 震动 强度 1-9</summary>
-		[ProtoMember(60)]
+		[ProtoMember(65)]
 		public int Vibrate_Hit_Intensity { get; set; }
 		/// <summary>受击 震动 间隔</summary>
-		[ProtoMember(61)]
+		[ProtoMember(66)]
 		public double Vibrate_Hit_Interval { get; set; }
 		/// <summary>受击 震动 次数</summary>
-		[ProtoMember(62)]
+		[ProtoMember(67)]
 		public int Vibrate_Hit_Times { get; set; }
 		/// <summary>子弹 特效 Id</summary>
-		[ProtoMember(63)]
+		[ProtoMember(68)]
 		public int Bullet_Effect { get; set; }
 		/// <summary>子弹 速度</summary>
-		[ProtoMember(64)]
+		[ProtoMember(69)]
 		public double Bullet_Speed { get; set; }
 		/// <summary>子弹 时间</summary>
-		[ProtoMember(65)]
+		[ProtoMember(70)]
 		public double Bullet_Time_Max { get; set; }
 
 	}

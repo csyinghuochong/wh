@@ -2630,7 +2630,7 @@ namespace ET
         }
 
         /// <summary>
-        /// 先停止旧移动和 AI 行为，再传送或执行受控路径；到达、取消或异常时解除本次位移控制。
+        /// 传送直接同步位置；持续位移贡献独立速度，与普通移动向量叠加，不自动附加控制。
         /// </summary>
         private static async ETTask MoveUnitToPositionAsync(Unit unit, Vector3 dest, int moveType, float moveParam,
                 int obstruct, bool faceTarget, Vector3 targetPoint, Unit targetUnit = null, int skillId = 0)
@@ -2650,9 +2650,14 @@ namespace ET
                 Log.Console($"[技能位移1734] 阶段=停止旧移动 target={unit.Id} start={unit.Position} requested={dest} oldState={unit.GetComponent<StateComponent>().CurrentStateType} dead={unit.GetComponent<NumericComponent>()?.GetAsInt(NumericType.Now_Dead)} hp={unit.GetComponent<NumericComponent>()?.GetAsLong(NumericType.HP_Current_8)}");
             }
             unit.GetComponent<AIComponent>()?.Interrupt();
-            unit.Stop();
+            MoveComponent move = unit.GetComponent<MoveComponent>();
+            move.UpdateDisplacement();
+            move.StopDisplacement();
+            if (!move.IsArrived())
+            {
+                move.MoveForward(false);
+            }
             Vector3 start = unit.Position;
-            Quaternion rotation = unit.Rotation;
             MapComponent map = unit.DomainScene()?.GetComponent<MapComponent>();
             Vector3 finalPos = obstruct == 1 && map != null ? map.GetCanChongJiPath(unit, start, dest, trace) : dest;
             using (ListComponent<Vector3> path = ListComponent<Vector3>.Create())
@@ -2674,6 +2679,7 @@ namespace ET
                 }
                 if (moveType == 0)
                 {
+                    unit.Stop();
                     unit.Position = finalPos;
                     if (faceTarget)
                     {
@@ -2699,7 +2705,23 @@ namespace ET
                     }
                     return;
                 }
-                int speedRate = (int)Math.Min(int.MaxValue, Math.Max(1d, Math.Round(100d * speed / normalSpeed)));
+                double duration = Math.Ceiling(distance * 1000d / speed);
+                if (duration > int.MaxValue)
+                {
+                    return;
+                }
+                long now = TimeHelper.ServerNow();
+                long durationMs = Math.Max(1, (long)duration);
+                Vector3 velocity = (finalPos - start) * (1000f / durationMs);
+                SkillDisplacementInfo displacement = new SkillDisplacementInfo
+                {
+                    VelocityX = velocity.x,
+                    VelocityY = velocity.y,
+                    VelocityZ = velocity.z,
+                    StartTime = now,
+                    EndTime = now + durationMs,
+                    Obstruct = obstruct == 1,
+                };
                 int moveFlags = PathMoveFlags.SkillDisplacement | (faceTarget ? PathMoveFlags.FaceTargetOnArrive : 0);
                 M2C_PathfindingRequest message = new M2C_PathfindingRequest
                 {
@@ -2707,10 +2729,11 @@ namespace ET
                     X = start.x,
                     Y = start.y,
                     Z = start.z,
-                    SpeedRate = speedRate,
+                    SpeedRate = 100,
                     MoveFlags = moveFlags,
                     FaceTargetId = faceTarget && targetUnit != null ? targetUnit.Id : 0,
                     SceneId = map.SceneId,
+                    Displacement = displacement,
                 };
                 for (int i = 0; i < path.Count; i++)
                 {
@@ -2719,57 +2742,41 @@ namespace ET
                     message.Zs.Add(path[i].z);
                 }
 
-                StateComponent state = unit.GetComponent<StateComponent>();
-                try
+                if (trace)
                 {
-                    state.StateTypeAdd(StateTypeEnum.SkillDisplacement);
-                    if (trace)
-                    {
-                        Log.Console($"[技能位移1734] 阶段=开始移动 target={unit.Id} start={start} final={finalPos} speed={speed} speedRate={speedRate} flags={moveFlags} pathCount={path.Count}");
-                    }
-                    if (map.MapTypeEnum == MapTypeEnum.MainCityScene)
-                    {
-                        MessageHelper.BroadcastMainCity(unit, message);
-                    }
-                    else
-                    {
-                        MessageHelper.Broadcast(unit, message);
-                    }
-                    bool arrived = await unit.GetComponent<MoveComponent>().MoveToAsync(path, speed);
-                    if (trace)
-                    {
-                        Log.Console($"[技能位移1734] 阶段=移动返回 target={unit.Id} arrived={arrived} disposed={unit.IsDisposed} position={unit.Position} expected={finalPos}");
-                    }
-                    if (unit.IsDisposed || !arrived)
-                    {
-                        return;
-                    }
-                    if (faceTarget)
-                    {
-                        Vector3 facePoint = targetUnit != null && !targetUnit.IsDisposed ? targetUnit.Position : targetPoint;
-                        if (PositionHelper.Distance2D(unit.Position, facePoint) <= 0.001f)
-                        {
-                            facePoint = unit.Position + (dest - start);
-                        }
-                        FaceUnitToward(unit, facePoint);
-                    }
-                    else
-                    {
-                        unit.Rotation = rotation;
-                    }
-                    unit.FinishSkillDisplacement(faceTarget);
+                    Log.Console($"[技能位移1734] 阶段=开始移动 target={unit.Id} start={start} final={finalPos} speed={speed} velocity={velocity} flags={moveFlags} pathCount={path.Count}");
                 }
-                finally
+                if (map.MapTypeEnum == MapTypeEnum.MainCityScene)
                 {
-                    if (!unit.IsDisposed)
-                    {
-                        state.StateTypeRemove(StateTypeEnum.SkillDisplacement);
-                        if (trace)
-                        {
-                            Log.Console($"[技能位移1734] 阶段=解除控制 target={unit.Id} position={unit.Position} state={state.CurrentStateType}");
-                        }
-                    }
+                    MessageHelper.BroadcastMainCity(unit, message);
                 }
+                else
+                {
+                    MessageHelper.Broadcast(unit, message);
+                }
+                bool arrived = await move.MoveDisplacementAsync(displacement);
+                if (unit.IsDisposed)
+                {
+                    return;
+                }
+                if (!arrived)
+                {
+                    if (!move.IsDisplacing)
+                    {
+                        unit.FinishSkillDisplacement(false, displacement.EndTime);
+                    }
+                    return;
+                }
+                if (faceTarget)
+                {
+                    Vector3 facePoint = targetUnit != null && !targetUnit.IsDisposed ? targetUnit.Position : targetPoint;
+                    if (PositionHelper.Distance2D(unit.Position, facePoint) <= 0.001f)
+                    {
+                        facePoint = unit.Position + (dest - start);
+                    }
+                    FaceUnitToward(unit, facePoint);
+                }
+                unit.FinishSkillDisplacement(faceTarget, displacement.EndTime);
             }
         }
 

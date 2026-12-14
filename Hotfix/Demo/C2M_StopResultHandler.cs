@@ -10,8 +10,15 @@ namespace ET
         protected override async ETTask Run(Unit unit, C2M_StopResult message)
         {
             // 位移前发出的坐标确认不能把角色拉回旧位置或提前结束位移。
-            if (unit.IsSkillDisplacing())
+            if (unit.GetComponent<StateComponent>().StateTypeGet(StateTypeEnum.SkillDisplacement))
             {
+                return;
+            }
+            if (unit.GetComponent<MoveComponent>().IsDisplacing)
+            {
+                // 不用客户端停步坐标覆盖仍在推进的位移；只清普通路径并回传服务器当前位置。
+                unit.GetComponent<MoveComponent>().UpdateDisplacement();
+                unit.Stop();
                 return;
             }
 

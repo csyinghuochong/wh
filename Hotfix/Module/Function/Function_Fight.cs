@@ -28,14 +28,14 @@ namespace ET
             Dictionary<int, long> staticAttrs = new Dictionary<int, long>();
             UnitStaticAttrBuilder.MergeOccupationAndEquip(unit, roleInfo.Occ, staticAttrs);
 
-            // 3. 角色六维点数 + 称号：六维一起折算攻防与生命，其余属性直接累加
+            // 3. 角色六维点数 + 称号 + 已激活坐骑折算点：坐骑点数不受骑乘状态影响
             int[] pointValues = UnitStaticAttrBuilder.CalcTotalPointValues(numeric, roleInfo.Lv);
             UnitStaticAttrBuilder.MergeTitleAttributes(unit, pointValues, staticAttrs);
+            UnitStaticAttrBuilder.MergeMountAttributes(unit, pointValues, staticAttrs);
+
+            // 4. 六维统一折算攻防与生命，等级基础生命只按玩家等级计算一次
             UnitStaticAttrBuilder.MergePointConvertAttrs(pointValues, staticAttrs);
             UnitStaticAttrBuilder.MergeBodyHpFixed(roleInfo, roleInfo.Lv, pointValues, staticAttrs);
-
-            // 4. 所有坐骑按骑乘/非骑乘比例累加属性，速度仅骑乘时加入
-            UnitStaticAttrBuilder.MergeMountAttributes(unit, staticAttrs);
 
             // 5. 写入汇总分项，统一重算生命、攻防、速度等最终属性
             numeric.ApplyAttributeDictionary(staticAttrs, false);

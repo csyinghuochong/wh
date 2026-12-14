@@ -631,6 +631,32 @@ namespace ET
 
 	}
 
+// 地图服 -> 客户端：技能编辑器位移的独立速度分量，与普通移动叠加，不附加控制状态。
+// 同时用于路径广播和单位创建快照；StartTime对应随包坐标已推进到的时刻。
+	[Message(OuterOpcode.SkillDisplacementInfo)]
+	[ProtoContract]
+	public partial class SkillDisplacementInfo: Object
+	{
+		[ProtoMember(1)]
+		public float VelocityX { get; set; }
+
+		[ProtoMember(2)]
+		public float VelocityY { get; set; }
+
+		[ProtoMember(3)]
+		public float VelocityZ { get; set; }
+
+		[ProtoMember(4)]
+		public long StartTime { get; set; }
+
+		[ProtoMember(5)]
+		public long EndTime { get; set; }
+
+		[ProtoMember(6)]
+		public bool Obstruct { get; set; }
+
+	}
+
 //等级 经验 货币 或者不变的数值都放在这。
 	[Message(OuterOpcode.RoleInfo)]
 	[ProtoContract]
@@ -969,6 +995,9 @@ namespace ET
 		[ProtoMember(44)]
 		public long SkillEntityPositionTime { get; set; }
 
+		[ProtoMember(45)]
+		public SkillDisplacementInfo Displacement { get; set; }
+
 	}
 
 	[Message(OuterOpcode.M2C_CreateUnits)]
@@ -1263,6 +1292,9 @@ namespace ET
 		[ProtoMember(11)]
 		public int SceneId { get; set; }
 
+		[ProtoMember(12)]
+		public SkillDisplacementInfo Displacement { get; set; }
+
 	}
 
 	[Message(OuterOpcode.M2C_PathfindingListRequest)]
@@ -1274,7 +1306,7 @@ namespace ET
 
 	}
 
-// 服务端向客户端广播停止移动及最终位置、朝向；技能位移成功结束时可附带结束行为标记。
+// 服务端向客户端广播最终位置、朝向；普通类型停止普通移动，技能位移完成类型仅结束位移分量，保留普通移动。
 	[Message(OuterOpcode.M2C_Stop)]
 	[ProtoContract]
 	public partial class M2C_Stop: Object, IActorMessage
@@ -1311,6 +1343,9 @@ namespace ET
 
 		[ProtoMember(11)]
 		public int SkillId { get; set; }
+
+		[ProtoMember(12)]
+		public long DisplacementEndTime { get; set; }
 
 	}
 

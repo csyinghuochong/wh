@@ -26,6 +26,11 @@ namespace ET
             this.UnitId = unit.Id;
             this.InstanceId = unit.InstanceId;
             this.SceneInstanceId = unit.DomainScene().InstanceId;
+            if (this.map != null)
+            {
+                // 摘除AOI和转移归属前终止两种移动，避免旧场景定时器继续改坐标或发送位移确认。
+                unit.GetComponent<MoveComponent>().StopImmediately();
+            }
             TimerComponent.Instance.Remove(ref unit.GetComponent<DBSaveComponent>().Timer);
             unit.GetComponent<SkillPassiveComponent>().Stop();
         }

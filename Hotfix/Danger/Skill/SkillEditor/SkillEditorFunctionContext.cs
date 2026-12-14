@@ -460,7 +460,7 @@ namespace ET
             return ParseBool(this.ResolveParam(this.GetParamRaw(index)), defaultValue);
         }
 
-        /// <summary>读取数字、变量或含 level 的四则表达式；无效、非有限结果返回默认值，level 使用本次回调等级。</summary>
+        /// <summary>读取数字、变量及其四则表达式；变量取本次树上下文中的数值，level 使用回调等级，无效或非有限结果返回默认值。</summary>
         public double GetParamDouble(int index, double defaultValue = 0d)
         {
             string expression = this.GetParamRaw(index).Trim();
@@ -492,7 +492,24 @@ namespace ET
                 return defaultValue;
             }
 
-            expression = Regex.Replace(expression, @"\blevel\b", this.SkillLevel.ToString(CultureInfo.InvariantCulture));
+            // 按完整变量名替换，避免 ATK 和 ATK_MIN 相互覆盖；科学计数法中的 e/E 保留。
+            // 只接受有限数值，不把变量内容作为公式再次执行；括号保留负数的运算优先级。
+            expression = Regex.Replace(expression, @"(?<![A-Za-z0-9_.])[A-Za-z_][A-Za-z0-9_]*", match =>
+            {
+                if (match.Value == "level")
+                {
+                    return this.SkillLevel.ToString(CultureInfo.InvariantCulture);
+                }
+
+                if (!this.Variables.TryGetValue(match.Value, out string rawValue)
+                    || !double.TryParse(rawValue, NumberStyles.Float, CultureInfo.InvariantCulture, out double number)
+                    || double.IsNaN(number) || double.IsInfinity(number))
+                {
+                    return match.Value;
+                }
+
+                return "(" + number.ToString("R", CultureInfo.InvariantCulture) + ")";
+            });
             if (!Regex.IsMatch(expression, @"\A[0-9eE+\-*/().\s]+\z"))
             {
                 return defaultValue;

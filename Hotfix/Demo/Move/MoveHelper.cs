@@ -208,13 +208,13 @@ namespace ET
         }
 
         /// <summary>技能位移成功且最终朝向设置完成后调用；瞬移和路径位移共用此入口，本机镜头按结束转向配置对齐。</summary>
-        public static void FinishSkillDisplacement(this Unit unit, bool faceTarget)
+        public static void FinishSkillDisplacement(this Unit unit, bool faceTarget, long displacementEndTime = 0)
         {
-            unit.GetComponent<MoveComponent>().Stop();
             unit.SendStop(new M2C_Stop
             {
                 StopType = (int)MoveStopType.SkillDisplacement,
                 FaceTargetOnArrive = faceTarget,
+                DisplacementEndTime = displacementEndTime,
             });
         }
 
