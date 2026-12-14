@@ -23,6 +23,8 @@ namespace ET
                 int castSkillId = LDSkillHelper.GetBuffReplacedSkillId(unit, skillId);
                 LDSkill_Battle ldSkill = LDSkill_BattleCategory.Instance.Get(castSkillId);
 
+                // 抬手开始就下马，先同步坐骑状态，再广播吟唱；不等读条完成后的施法请求。
+                unit.GetComponent<MountComponentServer>().Dismount();
                 // 客户端入施法范围后已本地停步；服务端先取消旧追击路径，再广播吟唱，避免稍后普通停步回包补位。
                 unit.StopForSkill(castSkillId);
                 unit.Rotation = Quaternion.Euler(0, targetAngle, 0);

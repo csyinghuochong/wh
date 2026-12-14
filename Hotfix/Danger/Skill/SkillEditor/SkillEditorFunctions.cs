@@ -1735,16 +1735,16 @@ namespace ET
         /// 3 初始坐标Z（默认 [自己] caster.z）
         /// 4 初始朝向X（默认 [自己] caster.dir_x）
         /// 5 初始朝向Z（默认 [自己] caster.dir_z）
-        /// 6 运动类型（默认 [静止] 0）
-        /// 7 追踪目标（默认 [目标] target；[无] 0 不追踪，不禁用关联技能）
-        /// 8 碰到阻挡删除（默认 [否] false）
-        /// 9 最大持续时间 ms
-        /// 10 作用延迟 ms，11 作用间隔 ms，12 作用次数。
-        /// 13/14 创建技能ID/LV（Skill_1），15/16 延时技能ID/LV（Skill_2）。
-        /// 17/18 作用技能ID/LV（Skill_3），19/20 追踪技能ID/LV（Skill_4）。
-        /// 21/22 消亡技能ID/LV（Skill_5）。
-        /// 23 消亡-次数，24 消亡-追踪消亡，25 消亡-施法者死亡，26 消亡-目标死亡。
-        /// 兼容旧24参数格式，不包含作用延迟与延时技能。
+        /// 6 朝向偏移（0～360度，绕Y轴旋转，默认0；90将正Z转向正X，360等同0）。
+        /// 7 运动类型（默认 [静止] 0）
+        /// 8 追踪目标（默认 [目标] target；[无] 0 不追踪，不禁用关联技能）
+        /// 9 碰到阻挡删除（默认 [否] false）
+        /// 10 最大持续时间 ms
+        /// 11 作用延迟 ms，12 作用间隔 ms，13 作用次数。
+        /// 14/15 创建技能ID/LV（Skill_1），16/17 延时技能ID/LV（Skill_2）。
+        /// 18/19 作用技能ID/LV（Skill_3），20/21 追踪技能ID/LV（Skill_4）。
+        /// 22/23 消亡技能ID/LV（Skill_5）。
+        /// 24 消亡-次数，25 消亡-追踪消亡，26 消亡-施法者死亡，27 消亡-目标死亡。
         /// 读 LDSummon。旧入口 UNIT_ADD_SUMMON 走 CreateSummonLegacy。
         /// </summary>
         private static void CreateSummon(SkillEditorFunctionContext ctx)
@@ -2393,6 +2393,11 @@ namespace ET
                 return;
             }
 
+            if (!legacyFormat && ctx.Node.Params.Count != 28)
+            {
+                return;
+            }
+
             if (!LDSummonCategory.Instance.Contain(summonId))
             {
                 Log.Error($"CREATE_SUMMON 找不到 LDSummon 配置: {summonId} skill={ctx.SkillId}");
@@ -2410,6 +2415,11 @@ namespace ET
             float z = ResolveScalarParam(ctx, ctx.GetParamRaw(3), 'z', caster.Position.z);
             float dirX = ResolveDirectionParam(ctx, ctx.GetParamRaw(4), 'x');
             float dirZ = ResolveDirectionParam(ctx, ctx.GetParamRaw(5), 'z');
+            float yawOffset = legacyFormat ? 0f : ctx.GetParamFloat(6, 0f);
+            if (float.IsNaN(yawOffset) || float.IsInfinity(yawOffset) || yawOffset < 0f || yawOffset > 360f)
+            {
+                return;
+            }
 
             SummonRuntimeData runtime = legacyFormat
                 ? ParseLegacySummonRuntime(ctx, summonConfig)
@@ -2427,6 +2437,7 @@ namespace ET
             }
 
             Quaternion rotation = Quaternion.LookRotation(forward.normalized, Vector3.up);
+            rotation = Quaternion.Euler(0f, yawOffset, 0f) * rotation;
             Unit summonUnit = UnitFactory.CreateSkillEntity(scene, caster.Id, summonId, position, rotation);
             if (summonUnit == null)
             {
@@ -2456,37 +2467,32 @@ namespace ET
         /// </summary>
         private static SummonRuntimeData ParseCreateSummonRuntime(SkillEditorFunctionContext ctx, LDSummon summonConfig)
         {
-            // DocEditor「创建技能体」：0ID 1施法者 2x 3z 4dirX 5dirZ 6运动类型 7追踪目标 8碰到阻挡删除
-            // 新版27参数：10延迟 11间隔 12次数；13/15/17/19/21为创建/延时/作用/追踪/消亡技能。
-            // 旧版24参数没有延迟与延时技能，保留原参数位置；表的作用/追踪/消亡列已改为 Skill_3/4/5。
-            bool hasDelay = ctx.Node.Params.Count >= 27;
-            int offset = hasDelay ? 1 : 0;
-            int skillOffset = hasDelay ? 3 : 0;
+            // 当前编辑器统一28参数；朝向偏移在6，运动类型及后续字段整体顺延一位。
             SummonRuntimeData runtime = new SummonRuntimeData
             {
-                MoveType = ctx.GetParamInt(6, 0),
-                DeleteOnBlock = ctx.GetParamBool(8, false),
-                MaxDurationMs = ctx.GetParamInt(9, 0),
-                DelayMs = hasDelay ? ctx.GetParamInt(10, 0) : 0,
-                IntervalMs = ctx.GetParamInt(10 + offset, 0),
-                MaxActionCount = ctx.GetParamInt(11 + offset, 0),
-                CreateSkillId = ResolveSummonSkillId(ctx, 12 + offset, summonConfig, summonConfig.Skill_1, !hasDelay),
-                CreateSkillLevel = ctx.GetParamInt(13 + offset, ctx.SkillLevel),
-                DelaySkillId = hasDelay ? ResolveSummonSkillId(ctx, 15, summonConfig, summonConfig.Skill_2) : 0,
-                DelaySkillLevel = hasDelay ? ctx.GetParamInt(16, ctx.SkillLevel) : 1,
-                ActionSkillId = ResolveSummonSkillId(ctx, 14 + skillOffset, summonConfig, summonConfig.Skill_3, !hasDelay),
-                ActionSkillLevel = ctx.GetParamInt(15 + skillOffset, ctx.SkillLevel),
-                TrackSkillId = ResolveSummonSkillId(ctx, 16 + skillOffset, summonConfig, summonConfig.Skill_4, !hasDelay),
-                TrackSkillLevel = ctx.GetParamInt(17 + skillOffset, ctx.SkillLevel),
-                DestroySkillId = ResolveSummonSkillId(ctx, 18 + skillOffset, summonConfig, summonConfig.Skill_5, !hasDelay),
-                DestroySkillLevel = ctx.GetParamInt(19 + skillOffset, ctx.SkillLevel),
-                DestroyOnCount = ctx.GetParamBool(20 + skillOffset, true),
-                DeleteOnTrackReach = ctx.GetParamBool(21 + skillOffset, true),
-                DestroyOnMasterDead = ctx.GetParamBool(22 + skillOffset, false),
-                DestroyOnTargetDead = ctx.GetParamBool(23 + skillOffset, false),
+                MoveType = ctx.GetParamInt(7, 0),
+                DeleteOnBlock = ctx.GetParamBool(9, false),
+                MaxDurationMs = ctx.GetParamInt(10, 0),
+                DelayMs = ctx.GetParamInt(11, 0),
+                IntervalMs = ctx.GetParamInt(12, 0),
+                MaxActionCount = ctx.GetParamInt(13, 0),
+                CreateSkillId = ResolveSummonSkillId(ctx, 14, summonConfig, summonConfig.Skill_1),
+                CreateSkillLevel = ctx.GetParamInt(15, ctx.SkillLevel),
+                DelaySkillId = ResolveSummonSkillId(ctx, 16, summonConfig, summonConfig.Skill_2),
+                DelaySkillLevel = ctx.GetParamInt(17, ctx.SkillLevel),
+                ActionSkillId = ResolveSummonSkillId(ctx, 18, summonConfig, summonConfig.Skill_3),
+                ActionSkillLevel = ctx.GetParamInt(19, ctx.SkillLevel),
+                TrackSkillId = ResolveSummonSkillId(ctx, 20, summonConfig, summonConfig.Skill_4),
+                TrackSkillLevel = ctx.GetParamInt(21, ctx.SkillLevel),
+                DestroySkillId = ResolveSummonSkillId(ctx, 22, summonConfig, summonConfig.Skill_5),
+                DestroySkillLevel = ctx.GetParamInt(23, ctx.SkillLevel),
+                DestroyOnCount = ctx.GetParamBool(24, true),
+                DeleteOnTrackReach = ctx.GetParamBool(25, true),
+                DestroyOnMasterDead = ctx.GetParamBool(26, false),
+                DestroyOnTargetDead = ctx.GetParamBool(27, false),
             };
 
-            string trackTargetParam = ctx.GetParamRaw(7);
+            string trackTargetParam = ctx.GetParamRaw(8);
             Unit trackTarget = ctx.ResolveUnit(trackTargetParam);
             // -1 区分明确选「无」和未找到目标的 0，避免回退到技能树当前目标。
             runtime.TrackTargetId = ctx.ResolveParam(trackTargetParam) == "0" ? -1 : trackTarget?.Id ?? 0;
