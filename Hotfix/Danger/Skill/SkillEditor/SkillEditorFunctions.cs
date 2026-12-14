@@ -500,7 +500,7 @@ namespace ET
         /// </summary>
         private static void SkillDamageCheckPhysics(SkillEditorFunctionContext ctx)
         {
-            RunDamageCheck(ctx);
+            RunDamageCheck(ctx, SkillEditorDamageKind.Physics);
         }
 
         /// <summary>
@@ -521,7 +521,7 @@ namespace ET
         /// </summary>
         private static void SkillDamageCheckMagic(SkillEditorFunctionContext ctx)
         {
-            RunDamageCheck(ctx);
+            RunDamageCheck(ctx, SkillEditorDamageKind.Magic);
         }
 
         /// <summary>
@@ -1868,7 +1868,8 @@ namespace ET
         /// 物理、法术技能判定共用：死亡目标直接跳过；存活目标判定闪避、格挡、暴击、重击，结果写入 rs。
         /// 存活目标未命中时直接通知客户端飘字，不再向死亡目标发送后续跳伤的飘字。
         /// </summary>
-        private static void RunDamageCheck(SkillEditorFunctionContext ctx)
+        /// <summary>先按伤害类型检查目标 Buff 免疫，再进行命中判定；免疫沿用零伤害回包并跳过命中分支。</summary>
+        private static void RunDamageCheck(SkillEditorFunctionContext ctx, SkillEditorDamageKind kind)
         {
             Unit caster = ctx.ResolveUnit(ctx.GetParamRaw(0));
 
@@ -1917,14 +1918,16 @@ namespace ET
                 return;
             }
 
-            long rs = SkillEditorContionHelper.EvaluateDirectHit(
-                ctx, caster, target, skillId,
-                canCrit, canHeavy, canDodge,
-                critRateAdd, heavyRateAdd, hitRateAdd,
-                level, critQuad, critLinear, critConst,
-                heavyQuad, heavyLinear, heavyConst,
-                hitQuad, hitLinear, hitConst,
-                0f, 0f, true);
+            long rs = SkillEditorDamageHelper.IsDamageImmune(target, kind)
+                ? (long)SkillEditorHitResult.Immune
+                : SkillEditorContionHelper.EvaluateDirectHit(
+                    ctx, caster, target, skillId,
+                    canCrit, canHeavy, canDodge,
+                    critRateAdd, heavyRateAdd, hitRateAdd,
+                    level, critQuad, critLinear, critConst,
+                    heavyQuad, heavyLinear, heavyConst,
+                    hitQuad, hitLinear, hitConst,
+                    0f, 0f, true);
 
             ctx.SetVariable("rs", rs);
             bool hitOk = rs == (long)SkillEditorHitResult.Hit

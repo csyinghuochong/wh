@@ -98,6 +98,13 @@ namespace ET
                 return;
             }
 
+            // 持续伤害可能没有独立命中判定，结算入口仍按当前 Buff 拦截免疫，并让后续飘字显示免疫。
+            if (IsDamageImmune(target, kind))
+            {
+                ctx.SetVariable("rs", (long)SkillEditorHitResult.Immune);
+                return;
+            }
+
             // 未命中 / 免疫 / 闪避时不计算伤害
             long rs = ctx.GetVariable("rs", (long)SkillEditorHitResult.Hit);
             if (rs == (long)SkillEditorHitResult.Miss
@@ -228,6 +235,13 @@ namespace ET
                 Log.Debug(
                     $"CALCULATE_{(kind == SkillEditorDamageKind.Physics ? "PHYSICS" : "MAGIC")}_DAMAGE skill={skillId} level={level} caster={caster.Id} target={target.Id} rs={rs} y={effectiveDefenseY.ToString(CultureInfo.InvariantCulture)} rate={damageRate.ToString(CultureInfo.InvariantCulture)} normal={normalDamage} elemental={elementalDamage} hp={hpDamage} total={totalDamage}");
             }
+        }
+
+        /// <summary>Buff 的 Immune=41 免疫物理伤害，Immune=42 免疫法术伤害；判定与直接结算共用。</summary>
+        internal static bool IsDamageImmune(Unit target, SkillEditorDamageKind kind)
+        {
+            int immuneId = kind == SkillEditorDamageKind.Physics ? 41 : 42;
+            return target.GetComponent<BuffManagerComponent>().HasImmuneId(immuneId);
         }
 
         /// <summary>
