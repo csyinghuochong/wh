@@ -131,7 +131,7 @@ namespace ET
             return this.ResolveFloatExpression(raw, defaultAxis);
         }
 
-        /// <summary>解析坐标、朝向、加减、括号及 distance(x,z)=sqrt(x*x+z*z)，供朝向和位移距离使用。</summary>
+        /// <summary>解析坐标、朝向、加减、括号、distance(x,z)=sqrt(x*x+z*z) 和 min(a,b)，供朝向和位移距离使用。</summary>
         public float ResolveFloatExpression(string raw, char defaultAxis = 'x')
         {
             float value = this.ResolveFloatExpression(raw, defaultAxis, 0);
@@ -217,9 +217,13 @@ namespace ET
             {
                 return this.ResolveFloatExpression(token.Substring(1, token.Length - 2), defaultAxis, depth + 1);
             }
-            if (token.StartsWith("distance(", StringComparison.OrdinalIgnoreCase) && token.EndsWith(")", StringComparison.Ordinal))
+            int argumentStart = token.IndexOf('(');
+            string functionName = argumentStart > 0 ? token.Substring(0, argumentStart).Trim() : string.Empty;
+            bool isDistance = functionName.Equals("distance", StringComparison.OrdinalIgnoreCase);
+            bool isMin = functionName.Equals("min", StringComparison.OrdinalIgnoreCase);
+            if ((isDistance || isMin) && token.EndsWith(")", StringComparison.Ordinal))
             {
-                string arguments = token.Substring(9, token.Length - 10);
+                string arguments = token.Substring(argumentStart + 1, token.Length - argumentStart - 2);
                 int brackets = 0;
                 for (int i = 0; i < arguments.Length; i++)
                 {
@@ -242,9 +246,13 @@ namespace ET
                     {
                         return float.NaN;
                     }
-                    double x = this.ResolveFloatExpression(xExpression, 'x', depth + 1);
-                    double z = this.ResolveFloatExpression(zExpression, 'z', depth + 1);
-                    return (float)Math.Sqrt(x * x + z * z);
+                    double x = this.ResolveFloatExpression(xExpression, isDistance ? 'x' : defaultAxis, depth + 1);
+                    double z = this.ResolveFloatExpression(zExpression, isDistance ? 'z' : defaultAxis, depth + 1);
+                    if (double.IsNaN(x) || double.IsInfinity(x) || double.IsNaN(z) || double.IsInfinity(z))
+                    {
+                        return float.NaN;
+                    }
+                    return (float)(isMin ? Math.Min(x, z) : Math.Sqrt(x * x + z * z));
                 }
                 return float.NaN;
             }
