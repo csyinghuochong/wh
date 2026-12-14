@@ -630,9 +630,10 @@ namespace ET
         /// 技能体回调的范围中心按 Base_Position 取自身或目标位置；目标关系按其施法者判断，脚本 caster 仍保留技能体。
         /// 技能体范围敌人回调以自身作为默认目标时，改用排序后的第一个敌人；没有敌人则不执行回调树。
         /// 追踪到达回调保留被追踪对象作为默认 target，For 目标独立按技能表筛选；空列表只跳过 For。
+        /// sweepPath 仅供移动技能体的 Skill_3 检测两次作用间扫过的自身范围；复制到处理器后供 For 重选目标复用。
         /// 子技能必须有 Skill_Battle 行，没有直接 return。
         /// </summary>
-        public static void ExecuteLinkedSkill(int skillId, Unit caster, Unit target, bool isBuffSkill = false, int skillLevel = 1, bool isTrackSkill = false)
+        public static void ExecuteLinkedSkill(int skillId, Unit caster, Unit target, bool isBuffSkill = false, int skillLevel = 1, bool isTrackSkill = false, List<Vector3> sweepPath = null)
         {
             if (skillId <= 0)
             {
@@ -691,6 +692,12 @@ namespace ET
             handler.TheUnitTarget = target;
             handler.ActionPosition = center;
             handler.HurtIds.Clear();
+            // 仅 Skill_3 的自身范围沿飞行路径扫掠；BUFF、追到、目标基准点和单体技能保留原选目标方式。
+            if (sweepPath != null && !isBuffSkill && !isTrackSkill && from.Type == UnitType.Summon
+                && handler.LdSkillConf.Base_Position == 0 && handler.LdSkillConf.Range_Type != SkillRangeType.SkillRangeSingle_0)
+            {
+                handler.SweepPath.AddRange(sweepPath);
+            }
             if (!isTrackSkill && handler.LdSkillConf.Range_Type == SkillRangeType.SkillRangeSingle_0)
             {
                 handler.OnAddHurtIds(target.Id);

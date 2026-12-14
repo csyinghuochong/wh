@@ -123,9 +123,10 @@ namespace ET
             Unit master = uc?.Get(self.MasterId);
             Unit trackTarget = ResolveTrackTarget(self, uc);
 
+            Vector3 previousPosition = unit.Position;
             Fly(self, unit, trackTarget);
 
-            if (TryCollideFire(self, unit, trackTarget, master, uc))
+            if (TryCollideFire(self, unit, trackTarget, master, uc, previousPosition))
             {
                 return;
             }
@@ -196,14 +197,16 @@ namespace ET
             }
 
             forward.Normalize();
+            // 直线子弹最后一帧截断到寿命终点，扫掠不覆盖到期之后的额外路程。
+            traveled = self.Speed * (Math.Min(self.PassTime, self.EndTime - self.BeginTime) * 0.001f);
             Vector3 straight = self.StartPosition + forward * traveled;
             straight.y = FlyHeightHelper.GetStartY(caster, fallbackY);
             unit.Position = straight;
             unit.Rotation = Quaternion.LookRotation(forward, Vector3.up);
         }
 
-        /// <summary>对齐技能体 TryCollideFire：碰到再结算，不在发射时 CollectSkillTargets。</summary>
-        private static bool TryCollideFire(BulletComponent self, Unit unit, Unit trackTarget, Unit master, UnitComponent uc)
+        /// <summary>追踪球保留到达判定；直线子弹扫过本帧路径，只对最先接触的有效敌人结算一次。</summary>
+        private static bool TryCollideFire(BulletComponent self, Unit unit, Unit trackTarget, Unit master, UnitComponent uc, Vector3 previousPosition)
         {
             float rangeSq = CollideReach * CollideReach + 0.01f;
             if (self.TrackTargetId > 0)
@@ -238,6 +241,8 @@ namespace ET
             }
 
             List<Unit> all = uc.GetAll();
+            Unit hitTarget = null;
+            float firstFraction = float.MaxValue;
             for (int i = all.Count - 1; i >= 0; i--)
             {
                 Unit other = all[i];
@@ -246,7 +251,8 @@ namespace ET
                     continue;
                 }
 
-                if (XZSqr(unit.Position, other.Position) > rangeSq)
+                if (!SkillSweepHelper.TryHitCircleSegment(previousPosition, unit.Position, other.Position, rangeSq, out float fraction)
+                    || fraction >= firstFraction)
                 {
                     continue;
                 }
@@ -256,12 +262,19 @@ namespace ET
                     continue;
                 }
 
-                FireOnHit(self, other);
-                FinishAndRemove(self, unit);
-                return true;
+                hitTarget = other;
+                firstFraction = fraction;
             }
 
-            return false;
+            if (hitTarget == null)
+            {
+                return false;
+            }
+
+            unit.Position = previousPosition + (unit.Position - previousPosition) * firstFraction;
+            FireOnHit(self, hitTarget);
+            FinishAndRemove(self, unit);
+            return true;
         }
 
         /// <summary>子弹碰撞后按技能配置的基准点、形状和施法朝向收集目标，再由原施法者执行技能树；范围外不补目标。</summary>

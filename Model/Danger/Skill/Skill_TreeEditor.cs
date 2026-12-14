@@ -36,6 +36,9 @@ namespace ET
 
         public Shape ICheckShape;
 
+        /// <summary>移动技能体本次作用扫过的路径；空列表沿用当前位置检测，For 重选目标时保留同一路径。</summary>
+        public List<Vector3> SweepPath = new List<Vector3>();
+
         public SkillInfo SkillInfo;
     }
 }

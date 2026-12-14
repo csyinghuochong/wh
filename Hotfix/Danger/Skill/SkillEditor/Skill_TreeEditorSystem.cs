@@ -10,6 +10,7 @@ namespace ET
         {
             self.SkillInfo = skillcmd;
             self.HurtIds.Clear();
+            self.SweepPath.Clear();
             self.LdSkillConf = LDSkill_BattleCategory.Instance.Get(skillcmd.RealSkillID);
             self.TheUnitFrom = theUnitFrom;
             self.SkillState = SkillState.Running;
@@ -396,7 +397,8 @@ namespace ET
 
         public static bool CheckShape(this Skill_TreeEditor self, Vector3 t_positon)
         {
-            return self.ICheckShape.Contains(t_positon);
+            return self.ICheckShape.Contains(t_positon)
+                || SkillSweepHelper.Contains(self.ICheckShape, self.SweepPath, t_positon);
         }
 
         /*范围类型
@@ -481,6 +483,7 @@ namespace ET
         {
             self.PendingSkillCD = false;
             self.ICheckShape = null;
+            self.SweepPath.Clear();
             self.SkillInfo = null;
             self.GuideIntervalMs = 0;
             self.treeLogicExecuted = false;

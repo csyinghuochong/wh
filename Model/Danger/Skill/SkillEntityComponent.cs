@@ -74,5 +74,7 @@ namespace ET
         public UnityEngine.Vector3 StartPosition;
         /// <summary>直线飞行方向（XZ）。</summary>
         public UnityEngine.Vector3 FlyDirection;
+        /// <summary>作用延迟结束后、上次 Skill_3 作用以来的实际飞行折线；作用后从当前位置重新记录。</summary>
+        public System.Collections.Generic.List<UnityEngine.Vector3> ActionPath = new System.Collections.Generic.List<UnityEngine.Vector3>();
     }
 }

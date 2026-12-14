@@ -69,6 +69,7 @@ namespace ET
             self.LastMoveTime = now;
             self.MovedDistance = 0;
             self.IsExecutingSkill = false;
+            self.ActionPath.Clear();
 
             Unit unit = self.GetParent<Unit>();
             self.StartPosition = unit != null ? unit.Position : default;
@@ -187,10 +188,12 @@ namespace ET
                 {
                     self.InterValTimeBegin += self.InterValTime;
                     rt.ActionCount++;
-                    if (!self.ExecuteSkill(rt.ActionSkillId, rt.ActionSkillLevel))
+                    if (!self.ExecuteSkill(rt.ActionSkillId, rt.ActionSkillLevel, sweepAction: true))
                     {
                         return;
                     }
+                    self.ActionPath.Clear();
+                    self.ActionPath.Add(unit.Position);
                 }
             }
 
@@ -240,6 +243,7 @@ namespace ET
         private static void Fly(SkillEntityComponent self, Unit unit, SummonRuntimeData rt, Unit trackTarget, Unit master, long now)
         {
             long moveTime = Math.Min(now, self.BuffEndTime);
+            long previousMoveTime = self.LastMoveTime;
             long elapsed = Math.Max(0, moveTime - self.LastMoveTime);
             self.LastMoveTime = moveTime;
             double maxDistance = self.SummonConfig.Distance_Max;
@@ -308,10 +312,50 @@ namespace ET
                 self.MovedDistance = maxDistance;
             }
             unit.Rotation = Quaternion.LookRotation(dir, Vector3.up);
+            Vector3 previousPosition = unit.Position;
             unit.Position = next;
+            self.RecordActionPath(previousPosition, previousMoveTime, speed);
             if (reachedLimit)
             {
                 unit.SendStop(MoveStopType.SyncPosition);
+            }
+        }
+
+        /// <summary>仅记录 Skill_3 生效后的飞行段；跨越作用延迟时截断起点，保留转弯路径供下一次作用检测。</summary>
+        private static void RecordActionPath(this SkillEntityComponent self, Vector3 previousPosition, long previousMoveTime, float speed)
+        {
+            SummonRuntimeData rt = self.Runtime;
+            if (rt.MoveType == SkillEntityMoveType.Still_0 || rt.ActionSkillId <= 0 || self.InterValTime <= 0)
+            {
+                return;
+            }
+
+            long activeTime = self.BeginTime + rt.DelayMs;
+            if (self.LastMoveTime < activeTime)
+            {
+                self.ActionPath.Clear();
+                return;
+            }
+
+            Unit unit = self.GetParent<Unit>();
+            if (self.ActionPath.Count == 0)
+            {
+                if (previousMoveTime < activeTime && self.LastMoveTime > previousMoveTime)
+                {
+                    double segmentLength = Math.Sqrt(XZSqr(previousPosition, unit.Position));
+                    if (segmentLength > 0d)
+                    {
+                        double delayedDistance = speed * ((activeTime - previousMoveTime) * 0.001d);
+                        float progress = (float)Math.Min(1d, delayedDistance / segmentLength);
+                        previousPosition += (unit.Position - previousPosition) * progress;
+                    }
+                }
+                self.ActionPath.Add(previousPosition);
+            }
+
+            if (XZSqr(self.ActionPath[self.ActionPath.Count - 1], unit.Position) > 0f)
+            {
+                self.ActionPath.Add(unit.Position);
             }
         }
 
@@ -332,7 +376,7 @@ namespace ET
         }
 
         /// <summary>回调前保护重入，回调后只推进仍存活的原实例；各类技能使用各自配置的等级。</summary>
-        private static bool ExecuteSkill(this SkillEntityComponent self, int skillId, int level, bool isTrackSkill = false)
+        private static bool ExecuteSkill(this SkillEntityComponent self, int skillId, int level, bool isTrackSkill = false, bool sweepAction = false)
         {
             Unit unit = self.GetParent<Unit>();
             long instanceId = self.InstanceId;
@@ -342,7 +386,7 @@ namespace ET
             {
                 Unit target = ResolveTrackTarget(self, unit.GetParent<UnitComponent>(), self.Runtime);
                 SkillManagerComponentSystem.ExecuteLinkedSkill(skillId, unit, target ?? unit,
-                    skillLevel: level, isTrackSkill: isTrackSkill);
+                    skillLevel: level, isTrackSkill: isTrackSkill, sweepPath: sweepAction ? self.ActionPath : null);
             }
             finally
             {
