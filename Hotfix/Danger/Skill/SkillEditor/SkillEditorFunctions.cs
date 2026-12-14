@@ -1735,7 +1735,7 @@ namespace ET
         /// 3 初始坐标Z（默认 [自己] caster.z）
         /// 4 初始朝向X（默认 [自己] caster.dir_x）
         /// 5 初始朝向Z（默认 [自己] caster.dir_z）
-        /// 6 朝向偏移（0～360度，绕Y轴旋转，默认0；90将正Z转向正X，360等同0）。
+        /// 6 朝向偏移（度，绕Y轴旋转，默认0；支持正负角度并归一化，-45等同315，360等同0）。
         /// 7 运动类型（默认 [静止] 0）
         /// 8 追踪目标（默认 [目标] target；[无] 0 不追踪，不禁用关联技能）
         /// 9 碰到阻挡删除（默认 [否] false）
@@ -2419,10 +2419,11 @@ namespace ET
             float dirX = ResolveDirectionParam(ctx, ctx.GetParamRaw(4), 'x');
             float dirZ = ResolveDirectionParam(ctx, ctx.GetParamRaw(5), 'z');
             float yawOffset = legacyFormat ? 0f : ctx.GetParamFloat(6, 0f);
-            if (float.IsNaN(yawOffset) || float.IsInfinity(yawOffset) || yawOffset < 0f || yawOffset > 360f)
+            if (float.IsNaN(yawOffset) || float.IsInfinity(yawOffset))
             {
                 return;
             }
+            yawOffset = AngleHelper.NormalizeYaw(yawOffset);
 
             SummonRuntimeData runtime = legacyFormat
                 ? ParseLegacySummonRuntime(ctx, summonConfig)
