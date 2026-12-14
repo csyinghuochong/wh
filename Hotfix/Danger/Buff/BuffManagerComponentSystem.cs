@@ -346,9 +346,9 @@ namespace ET
 
 
         /// <summary>先校验配置，缺失时打印并跳过；再处理互斥、新建或刷新 BUFF。新实例保存等级，延时刷新沿用原等级。</summary>
-        public static bool BuffFactory(this BuffManagerComponent self, BuffData buffData, Unit from, Skill_TreeEditor skillHandler, bool notice = true, bool ignoreImmune = false, long intervalMs = 0, int buffLevel = 1)
+        public static bool BuffFactory(this BuffManagerComponent self, BuffData buffData, Unit from, Skill_TreeEditor skillHandler, bool notice = true, bool ignoreImmune = false, long intervalMs = 0, int buffLevel = 1, long delayMs = 0, long beginTime = 0)
         {
-            if (buffLevel <= 0)
+            if (buffLevel <= 0 || delayMs < 0)
             {
                 return false;
             }
@@ -407,29 +407,44 @@ namespace ET
 
             Buff buffHandler = null;
             int operateType = 1;
+            if (beginTime <= 0)
+            {
+                beginTime = TimeHelper.ServerNow();
+            }
 
             switch (addType)
             {
                 case BuffAddType.Replace_0:
-                    buffHandler = self.AddNewBuff(buffData, from, skillHandler, ldSkillBuff, intervalMs, buffLevel);
+                    buffHandler = self.AddNewBuff(buffData, from, skillHandler, ldSkillBuff, intervalMs, buffLevel, delayMs, beginTime);
  
                     break;
                 case BuffAddType.Extend_2:
                     buffHandler = self.FindSameIdBuff(ldSkillBuff.Id);
                     if (buffHandler != null)
                     {
-                        self.RefreshBuff(buffHandler, buffData, from, unit, ldSkillBuff, intervalMs);
+                        long instanceId = buffHandler.InstanceId;
+                        self.RefreshBuff(buffHandler, buffData, from, ldSkillBuff, intervalMs, delayMs, beginTime);
+                        if (buffHandler.InstanceId != instanceId)
+                        {
+                            return true;
+                        }
                         operateType = 3;
                     }
                     else
                     {
-                        buffHandler = self.AddNewBuff(buffData, from, skillHandler, ldSkillBuff, intervalMs, buffLevel);
+                        buffHandler = self.AddNewBuff(buffData, from, skillHandler, ldSkillBuff, intervalMs, buffLevel, delayMs, beginTime);
                     }
                     break;
                 default:
-                    buffHandler = self.AddNewBuff(buffData, from, skillHandler, ldSkillBuff, intervalMs, buffLevel);
+                    buffHandler = self.AddNewBuff(buffData, from, skillHandler, ldSkillBuff, intervalMs, buffLevel, delayMs, beginTime);
    
                     break;
+            }
+
+            // Init/零延迟技能可能已经移除本实例，不再广播失效实例的添加消息。
+            if (buffHandler == null || buffHandler.IsDisposed || !self.m_Buffs.Contains(buffHandler))
+            {
+                return true;
             }
 
             if (notice)
@@ -459,38 +474,48 @@ namespace ET
             return true;
         }
 
-        private static Buff AddNewBuff(this BuffManagerComponent self, BuffData buffData, Unit from, Skill_TreeEditor skillHandler, LDSkill_Battle_Buff ldSkillBuff, long intervalMs, int buffLevel)
+        private static Buff AddNewBuff(this BuffManagerComponent self, BuffData buffData, Unit from, Skill_TreeEditor skillHandler, LDSkill_Battle_Buff ldSkillBuff, long intervalMs, int buffLevel, long delayMs, long beginTime)
         {
-            Unit unit = self.GetParent<Unit>();
             Buff buffHandler = self.AddChild<Buff>();
             buffHandler.BuffLevel = buffLevel;
             self.m_Buffs.Insert(0, buffHandler);
-            buffHandler.OnInit(buffData, from, skillHandler, intervalMs);
+            buffHandler.OnInit(buffData, from, skillHandler, intervalMs, delayMs, beginTime);
             self.AddTimer();
             self.AddBuffRecord(1, buffHandler.BuffData.BuffId);
-            SkillManagerComponentSystem.ExecuteLinkedSkill(ldSkillBuff.Skill_Init, from, unit, isBuffSkill: true, skillLevel: buffHandler.BuffLevel);
+            if (!buffHandler.ExecuteBuffSkill(ldSkillBuff.Skill_Init))
+            {
+                return null;
+            }
+
+            long instanceId = buffHandler.InstanceId;
+            buffHandler.OnUpdate();
+            if (buffHandler.InstanceId != instanceId || buffHandler.IsDisposed)
+            {
+                return null;
+            }
             return buffHandler;
         }
 
-        private static void RefreshBuff(this BuffManagerComponent self, Buff buffHandler, BuffData buffData, Unit from, Unit unit, LDSkill_Battle_Buff ldSkillBuff, long intervalMs)
+        private static void RefreshBuff(this BuffManagerComponent self, Buff buffHandler, BuffData buffData, Unit from, LDSkill_Battle_Buff ldSkillBuff, long intervalMs, long delayMs, long beginTime)
         {
             buffHandler.BuffData = buffData;
             buffHandler.TheUnitFrom = from;
-            buffHandler.BeginTime = TimeHelper.ServerNow();
+            buffHandler.BeginTime = beginTime;
             buffHandler.IsTimeEnd = false;
             buffHandler.IsInterrupt = false;
             buffHandler.IsTrigger = false;
             buffHandler.InterValTime = intervalMs;
-            if (buffHandler.InterValTime > 0)
-            {
-                buffHandler.InterValTimeBegin = buffHandler.BeginTime + buffHandler.InterValTime;
-            }
+            buffHandler.DelayTriggerTime = buffHandler.BeginTime + delayMs;
+            buffHandler.InterValTimeBegin = buffHandler.DelayTriggerTime + (intervalMs > 0 ? intervalMs : 0);
             if (buffData.BuffEndTime > 0)
             {
                 buffHandler.BuffEndTime = buffData.BuffEndTime;
             }
             // 延长原实例不重放附加技能，也不覆盖原等级，保证最终的恢复公式与首次附加一致。
-            SkillManagerComponentSystem.ExecuteLinkedSkill(ldSkillBuff.Skill_Refresh, from, unit, isBuffSkill: true, skillLevel: buffHandler.BuffLevel);
+            if (buffHandler.ExecuteBuffSkill(ldSkillBuff.Skill_Refresh))
+            {
+                buffHandler.OnUpdate();
+            }
         }
 
         public static Buff FindSameIdBuff(this BuffManagerComponent self, int buffId)
@@ -809,6 +834,7 @@ namespace ET
                     BeginTime = buffHandler.BeginTime,
                     InterValTime = buffHandler.InterValTime,
                     InterValTimeBegin = buffHandler.InterValTimeBegin,
+                    DelayTriggerTime = buffHandler.DelayTriggerTime,
                     CustomData = (string[])buffHandler.CustomData.Clone(),
                     RemoveOnRestore = changeScene && buffHandler.MBuff.Remove_ChangeScene == 1,
                 });
@@ -843,6 +869,7 @@ namespace ET
                 buff.BeginTime = saved.BeginTime;
                 buff.InterValTime = saved.InterValTime;
                 buff.InterValTimeBegin = saved.InterValTimeBegin;
+                buff.DelayTriggerTime = saved.DelayTriggerTime;
                 Array.Copy(saved.CustomData, buff.CustomData, buff.CustomData.Length);
                 buff.IsTimeEnd = false;
                 buff.IsInterrupt = saved.RemoveOnRestore || (data.BuffEndTime > 0 && data.BuffEndTime <= now)

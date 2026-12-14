@@ -717,10 +717,9 @@ namespace ET
         /// 0 施法者（默认 [自己] caster）
         /// 1 目标（默认 [目标] target）
         /// 2 BUFF_ID
-        /// 3 作用间隔（毫秒）
-        /// 4 作用次数
-        /// 5 无视免疫（默认 [否] false）
-        /// 6 BUFF等级（默认 level）
+        /// 3 作用延迟（毫秒），4 作用间隔（毫秒），5 作用次数。
+        /// 6 无视免疫（默认 [否] false），7 BUFF等级（默认 level）。
+        /// 旧版七参数不含延迟，按 0 兼容。
         /// </summary>
         private static void AddBuff(SkillEditorFunctionContext ctx)
 
@@ -732,15 +731,14 @@ namespace ET
 
             int buffId = ctx.GetParamInt(2, 0);
 
-            int intervalMs = ctx.GetParamInt(3, 0);
+            int offset = ctx.Node.Params.Count >= 8 ? 1 : 0;
+            int delayMs = offset == 1 ? ctx.GetParamInt(3, 0) : 0;
+            int intervalMs = ctx.GetParamInt(3 + offset, 0);
+            int tickCount = ctx.GetParamInt(4 + offset, 1);
+            bool ignoreImmune = ctx.GetParamBool(5 + offset, false);
+            int buffLevel = ctx.GetParamInt(6 + offset, ctx.SkillLevel);
 
-            int tickCount = ctx.GetParamInt(4, 1);
-
-            bool ignoreImmune = ctx.GetParamBool(5, false);
-
-            int buffLevel = ctx.GetParamInt(6, ctx.SkillLevel);
-
-            ApplyBuff(ctx, caster, target, buffId, intervalMs, tickCount, ignoreImmune, buffLevel);
+            ApplyBuff(ctx, caster, target, buffId, intervalMs, tickCount, ignoreImmune, buffLevel, delayMs: delayMs);
 
         }
 
@@ -780,11 +778,9 @@ namespace ET
         /// 0 施法者（默认 [自己] caster）
         /// 1 目标（默认 [目标] target）
         /// 2 BUFF_ID
-        /// 3 作用间隔（毫秒）
-        /// 4 作用次数（默认 1）
-        /// 5 无视免疫（默认 [否] false）
-        /// 6 受属性影响持续时间（默认 [是] true）
-        /// 7 BUFF等级（默认 level）
+        /// 3 作用延迟（毫秒），4 作用间隔（毫秒），5 作用次数（默认 1）。
+        /// 6 无视免疫，7 受属性影响持续时间，8 BUFF等级（默认 level）。
+        /// 旧版八参数不含延迟，按 0 兼容。
         /// </summary>
         private static void AddDebuffNoControl(SkillEditorFunctionContext ctx)
         {
@@ -796,11 +792,9 @@ namespace ET
         /// 0 施法者（默认 [自己] caster）
         /// 1 目标（默认 [目标] target）
         /// 2 BUFF_ID
-        /// 3 作用间隔（毫秒）
-        /// 4 作用次数
-        /// 5 无视免疫（默认 [否] false）
-        /// 6 受属性影响持续时间（默认 [是] true）
-        /// 7 BUFF等级（默认 1）
+        /// 3 作用延迟（毫秒），4 作用间隔（毫秒），5 作用次数。
+        /// 6 无视免疫，7 受属性影响持续时间，8 BUFF等级（默认 1）。
+        /// 旧版八参数不含延迟，按 0 兼容。
         /// </summary>
         private static void AddDebuffControl(SkillEditorFunctionContext ctx)
         {
@@ -1306,6 +1300,7 @@ namespace ET
         /// 2 属性
         /// 3 值（正加负减），支持含 level 的四则表达式；BUFF 附加和移除均使用实例保存的等级。
         /// 固定值改属性，配表 ID 直接传（21→100211，27→分项，80→StaticStore）。
+        /// 玩家六维先加减点数，再按当前等级、装备和点数重算派生属性，保留其他 BUFF 的战斗层。
         /// </summary>
         private static void ChangeUnitAttributeAdd(SkillEditorFunctionContext ctx)
         {
@@ -1320,7 +1315,27 @@ namespace ET
                 return;
             }
 
-            target.GetComponent<NumericComponent>()?.ChangeAttrFixed(caster, numericType, deltaDisplay, ctx.SkillId);
+            NumericComponent numeric = target.GetComponent<NumericComponent>();
+            if (numeric == null)
+            {
+                return;
+            }
+
+            // 切图恢复 BUFF 时尚未创建 AOI，只更新数据，随后由角色创建快照同步最终属性。
+            bool notice = target.GetComponent<AOIEntity>() != null;
+            numeric.ChangeAttrFixed(caster, numericType, deltaDisplay, ctx.SkillId, notice);
+            if (target.Type != UnitType.Player || !RolePointConvertHelper.IsPointType(numericType))
+            {
+                return;
+            }
+
+            // 附加、移除都使用变化后的点数重算；不恢复旧快照，避免覆盖期间换装、升级及其他 BUFF 的加成。
+            Function_Fight.UnitUpdateProperty_Base(target, notice, false);
+            long maxHp = numeric.GetAsLong(NumericType.HP_Max_10);
+            if (numeric.GetAsLong(NumericType.HP_Current_8) > maxHp)
+            {
+                numeric.ApplyValue(caster, NumericType.HP_Current_8, maxHp, ctx.SkillId, notice);
+            }
 
         }
 
@@ -1724,20 +1739,12 @@ namespace ET
         /// 7 追踪目标（默认 [目标] target；[无] 0 不追踪，不禁用关联技能）
         /// 8 碰到阻挡删除（默认 [否] false）
         /// 9 最大持续时间 ms
-        /// 10 作用间隔 ms
-        /// 11 作用次数
-        /// 12 创建技能ID（默认 Skill_1）
-        /// 13 创建技能LV（默认 level）
-        /// 14 作用技能ID（默认 Skill_2）
-        /// 15 作用技能LV（默认 level）
-        /// 16 追踪技能ID（默认 Skill_3）
-        /// 17 追踪技能LV（默认 level）
-        /// 18 消亡技能ID（默认 skill_4）
-        /// 19 消亡技能LV（默认 level）
-        /// 20 消亡-次数（默认 [是] true）
-        /// 21 消亡-追踪消亡（默认 [是] true）
-        /// 22 消亡-施法者死亡（默认 [否] false）
-        /// 23 消亡-目标死亡（默认 [否] false）
+        /// 10 作用延迟 ms，11 作用间隔 ms，12 作用次数。
+        /// 13/14 创建技能ID/LV（Skill_1），15/16 延时技能ID/LV（Skill_2）。
+        /// 17/18 作用技能ID/LV（Skill_3），19/20 追踪技能ID/LV（Skill_4）。
+        /// 21/22 消亡技能ID/LV（Skill_5）。
+        /// 23 消亡-次数，24 消亡-追踪消亡，25 消亡-施法者死亡，26 消亡-目标死亡。
+        /// 兼容旧24参数格式，不包含作用延迟与延时技能。
         /// 读 LDSummon。旧入口 UNIT_ADD_SUMMON 走 CreateSummonLegacy。
         /// </summary>
         private static void CreateSummon(SkillEditorFunctionContext ctx)
@@ -1826,11 +1833,13 @@ namespace ET
             Unit caster = ctx.ResolveUnit(ctx.GetParamRaw(0));
             Unit target = ctx.ResolveUnit(ctx.GetParamRaw(1));
             int buffId = ctx.GetParamInt(2, 0);
-            int intervalMs = ctx.GetParamInt(3, 0);
-            int tickCount = ctx.GetParamInt(4, 1);
-            bool ignoreImmune = ctx.GetParamBool(5, false);
-            bool useAttrDuration = ctx.GetParamBool(6, true);
-            int buffLevel = ctx.GetParamInt(7, ctx.SkillLevel);
+            int offset = ctx.Node.Params.Count >= 9 ? 1 : 0;
+            int delayMs = offset == 1 ? ctx.GetParamInt(3, 0) : 0;
+            int intervalMs = ctx.GetParamInt(3 + offset, 0);
+            int tickCount = ctx.GetParamInt(4 + offset, 1);
+            bool ignoreImmune = ctx.GetParamBool(5 + offset, false);
+            bool useAttrDuration = ctx.GetParamBool(6 + offset, true);
+            int buffLevel = ctx.GetParamInt(7 + offset, ctx.SkillLevel);
 
             // 伤害节点可能已击杀目标，后续负面 BUFF 不再添加到尸体上。
             if (IsUnitDead(target) || buffId <= 0)
@@ -1849,7 +1858,8 @@ namespace ET
                 tickCount,
                 ignoreImmune,
                 buffLevel,
-                useAttrDuration);
+                useAttrDuration,
+                delayMs);
             ctx.SetVariable("rs", applied ? 1 : 0);
             ctx.LastConditionResult = applied;
         }
@@ -2200,7 +2210,7 @@ namespace ET
         }
 
         /// <summary>
-        /// 挂上 BUFF。基础时长为间隔毫秒×次数；受属性影响时加施法者乱心188、减目标定心189（均为毫秒）。
+        /// 挂上 BUFF。结束时间为作用延迟＋间隔毫秒×次数；受属性影响时加施法者乱心188、减目标定心189。
         /// 只调整结束时间，不改作用间隔；非正时长不附加，避免被当作永久 Buff。等级保存到实例供关联技能使用。
         /// </summary>
         private static bool ApplyBuff(
@@ -2221,11 +2231,15 @@ namespace ET
 
             int buffLevel,
 
-            bool useAttrDuration = false)
+            bool useAttrDuration = false,
+            int delayMs = 0)
 
         {
 
-            if (target == null || buffId <= 0) { return false; }
+            if (target == null || buffId <= 0 || delayMs < 0)
+            {
+                return false;
+            }
 
             BuffManagerComponent buffMgr = target.GetComponent<BuffManagerComponent>();
 
@@ -2239,6 +2253,8 @@ namespace ET
                 BuffId = buffId,
                 UnitIdFrom = caster?.Id ?? 0,
             };
+            // 起点与最后一次作用、到期共用同一时间，避免初始化耗时使最后一次作用落在到期之后。
+            long beginTime = TimeHelper.ServerNow();
             if (intervalMs > 0 && tickCount > 0)
             {
                 long durationMs = (long)intervalMs * tickCount;
@@ -2251,10 +2267,10 @@ namespace ET
                 {
                     return false;
                 }
-                buffData.BuffEndTime = TimeHelper.ServerNow() + durationMs;
+                buffData.BuffEndTime = beginTime + delayMs + durationMs;
             }
 
-            if (!buffMgr.BuffFactory(buffData, caster, ctx.Handler, true, ignoreImmune, intervalMs, buffLevel))
+            if (!buffMgr.BuffFactory(buffData, caster, ctx.Handler, true, ignoreImmune, intervalMs, buffLevel, delayMs, beginTime))
             {
                 return false;
             }
@@ -2398,6 +2414,10 @@ namespace ET
             SummonRuntimeData runtime = legacyFormat
                 ? ParseLegacySummonRuntime(ctx, summonConfig)
                 : ParseCreateSummonRuntime(ctx, summonConfig);
+            if (runtime.DelayMs < 0 || summonConfig.Distance_Max < -1)
+            {
+                return;
+            }
 
             Vector3 position = new Vector3(x, caster.Position.y, z);
             Vector3 forward = new Vector3(dirX, 0f, dirZ);
@@ -2437,28 +2457,33 @@ namespace ET
         private static SummonRuntimeData ParseCreateSummonRuntime(SkillEditorFunctionContext ctx, LDSummon summonConfig)
         {
             // DocEditor「创建技能体」：0ID 1施法者 2x 3z 4dirX 5dirZ 6运动类型 7追踪目标 8碰到阻挡删除
-            // 9最大持续时间ms 10作用间隔ms 11作用次数
-            // 12创建技能 13创建LV 14作用技能 15作用LV 16追踪技能 17追踪LV 18消亡技能 19消亡LV
-            // 20消亡-次数 21消亡-追踪消亡 22消亡-施法者死亡 23消亡-目标死亡
+            // 新版27参数：10延迟 11间隔 12次数；13/15/17/19/21为创建/延时/作用/追踪/消亡技能。
+            // 旧版24参数没有延迟与延时技能，保留原参数位置；表的作用/追踪/消亡列已改为 Skill_3/4/5。
+            bool hasDelay = ctx.Node.Params.Count >= 27;
+            int offset = hasDelay ? 1 : 0;
+            int skillOffset = hasDelay ? 3 : 0;
             SummonRuntimeData runtime = new SummonRuntimeData
             {
                 MoveType = ctx.GetParamInt(6, 0),
                 DeleteOnBlock = ctx.GetParamBool(8, false),
                 MaxDurationMs = ctx.GetParamInt(9, 0),
-                IntervalMs = ctx.GetParamInt(10, 0),
-                MaxActionCount = ctx.GetParamInt(11, 0),
-                CreateSkillId = ResolveSummonSkillId(ctx, 12, summonConfig, summonConfig.Skill_1),
-                CreateSkillLevel = ctx.GetParamInt(13, ctx.SkillLevel),
-                ActionSkillId = ResolveSummonSkillId(ctx, 14, summonConfig, summonConfig.Skill_2),
-                ActionSkillLevel = ctx.GetParamInt(15, ctx.SkillLevel),
-                TrackSkillId = ResolveSummonSkillId(ctx, 16, summonConfig, summonConfig.Skill_3),
-                TrackSkillLevel = ctx.GetParamInt(17, ctx.SkillLevel),
-                DestroySkillId = ResolveSummonSkillId(ctx, 18, summonConfig, summonConfig.Skill_4),
-                DestroySkillLevel = ctx.GetParamInt(19, ctx.SkillLevel),
-                DestroyOnCount = ctx.GetParamBool(20, true),
-                DeleteOnTrackReach = ctx.GetParamBool(21, true),
-                DestroyOnMasterDead = ctx.GetParamBool(22, false),
-                DestroyOnTargetDead = ctx.GetParamBool(23, false),
+                DelayMs = hasDelay ? ctx.GetParamInt(10, 0) : 0,
+                IntervalMs = ctx.GetParamInt(10 + offset, 0),
+                MaxActionCount = ctx.GetParamInt(11 + offset, 0),
+                CreateSkillId = ResolveSummonSkillId(ctx, 12 + offset, summonConfig, summonConfig.Skill_1, !hasDelay),
+                CreateSkillLevel = ctx.GetParamInt(13 + offset, ctx.SkillLevel),
+                DelaySkillId = hasDelay ? ResolveSummonSkillId(ctx, 15, summonConfig, summonConfig.Skill_2) : 0,
+                DelaySkillLevel = hasDelay ? ctx.GetParamInt(16, ctx.SkillLevel) : 1,
+                ActionSkillId = ResolveSummonSkillId(ctx, 14 + skillOffset, summonConfig, summonConfig.Skill_3, !hasDelay),
+                ActionSkillLevel = ctx.GetParamInt(15 + skillOffset, ctx.SkillLevel),
+                TrackSkillId = ResolveSummonSkillId(ctx, 16 + skillOffset, summonConfig, summonConfig.Skill_4, !hasDelay),
+                TrackSkillLevel = ctx.GetParamInt(17 + skillOffset, ctx.SkillLevel),
+                DestroySkillId = ResolveSummonSkillId(ctx, 18 + skillOffset, summonConfig, summonConfig.Skill_5, !hasDelay),
+                DestroySkillLevel = ctx.GetParamInt(19 + skillOffset, ctx.SkillLevel),
+                DestroyOnCount = ctx.GetParamBool(20 + skillOffset, true),
+                DeleteOnTrackReach = ctx.GetParamBool(21 + skillOffset, true),
+                DestroyOnMasterDead = ctx.GetParamBool(22 + skillOffset, false),
+                DestroyOnTargetDead = ctx.GetParamBool(23 + skillOffset, false),
             };
 
             string trackTargetParam = ctx.GetParamRaw(7);
@@ -2483,12 +2508,12 @@ namespace ET
                 MaxDurationMs = durationSec > 0f ? (long)(durationSec * 1000f) : 0,
                 IntervalMs = intervalSec > 0f ? (long)(intervalSec * 1000f) : 0,
                 MaxActionCount = ctx.GetParamInt(11, 0),
-                ActionSkillId = ResolveSummonSkillId(ctx, 12, summonConfig, summonConfig.Skill_1),
+                ActionSkillId = ResolveSummonSkillId(ctx, 12, summonConfig, summonConfig.Skill_1, true),
                 ActionSkillLevel = ctx.GetParamInt(13, ctx.SkillLevel),
                 TriggerOnCreate = ctx.GetParamBool(14, false),
                 DeleteOnTrackReach = ctx.GetParamBool(15, false),
                 DeleteOnBlock = ctx.GetParamBool(16, false),
-                DestroySkillId = ResolveSummonSkillId(ctx, 17, summonConfig, summonConfig.Skill_2),
+                DestroySkillId = ResolveSummonSkillId(ctx, 17, summonConfig, summonConfig.Skill_3, true),
                 DestroySkillLevel = ctx.GetParamInt(13, ctx.SkillLevel),
             };
 
@@ -2517,13 +2542,14 @@ namespace ET
         }
 
         /// <summary>
-        /// 解析技能体上的技能：Skill_1 到 Skill_4、当前技能，或直接填数字 ID。
+        /// 解析技能体上的技能：Skill_1 到 Skill_5、当前技能，或直接填数字 ID。
         /// </summary>
         private static int ResolveSummonSkillId(
             SkillEditorFunctionContext ctx,
             int paramIndex,
             LDSummon summonConfig,
-            int fallbackSkillId)
+            int fallbackSkillId,
+            bool oldSkillColumns = false)
         {
             string raw = ctx.GetParamRaw(paramIndex);
             string skillCol = ctx.GetParamSkillIdColumn(paramIndex);
@@ -2541,13 +2567,16 @@ namespace ET
                     return summonConfig.Skill_1;
                 case "skill_2":
                 case "skill2":
-                    return summonConfig.Skill_2;
+                    return oldSkillColumns ? summonConfig.Skill_3 : summonConfig.Skill_2;
                 case "skill_3":
                 case "skill3":
-                    return summonConfig.Skill_3;
+                    return oldSkillColumns ? summonConfig.Skill_4 : summonConfig.Skill_3;
                 case "skill_4":
                 case "skill4":
-                    return summonConfig.Skill_4;
+                    return oldSkillColumns ? summonConfig.Skill_5 : summonConfig.Skill_4;
+                case "skill_5":
+                case "skill5":
+                    return summonConfig.Skill_5;
                 case "skillid":
                 case "skill_id":
                     return ctx.SkillId;

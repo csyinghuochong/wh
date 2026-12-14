@@ -28,8 +28,14 @@ namespace ET
                 for (int i = 0; i < attributeList.Length; i++)
                 {
                     string[] attribute = attributeList[i].Split("~");
-                    int key = int.Parse(attribute[0]);
-                    int value = int.Parse(attribute[1]);
+                    // 属性 ID 和数值只接受 int，错误配置打印原文后中止加载。
+                    if (attribute.Length != 2 || !int.TryParse(attribute[0], out int key) || !int.TryParse(attribute[1], out int value))
+                    {
+                        string message = $"怪物属性配置错误: 表=LDMonster Id={monster.Id} 属性片段={attributeList[i]} Attribute={monster.Attribute}，格式必须为 int~int";
+                        Log.Error(message);
+                        throw new FormatException(message);
+                    }
+
                     monsterAttrs.Add(new AttributeItem() { AttributeID = key, AttributeValue = value });
                 }
 

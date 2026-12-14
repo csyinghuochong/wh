@@ -25,10 +25,22 @@ namespace ET
             get => this.position;
             set
             {
-                EventType.ChangePosition.Instance.OldPos.Value = this.position;
+                EventType.ChangePosition args = EventType.ChangePosition.Instance;
+                Unit previousUnit = args.Unit;
+                Vector3 previousOldPos = args.OldPos.Value;
+                args.OldPos.Value = this.position;
                 this.position = value;
-                EventType.ChangePosition.Instance.Unit = this;
-                Game.EventSystem.PublishClass(EventType.ChangePosition.Instance);
+                args.Unit = this;
+                // 同步回调可能再次改坐标；内层派发结束后恢复外层数据，避免 AOI 读到被清空的 Unit。
+                try
+                {
+                    Game.EventSystem.PublishClass(args);
+                }
+                finally
+                {
+                    args.Unit = previousUnit;
+                    args.OldPos.Value = previousOldPos;
+                }
             }
         }
 

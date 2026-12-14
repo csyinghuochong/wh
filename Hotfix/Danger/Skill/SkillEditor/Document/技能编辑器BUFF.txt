@@ -1,6 +1,15 @@
 buff技能相关：
 参数以 SkillEditor_v1/bin/Debug/DocEditor界面配置.xml 为准，下标从 0 开始。
 
+ADD_BUFF：0施法者、1目标、2BUFF_ID、3作用延迟ms、4作用间隔ms、5作用次数、6无视免疫、7BUFF等级。
+ADD_DEBUFF_NO_CONTROL / ADD_DEBUFF_CONTROL：前七项相同，7受属性影响持续时间、8BUFF等级。
+旧版不含作用延迟的七/八参数格式继续兼容，延迟按0处理。
+Skill_Init 和控制状态立即生效；Skill_Delay > 0 时，在作用延迟后执行一次；延迟0也在 Skill_Init 后立即执行。
+Skill_Trigger 整体延后作用延迟时间，首次为“延迟＋间隔”，有限时长的结束时间也加上延迟。
+例如延迟500ms、间隔1000ms、次数3：0ms Init，500ms Delay，1500/2500/3500ms Trigger，3500ms TimeEnd、Remove。
+刷新原实例仍执行 Skill_Refresh，不重放 Skill_Init；按本次延迟与间隔重新计时。
+切图/下线保留延时技能的绝对触发时间和已触发状态，不重复执行；提前移除取消后续延时与周期技能。
+
 BUFF 回调中的单位：
 caster = BUFF 持有者；buff.parent = 原施法者。
 例如玩家给怪物添加 BUFF，caster 是怪物，buff.parent 是玩家。
@@ -11,6 +20,7 @@ INFORM_CLIENT_HIT_SUCCESS 参数为：施法者、受击者、技能 ID、等级
 1000   5  （ 5 秒的buff )
 
 0 = 初始化技能         Skill_Battle_Buff.Skill_Init
+0 = 延时技能（仅 Skill_Delay > 0） Skill_Battle_Buff.Skill_Delay
 1000ms = 作用         Skill_Battle_Buff.Skill_Trigger
 2000ms = 作用         Skill_Battle_Buff.Skill_Trigger	
 3000ms = 作用         Skill_Battle_Buff.Skill_Trigger
@@ -49,8 +59,8 @@ BUFF 施法者可填 NULL（不限）、单位标记、单位变量或数字 ID�
 暂未完整接入：BUFF 等级传入回调；BUFF_DATA_SET/GET 跨触发/跨 Tick 保存。
 BUFF_DATA_SET/GET 目前只在同一次树执行上下文内有效。
 “不可清除”和“强行清除”规则暂不处理，不根据占位参数限制清除。
-负面及控制 BUFF 的“受属性影响持续时间”：总时长（毫秒）=作用间隔×作用次数+施法者乱心188-目标定心189。
-只调整结束时间，不改作用间隔或配置次数；关闭该选项时沿用基础时长。调整后时长小于等于0时不附加，不按永久 Buff 处理。
+负面及控制 BUFF 的“受属性影响持续时间”：有效时长（毫秒）=作用间隔×作用次数+施法者乱心188-目标定心189，总时长再加作用延迟。
+属性只调整有效时长，不改作用延迟、作用间隔或配置次数；关闭该选项时沿用基础时长。有效时长小于等于0时不附加，不按永久 Buff 处理。
 
 无视免疫 true 允许添加 BUFF，但控制状态仍可能被免疫  无视免疫false控制全部被免疫时，整条 BUFF 不添加。
 

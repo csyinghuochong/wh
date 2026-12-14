@@ -81,6 +81,12 @@ namespace ET
             unitInfo.SkillEntityMoveType = unitInfoComponent.SkillEntityMoveType;
             unitInfo.SkillEntityTrackTargetId = unitInfoComponent.SkillEntityTrackTargetId;
             unitInfo.SkillEntityStartTime = unitInfoComponent.SkillEntityStartTime;
+            SkillEntityComponent skillEntity = unit.GetComponent<SkillEntityComponent>();
+            if (skillEntity != null)
+            {
+                unitInfo.SkillEntityMovedDistance = skillEntity.MovedDistance;
+                unitInfo.SkillEntityPositionTime = skillEntity.LastMoveTime;
+            }
             unitInfo.AttackMode = unitInfoComponent.AttackMode;
             unitInfo.UnitCellIndex = unitInfoComponent.UnitCellIndex;
             MoveComponent moveComponent = unit.GetComponent<MoveComponent>();

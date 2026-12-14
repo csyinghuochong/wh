@@ -8,19 +8,23 @@ namespace ET
         protected override void Run(object changePosition)
         {
             EventType.ChangePosition args = changePosition as EventType.ChangePosition;
-            Vector3 oldPos = args.OldPos.Value;
             Unit unit = args.Unit;
-            int oldCellX = (int) (oldPos.x * 1000) / AOIManagerComponent.CellSize;
-            int oldCellY = (int) (oldPos.z * 1000) / AOIManagerComponent.CellSize;
-            int newCellX = (int) (unit.Position.x * 1000) / AOIManagerComponent.CellSize;
-            int newCellY = (int) (unit.Position.z * 1000) / AOIManagerComponent.CellSize;
-            if (oldCellX == newCellX && oldCellY == newCellY)
+            if (unit.IsDisposed)
             {
                 return;
             }
 
             AOIEntity aoiEntity = unit.GetComponent<AOIEntity>();
-            if (aoiEntity == null)
+            // AOI 注册完成前不推进格子；事件中销毁的单位也不再更新。
+            if (aoiEntity == null || aoiEntity.Cell == null)
+            {
+                return;
+            }
+
+            int newCellX = (int) (unit.Position.x * 1000) / AOIManagerComponent.CellSize;
+            int newCellY = (int) (unit.Position.z * 1000) / AOIManagerComponent.CellSize;
+            // 以 AOI 实际格子为准，补回漏掉的跨格；正常同格移动仍直接返回。
+            if (aoiEntity.Cell.Id == AOIHelper.CreateCellId(newCellX, newCellY))
             {
                 return;
             }

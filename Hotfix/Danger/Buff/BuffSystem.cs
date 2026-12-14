@@ -11,14 +11,12 @@ namespace ET
       
 
 
-        public static void OnInit(this Buff self,BuffData buffData, Unit theUnitFrom, Skill_TreeEditor skillHandler = null, long intervalMs = 0)
+        public static void OnInit(this Buff self,BuffData buffData, Unit theUnitFrom, Skill_TreeEditor skillHandler = null, long intervalMs = 0, long delayMs = 0, long beginTime = 0)
         {
-            self.OnBaseBuffInit(buffData,  theUnitFrom, intervalMs);
-
-            self.OnUpdate();
+            self.OnBaseBuffInit(buffData, theUnitFrom, intervalMs, delayMs, beginTime);
         }
 
-        public static void OnBaseBuffInit(this Buff self, BuffData buffData, Unit theUnitFrom, long intervalMs = 0)
+        public static void OnBaseBuffInit(this Buff self, BuffData buffData, Unit theUnitFrom, long intervalMs = 0, long delayMs = 0, long beginTime = 0)
         {
             System.Array.Clear(self.CustomData, 0, self.CustomData.Length);
             self.PassTime = 0;
@@ -29,13 +27,13 @@ namespace ET
             self.BuffData = buffData;
             self.TheUnitFrom = theUnitFrom;
             self.BuffState = BuffState.Running;
-            self.BeginTime = TimeHelper.ServerNow();
+            self.BeginTime = beginTime > 0 ? beginTime : TimeHelper.ServerNow();
             self.MBuff = LDSkill_Battle_BuffCategory.Instance.Get(buffData.BuffId);
-            //self.DelayTime = self.MBuff.BuffDelayTime;
             self.BuffEndTime = buffData.BuffEndTime;
             self.InterValTime = intervalMs;
-            // 首次作用在 Begin+间隔：0=Init，1000/2000/...=Trigger
-            self.InterValTimeBegin = self.BeginTime + (self.InterValTime > 0 ? self.InterValTime : 0);
+            // Init 不延后；Delay 到点执行一次，周期作用从 Delay 后再等待一个间隔。
+            self.DelayTriggerTime = self.BeginTime + delayMs;
+            self.InterValTimeBegin = self.DelayTriggerTime + (self.InterValTime > 0 ? self.InterValTime : 0);
             self.ApplyBuffControl();
         }
 
@@ -52,7 +50,7 @@ namespace ET
         }
 
 
-        /// <summary>每次检查最多执行一跳；先推进下一次触发时间，再执行技能，回调期间禁止同实例重入，结束后判断到期。</summary>
+        /// <summary>先处理一次延时技能，再推进周期技能，最后判断到期；回调前先更新触发标记，禁止同步重入重复执行。</summary>
         public static void OnUpdate(this Buff self)
         {
             if (self.BuffState == BuffState.Finished || self.IsExecutingTrigger)
@@ -71,29 +69,27 @@ namespace ET
             long serverTime = TimeHelper.ServerNow();
             self.PassTime = serverTime - self.BeginTime;
 
+            if (self.DelayTriggerTime > 0 && self.DelayTriggerTime <= serverTime)
+            {
+                self.DelayTriggerTime = 0;
+                if (self.MBuff.Skill_Delay > 0 && !self.ExecuteBuffSkill(self.MBuff.Skill_Delay))
+                {
+                    return;
+                }
+                if (self.DelayTriggerTime > 0)
+                {
+                    return;
+                }
+            }
+
             // 到点打一发 Trigger；定时器 100ms，一次只跳一格
             if (self.InterValTime > 0 && self.MBuff != null && self.MBuff.Skill_Trigger > 0)
             {
                 long endTime = self.BuffEndTime > 0 ? self.BuffEndTime : long.MaxValue;
                 if (self.InterValTimeBegin <= serverTime && self.InterValTimeBegin <= endTime)
                 {
-                    long instanceId = self.InstanceId;
                     self.InterValTimeBegin += self.InterValTime;
-                    self.IsExecutingTrigger = true;
-                    try
-                    {
-                        SkillManagerComponentSystem.ExecuteLinkedSkill(self.MBuff.Skill_Trigger, self.TheUnitFrom, self.TheUnitBelongto, isBuffSkill: true, skillLevel: self.BuffLevel);
-                    }
-                    finally
-                    {
-                        // 技能回调可能移除 Buff 并复用对象，不能覆盖新实例的执行状态。
-                        if (self.InstanceId == instanceId)
-                        {
-                            self.IsExecutingTrigger = false;
-                        }
-                    }
-                    if (self.InstanceId != instanceId || self.TheUnitBelongto == null
-                        || self.TheUnitBelongto.IsDisposed || self.BuffState == BuffState.Finished)
+                    if (!self.ExecuteBuffSkill(self.MBuff.Skill_Trigger))
                     {
                         return;
                     }
@@ -105,6 +101,29 @@ namespace ET
                 self.IsTimeEnd = true;
                 self.BuffState = BuffState.Finished;
             }
+        }
+
+        /// <summary>初始化、延时和周期回调均保护原实例；回调移除、死亡清理或对象池复用后不再推进旧计时。</summary>
+        public static bool ExecuteBuffSkill(this Buff self, int skillId)
+        {
+            long instanceId = self.InstanceId;
+            bool wasExecuting = self.IsExecutingTrigger;
+            self.IsExecutingTrigger = true;
+            try
+            {
+                SkillManagerComponentSystem.ExecuteLinkedSkill(skillId, self.TheUnitFrom, self.TheUnitBelongto,
+                    isBuffSkill: true, skillLevel: self.BuffLevel);
+            }
+            finally
+            {
+                if (self.InstanceId == instanceId)
+                {
+                    self.IsExecutingTrigger = wasExecuting;
+                }
+            }
+
+            return self.InstanceId == instanceId && !self.IsDisposed && self.TheUnitBelongto != null
+                && !self.TheUnitBelongto.IsDisposed && self.BuffState != BuffState.Finished;
         }
 
         /// <param name="interrupt">实际移除且需要消失技能时为 true；编辑器禁用消失技能时为 false。自然到期另看 IsTimeEnd。</param>

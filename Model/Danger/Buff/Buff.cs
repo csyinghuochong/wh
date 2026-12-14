@@ -17,6 +17,8 @@ namespace ET
         public long BeginTime;
         public long InterValTime;
         public long InterValTimeBegin;
+        /// <summary>延时技能的绝对触发时间（毫秒）；0 表示已处理，跨切图保留，不重复触发。</summary>
+        public long DelayTriggerTime;
         /// <summary>技能编辑器 VALUE1~VALUE5；单位只保存 ID 字符串，随 BUFF 快照传递。</summary>
         public string[] CustomData = new string[5];
         /// <summary>本次切图按配置清除；随原属性一起送到目标，在传送提交成功后执行移除技能。</summary>
@@ -57,7 +59,7 @@ namespace ET
         public Unit TheUnitBelongto => this.GetParent<BuffManagerComponent>()?.GetParent<Unit>();
 
         public bool IsTrigger;
-        /// <summary>正在执行本次周期技能；伤害、死亡清理等同步回调不得重入同一实例的 Tick。</summary>
+        /// <summary>正在执行附加、刷新、延时或周期技能；同步回调不得重入同一实例的 Tick。</summary>
         public bool IsExecutingTrigger;
         public long BeginTime;
         public long PassTime;
@@ -66,6 +68,8 @@ namespace ET
 
         public long InterValTime;
         public long InterValTimeBegin;
+        /// <summary>延时技能的绝对触发时间（毫秒）；0 表示本轮已处理。</summary>
+        public long DelayTriggerTime;
 
         /// <summary>OnUpdate 判定到期后为 true，OnFinished 发 Skill_TimeEnd。</summary>
         public bool IsTimeEnd;

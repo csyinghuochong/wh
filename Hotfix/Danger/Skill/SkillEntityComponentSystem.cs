@@ -7,7 +7,7 @@ namespace ET
     [Timer(TimerType.SkillEntityTimer)]
     public class SkillEntityTimer : ATimer<SkillEntityComponent>
     {
-        /// <summary>定时器回调：驱动飞行、Skill_2/3/4。</summary>
+        /// <summary>定时器回调：驱动飞行、延时、作用、追踪与消亡技能。</summary>
         public override void Run(SkillEntityComponent self)
         {
             try
@@ -42,7 +42,7 @@ namespace ET
         }
     }
 
-    /// <summary>Skill_1 创建 / Skill_2 间隔 / Skill_3 追到 / Skill_4 消亡。间隔与 Buff 同一套时间轴。</summary>
+    /// <summary>Skill_1 创建 / Skill_2 延时 / Skill_3 作用 / Skill_4 追到 / Skill_5 消亡。</summary>
     public static class SkillEntityComponentSystem
     {
         /// <summary>贴身判定距离（米），追踪飞到此距离停下。</summary>
@@ -66,6 +66,9 @@ namespace ET
             self.Runtime = runtime ?? new SummonRuntimeData();
             self.BeginTime = now;
             self.PassTime = 0;
+            self.LastMoveTime = now;
+            self.MovedDistance = 0;
+            self.IsExecutingSkill = false;
 
             Unit unit = self.GetParent<Unit>();
             self.StartPosition = unit != null ? unit.Position : default;
@@ -81,9 +84,14 @@ namespace ET
             }
 
             SummonRuntimeData rt = self.Runtime;
+            if (summonConfig.Distance_Max == 0)
+            {
+                rt.MoveType = SkillEntityMoveType.Still_0;
+            }
             self.BuffEndTime = now + (rt.MaxDurationMs > 0 ? rt.MaxDurationMs : 60000);
             self.InterValTime = rt.IntervalMs;
-            self.InterValTimeBegin = self.BeginTime + (self.InterValTime > 0 ? self.InterValTime : 0);
+            self.DelayTriggerTime = now + rt.DelayMs;
+            self.InterValTimeBegin = self.DelayTriggerTime + (self.InterValTime > 0 ? self.InterValTime : 0);
             self.Timer = TimerComponent.Instance.NewRepeatedTimer(100, TimerType.SkillEntityTimer, self);
 
             if (unit != null)
@@ -112,13 +120,12 @@ namespace ET
             }
 
             int skillId = rt.CreateSkillId > 0 ? rt.CreateSkillId : (rt.TriggerOnCreate ? rt.ActionSkillId : 0);
-            if (skillId <= 0)
+            int level = rt.CreateSkillId > 0 ? rt.CreateSkillLevel : rt.ActionSkillLevel;
+            if (!self.ExecuteSkill(skillId, level))
             {
                 return;
             }
-
-            Unit target = ResolveTrackTarget(self, unit.GetParent<UnitComponent>(), rt);
-            SkillManagerComponentSystem.ExecuteLinkedSkill(skillId, unit, target ?? unit);
+            self.FireDelaySkill(TimeHelper.ServerNow());
         }
 
         /// <summary>运行中改追踪目标，并更新后续进入视野时下发的创建快照。</summary>
@@ -141,11 +148,12 @@ namespace ET
         }
 
         /// <summary>
-        /// 心跳：飞 → Skill_2 间隔 → Skill_3 追到 → 到期/次数/死亡则 Skill_4 删除。
+        /// 心跳：飞 → Skill_2 延时一次 → Skill_3 间隔 → Skill_4 追到 → 到期/次数/死亡则 Skill_5 删除。
+        /// 最大持续时间从创建起算，不随作用延迟增加；达到最大路程只停飞，不结束生命周期。
         /// </summary>
         public static void OnUpdate(this SkillEntityComponent self)
         {
-            if (self.BuffState == BuffState.Finished)
+            if (self.BuffState == BuffState.Finished || self.IsExecutingSkill)
             {
                 return;
             }
@@ -164,26 +172,24 @@ namespace ET
             Unit master = uc?.Get(self.Masterid);
             Unit trackTarget = ResolveTrackTarget(self, uc, rt);
 
-            Fly(self, unit, rt, trackTarget, master);
+            Fly(self, unit, rt, trackTarget, master, now);
+            if (!self.FireDelaySkill(now))
+            {
+                return;
+            }
 
-            // Skill_2：任意运动类型（静止/直线/追踪）飞行途中都按间隔打
+            // Skill_3：任意运动类型都在延迟之后按间隔作用，次数不包含延时技能。
             if (self.InterValTime > 0 && rt.ActionSkillId > 0
                 && (rt.MaxActionCount <= 0 || rt.ActionCount < rt.MaxActionCount))
             {
                 long endTime = self.BuffEndTime > 0 ? self.BuffEndTime : long.MaxValue;
                 if (self.InterValTimeBegin <= now && self.InterValTimeBegin <= endTime)
                 {
-                    long fireAt = self.InterValTimeBegin;
-                    SkillManagerComponentSystem.ExecuteLinkedSkill(rt.ActionSkillId, unit, trackTarget ?? unit);
+                    self.InterValTimeBegin += self.InterValTime;
                     rt.ActionCount++;
-                    if (self.BuffState == BuffState.Finished)
+                    if (!self.ExecuteSkill(rt.ActionSkillId, rt.ActionSkillLevel))
                     {
                         return;
-                    }
-
-                    if (self.InterValTimeBegin == fireAt)
-                    {
-                        self.InterValTimeBegin += self.InterValTime;
                     }
                 }
             }
@@ -193,13 +199,16 @@ namespace ET
                 return;
             }
 
-            // Skill_3：追到目标一次
+            // Skill_4：追到目标一次
             if (rt.MoveType == SkillEntityMoveType.Track_2 && !rt.TrackSkillFired && Reached(unit, trackTarget))
             {
                 rt.TrackSkillFired = true;
                 if (rt.TrackSkillId > 0)
                 {
-                    SkillManagerComponentSystem.ExecuteLinkedSkill(rt.TrackSkillId, unit, trackTarget, isTrackSkill: true);
+                    if (!self.ExecuteSkill(rt.TrackSkillId, rt.TrackSkillLevel, true))
+                    {
+                        return;
+                    }
                 }
 
                 if (self.BuffState == BuffState.Finished)
@@ -225,24 +234,34 @@ namespace ET
         }
 
         /// <summary>
-        /// 按 PassTime * Speed 从出生点算位置。静止不飞；直线沿朝向；追踪沿出生点到目标 XZ，高度走 FlyHeightHelper。
+        /// 按本段耗时推进 XZ 位置；直线保持初始方向，追踪从当前位置转向目标并累计实际路程。
+        /// 到 Distance_Max 精确截断最后一段，仅发送停飞位置，不删除技能体或停止作用计时。
         /// </summary>
-        private static void Fly(SkillEntityComponent self, Unit unit, SummonRuntimeData rt, Unit trackTarget, Unit master)
+        private static void Fly(SkillEntityComponent self, Unit unit, SummonRuntimeData rt, Unit trackTarget, Unit master, long now)
         {
-            if (rt.MoveType == SkillEntityMoveType.Still_0)
+            long moveTime = Math.Min(now, self.BuffEndTime);
+            long elapsed = Math.Max(0, moveTime - self.LastMoveTime);
+            self.LastMoveTime = moveTime;
+            double maxDistance = self.SummonConfig.Distance_Max;
+            if (rt.MoveType == SkillEntityMoveType.Still_0 || elapsed == 0
+                || (maxDistance >= 0 && self.MovedDistance >= maxDistance))
             {
                 return;
             }
 
-            float speed = self.SummonConfig != null && self.SummonConfig.Speed > 0
+            float speed = self.SummonConfig.Speed > 0
                 ? (float)self.SummonConfig.Speed
-                : (unit.GetComponent<NumericComponent>()?.GetAsFloat(NumericType.Speed_Current_15) ?? 1f);
+                : unit.GetComponent<NumericComponent>().GetAsFloat(NumericType.Speed_Current_15);
             if (speed <= 0f)
             {
                 speed = 1f;
             }
 
-            float traveled = speed * (self.PassTime * 0.001f);
+            double move = speed * (elapsed * 0.001);
+            if (maxDistance >= 0)
+            {
+                move = Math.Min(move, maxDistance - self.MovedDistance);
+            }
             Vector3 next;
             Vector3 dir;
             float fallbackY = self.StartPosition.y;
@@ -254,48 +273,89 @@ namespace ET
                     return;
                 }
 
-                Vector3 start = self.StartPosition;
-                float dx = trackTarget.Position.x - start.x;
-                float dz = trackTarget.Position.z - start.z;
+                float dx = trackTarget.Position.x - unit.Position.x;
+                float dz = trackTarget.Position.z - unit.Position.z;
                 float total = (float)Math.Sqrt(dx * dx + dz * dz);
                 if (total <= 1e-4f)
                 {
-                    Vector3 at = trackTarget.Position;
-                    at.y = FlyHeightHelper.GetFlyY(master, trackTarget, fallbackY, 1f);
-                    unit.Position = at;
                     return;
                 }
 
                 dir = new Vector3(dx / total, 0f, dz / total);
-                float maxTravel = Math.Max(0f, total - CollideReach);
-                float move = Math.Min(traveled, maxTravel);
-                next = move >= maxTravel ? trackTarget.Position - dir * CollideReach : start + dir * move;
-                next.y = FlyHeightHelper.GetFlyY(master, trackTarget, fallbackY, Math.Min(1f, traveled / total));
+                move = Math.Min(move, Math.Max(0f, total - CollideReach));
+                next = unit.Position + dir * (float)move;
+                float progress = (float)((self.MovedDistance + move) / (self.MovedDistance + total));
+                next.y = FlyHeightHelper.GetFlyY(master, trackTarget, fallbackY, Math.Min(1f, progress));
             }
             else
             {
-                dir = unit.Rotation * Vector3.forward;
-                dir.y = 0f;
-                if (dir.sqrMagnitude <= 1e-6f)
-                {
-                    dir = self.FlyDirection;
-                }
-
+                dir = self.FlyDirection;
                 if (dir.sqrMagnitude <= 1e-6f)
                 {
                     return;
                 }
 
                 dir.Normalize();
-                next = self.StartPosition + dir * traveled;
+                next = unit.Position + dir * (float)move;
                 next.y = FlyHeightHelper.GetStartY(master, fallbackY);
             }
 
-            unit.Position = next;
+            // Position 变更可能立即触发 AOI 创建快照，先写好与新坐标对应的路程和朝向。
+            self.MovedDistance += move;
+            bool reachedLimit = maxDistance >= 0 && self.MovedDistance >= maxDistance;
+            if (reachedLimit)
+            {
+                self.MovedDistance = maxDistance;
+            }
             unit.Rotation = Quaternion.LookRotation(dir, Vector3.up);
+            unit.Position = next;
+            if (reachedLimit)
+            {
+                unit.SendStop(MoveStopType.SyncPosition);
+            }
         }
 
-        /// <summary>Skill_4：停心跳、打消亡技能、从场景删 Unit。</summary>
+        /// <summary>延时到点只执行一次；超过最大持续时间的延时技能不补放，零延迟在创建技能后执行。</summary>
+        private static bool FireDelaySkill(this SkillEntityComponent self, long now)
+        {
+            if (self.DelayTriggerTime <= 0 || self.DelayTriggerTime > now || self.DelayTriggerTime > self.BuffEndTime)
+            {
+                return true;
+            }
+
+            self.DelayTriggerTime = 0;
+            if (self.Runtime.DelaySkillId <= 0)
+            {
+                return true;
+            }
+            return self.ExecuteSkill(self.Runtime.DelaySkillId, self.Runtime.DelaySkillLevel);
+        }
+
+        /// <summary>回调前保护重入，回调后只推进仍存活的原实例；各类技能使用各自配置的等级。</summary>
+        private static bool ExecuteSkill(this SkillEntityComponent self, int skillId, int level, bool isTrackSkill = false)
+        {
+            Unit unit = self.GetParent<Unit>();
+            long instanceId = self.InstanceId;
+            bool wasExecuting = self.IsExecutingSkill;
+            self.IsExecutingSkill = true;
+            try
+            {
+                Unit target = ResolveTrackTarget(self, unit.GetParent<UnitComponent>(), self.Runtime);
+                SkillManagerComponentSystem.ExecuteLinkedSkill(skillId, unit, target ?? unit,
+                    skillLevel: level, isTrackSkill: isTrackSkill);
+            }
+            finally
+            {
+                if (self.InstanceId == instanceId)
+                {
+                    self.IsExecutingSkill = wasExecuting;
+                }
+            }
+
+            return self.InstanceId == instanceId && !self.IsDisposed && !unit.IsDisposed && self.BuffState != BuffState.Finished;
+        }
+
+        /// <summary>Skill_5：停心跳、打消亡技能、从场景删 Unit。</summary>
         private static void FinishAndRemove(SkillEntityComponent self, Unit unit)
         {
             if (self.BuffState == BuffState.Finished)
@@ -310,7 +370,8 @@ namespace ET
             if (destroySkillId > 0)
             {
                 Unit target = ResolveTrackTarget(self, unit.GetParent<UnitComponent>(), self.Runtime);
-                SkillManagerComponentSystem.ExecuteLinkedSkill(destroySkillId, unit, target ?? unit);
+                SkillManagerComponentSystem.ExecuteLinkedSkill(destroySkillId, unit, target ?? unit,
+                    skillLevel: self.Runtime.DestroySkillLevel);
             }
 
             unit.GetParent<UnitComponent>()?.Remove(unit.Id);

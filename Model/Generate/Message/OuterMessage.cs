@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace ET
 {
 // 固定握手区：这两个协议必须保持为文件中的前两个 message，导出工具会校验 Opcode 和完整结构。
-// 客户端 → 登录中心、账号服或网关：在发送业务协议前检查当前运行代码的外部协议指纹。
+// 客户端 → 登录中心、账号服或网关：在发送业务协议前，一次检查协议指纹及玩法配置结构、内容版本。
 	[ResponseType(nameof(R2C_CheckProtocolVersion))]
 	[Message(OuterOpcode.C2R_CheckProtocolVersion)]
 	[ProtoContract]
@@ -16,9 +16,12 @@ namespace ET
 		[ProtoMember(1)]
 		public string ProtocolHash { get; set; }
 
+		[ProtoMember(2)]
+		public string ConfigHash { get; set; }
+
 	}
 
-// 服务端 → 客户端：0 表示指纹一致；200002 表示需要重启更新；200003 表示检查失败。
+// 服务端 → 客户端：先校验协议，再校验配置；0 表示均一致，200002/200003 表示协议不匹配/检查失败，200004/200005 表示配置不匹配/检查失败。
 	[Message(OuterOpcode.R2C_CheckProtocolVersion)]
 	[ProtoContract]
 	public partial class R2C_CheckProtocolVersion: Object, IResponse
@@ -959,6 +962,12 @@ namespace ET
 
 		[ProtoMember(42)]
 		public int UnitCellIndex { get; set; }
+
+		[ProtoMember(43)]
+		public double SkillEntityMovedDistance { get; set; }
+
+		[ProtoMember(44)]
+		public long SkillEntityPositionTime { get; set; }
 
 	}
 

@@ -14,20 +14,25 @@ namespace ET
         /// <summary>追到目标后删除。</summary>
         public bool DeleteOnTrackReach;
         public long MaxDurationMs;
+        /// <summary>作用延迟（毫秒），只推后延时与周期技能，不增加最大持续时间。</summary>
+        public long DelayMs;
         public long IntervalMs;
         public int MaxActionCount;
         public bool TriggerOnCreate;
         /// <summary>Skill_1 创建技能。</summary>
         public int CreateSkillId;
         public int CreateSkillLevel;
-        /// <summary>Skill_2 间隔/碰撞技能。</summary>
+        /// <summary>Skill_2 延时技能，作用延迟后执行一次。</summary>
+        public int DelaySkillId;
+        public int DelaySkillLevel;
+        /// <summary>Skill_3 间隔/碰撞技能。</summary>
         public int ActionSkillId;
         public int ActionSkillLevel;
-        /// <summary>Skill_3 追到技能。</summary>
+        /// <summary>Skill_4 追到技能。</summary>
         public int TrackSkillId;
         public int TrackSkillLevel;
         public int DestroyMode;
-        /// <summary>Skill_4 消亡技能。</summary>
+        /// <summary>Skill_5 消亡技能。</summary>
         public int DestroySkillId;
         public int DestroySkillLevel;
         public bool DestroyOnCount;
@@ -47,12 +52,20 @@ namespace ET
         public long BeginTime;
         /// <summary>已运行毫秒：Now - BeginTime。</summary>
         public long PassTime;
-        /// <summary>到期时刻，超时走 Skill_4。</summary>
+        /// <summary>到期时刻，超时走 Skill_5。</summary>
         public long BuffEndTime;
-        /// <summary>Skill_2 间隔毫秒，与 Buff 同一套轴。</summary>
+        /// <summary>Skill_3 间隔毫秒，与 Buff 同一套轴。</summary>
         public long InterValTime;
-        /// <summary>下一次 Skill_2 可触发的绝对时间。</summary>
+        /// <summary>下一次 Skill_3 可触发的绝对时间。</summary>
         public long InterValTimeBegin;
+        /// <summary>延时技能的绝对触发时刻（毫秒）；0 表示已处理。</summary>
+        public long DelayTriggerTime;
+        /// <summary>技能回调执行期间禁止同步重入本次 Tick。</summary>
+        public bool IsExecutingSkill;
+        /// <summary>上次移动推进到的服务端时刻（毫秒），和当前位置一起进入创建快照。</summary>
+        public long LastMoveTime;
+        /// <summary>已走过的 XZ 距离（米）；直线为离出生点的距离，追踪为累计路程。</summary>
+        public double MovedDistance;
         public long Masterid;
         public Skill_TreeEditor SkillHandler;
         public LDSummon SummonConfig;
