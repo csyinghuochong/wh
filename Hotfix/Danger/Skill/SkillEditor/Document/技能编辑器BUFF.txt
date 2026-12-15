@@ -8,6 +8,16 @@ Skill_Init 和控制状态立即生效；Skill_Delay > 0 时，在作用延迟�
 Skill_Trigger 整体延后作用延迟时间，首次为“延迟＋间隔”，有限时长的结束时间也加上延迟。
 例如延迟500ms、间隔1000ms、次数3：0ms Init，500ms Delay，1500/2500/3500ms Trigger，3500ms TimeEnd、Remove。
 刷新原实例仍执行 Skill_Refresh，不重放 Skill_Init；按本次延迟与间隔重新计时。
+Type_Add：
+0 替换：同 ID 复用原实例，执行一次 Skill_Refresh；首次添加才执行 Skill_Init。刷新延时、周期和到期时间，保留原等级和 CustomData。
+1 叠加：同 ID 只有一个实例，以 StackCount 记录层数。首次 Skill_Init；每加一层执行一次 Skill_Refresh，由刷新技能配置该层效果，不再 Skill_Init。
+叠加沿用原来源、等级、CustomData、BeginTime、DelayTriggerTime、InterValTime 和 InterValTimeBegin，只更新整体 BuffEndTime。
+叠加延时/周期回调按回调开始时的层数各执行一次；已处理的延时技能不补发。时间结束/移除按结算层数逐层执行，每层先 TimeEnd 再 Remove。
+Type_Add_Param 大于 0 为层数上限；达到上限不再加层、刷新到期时间或执行加层刷新技能，避免属性超额累加。
+2 延长：沿用原实例执行 Skill_Refresh，保持原有刷新计时规则。
+3 共存：各自独立实例和计时，仍检查双方 ID/组互斥；正数共存上限保留原先删最旧实例的行为。
+层数与 BUFF 等级无关，GET_BUFF_STACK/GET_BUFF_LEVEL 返回层数；切图、下线保存层数和原延时/周期进度，不重放初始化或刷新技能。
+客户端叠加通知仅更新层数和到期时间，延长特效存活时间，不重播特效或重置其播放进度。
 切图/下线保留延时技能的绝对触发时间和已触发状态，不重复执行；提前移除取消后续延时与周期技能。
 
 BUFF 回调中的单位：
@@ -56,8 +66,7 @@ BUFF 施法者可填 NULL（不限）、单位标记、单位变量或数字 ID�
 随机清除按 BUFF 实例计数，同 ID 的多个实例不会一次全部清掉。
 三类移除函数都支持“触发消失技能”开关。
 
-暂未完整接入：BUFF 等级传入回调；BUFF_DATA_SET/GET 跨触发/跨 Tick 保存。
-BUFF_DATA_SET/GET 目前只在同一次树执行上下文内有效。
+BUFF 等级传入关联技能的 level；BUFF_DATA_SET/GET 使用实例 CustomData 跨触发、跨 Tick 保存。
 “不可清除”和“强行清除”规则暂不处理，不根据占位参数限制清除。
 负面及控制 BUFF 的“受属性影响持续时间”：有效时长（毫秒）=作用间隔×作用次数+施法者乱心188-目标定心189，总时长再加作用延迟。
 属性只调整有效时长，不改作用延迟、作用间隔或配置次数；关闭该选项时沿用基础时长。有效时长小于等于0时不附加，不按永久 Buff 处理。

@@ -24,6 +24,7 @@ namespace ET
             self.IsExecutingTrigger = false;
             self.IsTimeEnd = false;
             self.IsInterrupt = false;
+            buffData.StackCount = 1;
             self.BuffData = buffData;
             self.TheUnitFrom = theUnitFrom;
             self.BuffState = BuffState.Running;
@@ -72,7 +73,7 @@ namespace ET
             if (self.DelayTriggerTime > 0 && self.DelayTriggerTime <= serverTime)
             {
                 self.DelayTriggerTime = 0;
-                if (self.MBuff.Skill_Delay > 0 && !self.ExecuteBuffSkill(self.MBuff.Skill_Delay))
+                if (self.MBuff.Skill_Delay > 0 && !self.ExecuteBuffSkill(self.MBuff.Skill_Delay, self.BuffData.StackCount))
                 {
                     return;
                 }
@@ -89,7 +90,7 @@ namespace ET
                 if (self.InterValTimeBegin <= serverTime && self.InterValTimeBegin <= endTime)
                 {
                     self.InterValTimeBegin += self.InterValTime;
-                    if (!self.ExecuteBuffSkill(self.MBuff.Skill_Trigger))
+                    if (!self.ExecuteBuffSkill(self.MBuff.Skill_Trigger, self.BuffData.StackCount))
                     {
                         return;
                     }
@@ -103,16 +104,24 @@ namespace ET
             }
         }
 
-        /// <summary>初始化、延时和周期回调均保护原实例；回调移除、死亡清理或对象池复用后不再推进旧计时。</summary>
-        public static bool ExecuteBuffSkill(this Buff self, int skillId)
+        /// <summary>次数在进入回调前确定；延时和周期按层数执行，期间移除或结束原实例则停止余下层，禁止重入同一 Tick。</summary>
+        public static bool ExecuteBuffSkill(this Buff self, int skillId, int count = 1)
         {
             long instanceId = self.InstanceId;
             bool wasExecuting = self.IsExecutingTrigger;
             self.IsExecutingTrigger = true;
             try
             {
-                SkillManagerComponentSystem.ExecuteLinkedSkill(skillId, self.TheUnitFrom, self.TheUnitBelongto,
-                    isBuffSkill: true, skillLevel: self.BuffLevel);
+                for (int i = 0; i < count; i++)
+                {
+                    SkillManagerComponentSystem.ExecuteLinkedSkill(skillId, self.TheUnitFrom, self.TheUnitBelongto,
+                        isBuffSkill: true, skillLevel: self.BuffLevel);
+                    if (self.InstanceId != instanceId || self.IsDisposed || self.TheUnitBelongto == null
+                        || self.TheUnitBelongto.IsDisposed || self.BuffState == BuffState.Finished)
+                    {
+                        return false;
+                    }
+                }
             }
             finally
             {
@@ -135,20 +144,24 @@ namespace ET
                 return;
             }
 
-            if (self.IsTimeEnd && self.MBuff.Skill_TimeEnd > 0)
+            // 每层先执行时间结束，再撤销该层；实例已从列表移出，回调新增同 ID Buff 不影响本次结算层数。
+            int count = self.BuffData.StackCount;
+            for (int i = 0; i < count; i++)
             {
-                SkillManagerComponentSystem.ExecuteLinkedSkill(self.MBuff.Skill_TimeEnd, self.TheUnitFrom, self.TheUnitBelongto, isBuffSkill: true, skillLevel: self.BuffLevel);
-            }
+                if (self.TheUnitBelongto == null || self.TheUnitBelongto.IsDisposed)
+                {
+                    return;
+                }
+                if (self.IsTimeEnd && self.MBuff.Skill_TimeEnd > 0)
+                {
+                    SkillManagerComponentSystem.ExecuteLinkedSkill(self.MBuff.Skill_TimeEnd, self.TheUnitFrom, self.TheUnitBelongto, isBuffSkill: true, skillLevel: self.BuffLevel);
+                }
 
-            // 自然到期和按配置清除都执行消失技能；显式禁用消失技能的编辑器移除仍可跳过。
-            if ((self.IsTimeEnd || interrupt) && self.MBuff.Skill_Remove > 0)
-            {
-                SkillManagerComponentSystem.ExecuteLinkedSkill(self.MBuff.Skill_Remove, self.TheUnitFrom, self.TheUnitBelongto, isBuffSkill: true, skillLevel: self.BuffLevel);
-            }
-
-            if (!self.IsTrigger)
-            {
-                return;
+                // 自然到期和按配置清除都执行消失技能；编辑器显式禁用时跳过。
+                if ((self.IsTimeEnd || interrupt) && self.MBuff.Skill_Remove > 0 && !self.TheUnitBelongto.IsDisposed)
+                {
+                    SkillManagerComponentSystem.ExecuteLinkedSkill(self.MBuff.Skill_Remove, self.TheUnitFrom, self.TheUnitBelongto, isBuffSkill: true, skillLevel: self.BuffLevel);
+                }
             }
         }
 

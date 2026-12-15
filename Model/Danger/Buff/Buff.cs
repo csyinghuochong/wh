@@ -10,6 +10,8 @@ namespace ET
         public int BuffId;
         /// <summary>创建该实例时配置的 BUFF 等级，切图、下线后继续用于关联技能的 level。</summary>
         public int BuffLevel = 1;
+        /// <summary>实例叠加层数；切图、下线后保持，关联技能按层数作用和撤销。</summary>
+        public int StackCount = 1;
         public int SkillId;
         public long UnitIdFrom;
         public string Spellcaster;

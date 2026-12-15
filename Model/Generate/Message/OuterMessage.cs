@@ -923,6 +923,7 @@ namespace ET
 		[ProtoMember(17)]
 		public MoveInfo MoveInfo { get; set; }
 
+// BUFF 快照：KeyId=BUFF ID，Value=技能ID_施法者名字，Value2=结束时间戳ms_实例层数；每个实例一条。
 		[ProtoMember(19)]
 		public List<IntStringPair> Buffs = new List<IntStringPair>();
 
@@ -10167,6 +10168,7 @@ namespace ET
 
 	}
 
+// 服务端 → 客户端：新增、刷新或叠加 BUFF；客户端更新表现与层数，不执行服务端技能树。
 	[Message(OuterOpcode.M2C_UnitBuffUpdate)]
 	[ProtoContract]
 	public partial class M2C_UnitBuffUpdate: Object, IActorMessage
@@ -10203,6 +10205,9 @@ namespace ET
 
 		[ProtoMember(12)]
 		public int InstanceId { get; set; }
+
+		[ProtoMember(13)]
+		public int StackCount { get; set; }
 
 	}
 

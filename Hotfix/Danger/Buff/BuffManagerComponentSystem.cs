@@ -394,11 +394,7 @@ namespace ET
 
             int addType = ldSkillBuff.Type_Add;
             int addParam = ldSkillBuff.Type_Add_Param;
-            if (addType == BuffAddType.Replace_0)
-            {
-                self.MarkSameIdBuffs(ldSkillBuff.Id, 0);
-            }
-            else if ((addType == BuffAddType.Stack_1 || addType == BuffAddType.Coexist_3) && addParam > 0)
+            if (addType == BuffAddType.Coexist_3 && addParam > 0)
             {
                 self.MarkSameIdBuffs(ldSkillBuff.Id, addParam - 1);
             }
@@ -414,10 +410,32 @@ namespace ET
 
             switch (addType)
             {
-                case BuffAddType.Replace_0:
-                    buffHandler = self.AddNewBuff(buffData, from, skillHandler, ldSkillBuff, intervalMs, buffLevel, delayMs, beginTime);
- 
+                case BuffAddType.Stack_1:
+                    buffHandler = self.FindSameIdBuff(ldSkillBuff.Id);
+                    if (buffHandler == null)
+                    {
+                        buffHandler = self.AddNewBuff(buffData, from, skillHandler, ldSkillBuff, intervalMs, buffLevel, delayMs, beginTime);
+                        break;
+                    }
+
+                    // 达到上限不再加层或执行加层效果，避免刷新技能重复累加属性。
+                    if (buffHandler.BuffData.StackCount == int.MaxValue
+                        || (addParam > 0 && buffHandler.BuffData.StackCount >= addParam))
+                    {
+                        return true;
+                    }
+
+                    buffHandler.BuffData.StackCount++;
+                    buffHandler.BuffEndTime = buffData.BuffEndTime;
+                    buffHandler.BuffData.BuffEndTime = buffData.BuffEndTime;
+                    // 只更新到期时间；原来源、等级、数据及延时/周期触发进度继续沿用。
+                    if (!buffHandler.ExecuteBuffSkill(ldSkillBuff.Skill_Refresh))
+                    {
+                        return true;
+                    }
+                    operateType = 4;
                     break;
+                case BuffAddType.Replace_0:
                 case BuffAddType.Extend_2:
                     buffHandler = self.FindSameIdBuff(ldSkillBuff.Id);
                     if (buffHandler != null)
@@ -442,7 +460,8 @@ namespace ET
             }
 
             // Init/零延迟技能可能已经移除本实例，不再广播失效实例的添加消息。
-            if (buffHandler == null || buffHandler.IsDisposed || !self.m_Buffs.Contains(buffHandler))
+            if (buffHandler == null || buffHandler.IsDisposed || buffHandler.BuffState == BuffState.Finished
+                || !self.m_Buffs.Contains(buffHandler))
             {
                 return true;
             }
@@ -454,6 +473,7 @@ namespace ET
                 m2C_UnitBuffUpdate.BuffID = ldSkillBuff.Id;
                 m2C_UnitBuffUpdate.BuffOperateType = operateType;
                 m2C_UnitBuffUpdate.BuffEndTime = buffHandler.BuffEndTime;
+                m2C_UnitBuffUpdate.StackCount = buffHandler.BuffData.StackCount;
                 m2C_UnitBuffUpdate.TargetPostion.Clear();
                 m2C_UnitBuffUpdate.TargetPostion.Add(buffHandler.TargetPosition.x);
                 m2C_UnitBuffUpdate.TargetPostion.Add(buffHandler.TargetPosition.y);
@@ -498,6 +518,7 @@ namespace ET
 
         private static void RefreshBuff(this BuffManagerComponent self, Buff buffHandler, BuffData buffData, Unit from, LDSkill_Battle_Buff ldSkillBuff, long intervalMs, long delayMs, long beginTime)
         {
+            buffData.StackCount = buffHandler.BuffData.StackCount;
             buffHandler.BuffData = buffData;
             buffHandler.TheUnitFrom = from;
             buffHandler.BeginTime = beginTime;
@@ -511,7 +532,7 @@ namespace ET
             {
                 buffHandler.BuffEndTime = buffData.BuffEndTime;
             }
-            // 延长原实例不重放附加技能，也不覆盖原等级，保证最终的恢复公式与首次附加一致。
+            // 替换和延长复用原实例，不重放附加技能或覆盖原等级，保证恢复公式与首次附加一致。
             if (buffHandler.ExecuteBuffSkill(ldSkillBuff.Skill_Refresh))
             {
                 buffHandler.OnUpdate();
@@ -689,9 +710,10 @@ namespace ET
             int buffcnt = self.m_Buffs.Count;
             for (int i = buffcnt - 1; i >= 0; i--)
             {
-                if (self.m_Buffs[i].BuffData.BuffId == buffId)
+                Buff buff = self.m_Buffs[i];
+                if (buff.BuffState != BuffState.Finished && buff.BuffData.BuffId == buffId)
                 {
-                    number++;
+                    number += buff.BuffData.StackCount;
                 }
             }
             return number;
@@ -709,15 +731,16 @@ namespace ET
 
             for (int i = bufflist - 1; i >= 0; i--)
             {
-                if (self.m_Buffs[i].BuffData.BuffId != buffId)
+                Buff buff = self.m_Buffs[i];
+                if (buff.BuffState == BuffState.Finished || buff.BuffData.BuffId != buffId)
                 {
                     continue;
                 }
-                if (formId != 0 && formId != self.m_Buffs[i].TheUnitFrom.Id)
+                if (formId != 0 && formId != GetFromUnitId(buff))
                 {
                     continue;
                 }
-                buffnumber++;
+                buffnumber += buff.BuffData.StackCount;
             }
             return buffnumber;
         }
@@ -789,7 +812,7 @@ namespace ET
                 {
                     KeyId = ldSkillBuff.Id,
                     Value = $"{buffHandler.BuffData.SkillId}_{buffHandler.BuffData.Spellcaster}",
-                    Value2 = buffHandler.BuffEndTime.ToString()
+                    Value2 = $"{buffHandler.BuffEndTime}_{buffHandler.BuffData.StackCount}"
                 }); ;
             }
             return Buffs;
@@ -827,6 +850,7 @@ namespace ET
                 {
                     BuffId = data.BuffId,
                     BuffLevel = buffHandler.BuffLevel,
+                    StackCount = data.StackCount,
                     SkillId = data.SkillId,
                     UnitIdFrom = data.UnitIdFrom,
                     Spellcaster = data.Spellcaster,
@@ -858,6 +882,7 @@ namespace ET
                     UnitIdFrom = saved.UnitIdFrom,
                     Spellcaster = saved.Spellcaster,
                     BuffEndTime = saved.BuffEndTime,
+                    StackCount = saved.StackCount,
                 };
                 LDSkill_Battle_Buff config = LDSkill_Battle_BuffCategory.Instance.Get(data.BuffId);
                 Buff buff = self.AddChild<Buff>();
