@@ -528,7 +528,7 @@ namespace ET
             buffHandler.InterValTime = intervalMs;
             buffHandler.DelayTriggerTime = buffHandler.BeginTime + delayMs;
             buffHandler.InterValTimeBegin = buffHandler.DelayTriggerTime + (intervalMs > 0 ? intervalMs : 0);
-            if (buffData.BuffEndTime > 0)
+            if (ldSkillBuff.Type_Add == BuffAddType.Replace_0 || buffData.BuffEndTime > 0)
             {
                 buffHandler.BuffEndTime = buffData.BuffEndTime;
             }
