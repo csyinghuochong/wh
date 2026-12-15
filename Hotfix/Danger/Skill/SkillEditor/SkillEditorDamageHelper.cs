@@ -208,6 +208,10 @@ namespace ET
             int damageType = rs >= (long)SkillEditorHitResult.Crit ? 1 : 0;
             ctx.SetVariable("damageTotal", totalDamage);
             ApplyDamage(caster, target, targetNumeric, totalDamage, skillId, ignoreShield, damageType);
+            if (!target.IsDisposed && targetNumeric.GetAsInt(NumericType.Now_Dead) != 0)
+            {
+                ctx.LethalTargetIds.Add(target.Id);
+            }
 
             //if (SkillDispatcherComponent.EnableSkillTimingLog && skillId == 1001 && (Options.Instance.Console == 1 || Log.IsDebugEnabled))
             //{

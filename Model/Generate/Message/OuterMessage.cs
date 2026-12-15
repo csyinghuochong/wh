@@ -655,6 +655,9 @@ namespace ET
 		[ProtoMember(6)]
 		public bool Obstruct { get; set; }
 
+		[ProtoMember(7)]
+		public bool AllowDead { get; set; }
+
 	}
 
 //等级 经验 货币 或者不变的数值都放在这。

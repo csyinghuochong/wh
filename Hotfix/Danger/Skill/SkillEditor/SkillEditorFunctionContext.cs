@@ -24,6 +24,9 @@ namespace ET
         /// <summary>Tree variables (rs, hasTarget, _hpPct, ...). Values kept as string.</summary>
         public readonly Dictionary<string, string> Variables = new Dictionary<string, string>(StringComparer.Ordinal);
 
+        /// <summary>本次树执行中由伤害节点刚击杀的目标；仅用于放行同一击附带的被动位移，不跨次施法保留。</summary>
+        public readonly HashSet<long> LethalTargetIds = new HashSet<long>();
+
         /// <summary>Set by condition functions; used when IF node has no operators.</summary>
         public bool LastConditionResult;
 

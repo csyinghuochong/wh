@@ -48,7 +48,7 @@ namespace ET
                     if (trace)
                     {
                         string queryEnd = list.Count > 0 ? list[list.Count - 1].ToString() : "none";
-                        Log.Console($"[技能位移1734] 阶段=地形截断 原因=路径点不足或终点偏离 target={unit.Id} step={i} from={last} sample={next} queryCount={list.Count} queryEnd={queryEnd} lastReachable={last}");
+                        //Log.Console($"[技能位移1734] 阶段=地形截断 原因=路径点不足或终点偏离 target={unit.Id} step={i} from={last} sample={next} queryCount={list.Count} queryEnd={queryEnd} lastReachable={last}");
                     }
                     return last;
                 }
@@ -69,7 +69,7 @@ namespace ET
                     {
                         if (trace)
                         {
-                            Log.Console($"[技能位移1734] 阶段=地形截断 原因=寻路绕行 target={unit.Id} step={i} from={last} sample={next} queryIndex={p} queryPoint={list[p]} projected={projected} lastReachable={last}");
+                            //Log.Console($"[技能位移1734] 阶段=地形截断 原因=寻路绕行 target={unit.Id} step={i} from={last} sample={next} queryIndex={p} queryPoint={list[p]} projected={projected} lastReachable={last}");
                         }
                         return last;
                     }
@@ -79,7 +79,7 @@ namespace ET
             }
             if (trace)
             {
-                Log.Console($"[技能位移1734] 阶段=地形寻路 target={unit.Id} start={start} requested={target} final={last} distance={PositionHelper.Distance2D(start, last)}");
+                //Log.Console($"[技能位移1734] 阶段=地形寻路 target={unit.Id} start={start} requested={target} final={last} distance={PositionHelper.Distance2D(start, last)}");
             }
             return last;
         }
