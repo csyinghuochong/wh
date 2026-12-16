@@ -386,6 +386,7 @@ namespace ET
             await self.CheckAllOverTime();
 
             await self.InitWantBuyData();
+            await ConsignRecordHelper.InitIndexes(self);
 
             self.Initialized = true;
 

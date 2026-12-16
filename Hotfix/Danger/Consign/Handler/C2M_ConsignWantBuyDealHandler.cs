@@ -86,6 +86,11 @@ namespace ET
                     roleInfoComponentServer.UpdateRoleData(UserDataType.Gold, gold.ToString(), true, ItemGetWay.PaiMaiSell);
                 }
 
+                // 成交成功后写本次数量的快照；求购方记购买，供货方记出售。
+                await ConsignRecordHelper.AddRecord(unit, dealResponse.BuyerUserId, dealResponse.BuyerPlayerName,
+                        unit.Id, roleInfoComponentServer.RoleInfo.Name, CloneHelper.DeepClone(mailBag),
+                        (long)dealResponse.Price * dealResponse.DealNum);
+
                 MailHelp.SendWantBuyItemMail(dealResponse.BuyerUserId, mailBag).Coroutine();
                 reply();
                 await ETTask.CompletedTask;

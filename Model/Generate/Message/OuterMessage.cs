@@ -4551,6 +4551,76 @@ namespace ET
 
 	}
 
+// 单笔交易的成交快照；普通寄售和求购成交共用，部分成交每次生成独立记录。
+	[Message(OuterOpcode.ConsignRecordInfo)]
+	[ProtoContract]
+	public partial class ConsignRecordInfo: Object
+	{
+		[ProtoMember(1)]
+		public long Id { get; set; }
+
+		[ProtoMember(2)]
+		public long BuyerUserId { get; set; }
+
+		[ProtoMember(3)]
+		public string BuyerPlayerName { get; set; }
+
+		[ProtoMember(4)]
+		public long SellerUserId { get; set; }
+
+		[ProtoMember(5)]
+		public string SellerPlayerName { get; set; }
+
+		[ProtoMember(6)]
+		public BagInfo BagInfo { get; set; }
+
+		[ProtoMember(7)]
+		public long PurchaseGold { get; set; }
+
+		[ProtoMember(8)]
+		public long SellGold { get; set; }
+
+		[ProtoMember(9)]
+		public long DealTime { get; set; }
+
+	}
+
+// 客户端 → 角色逻辑服：查询当前登录角色的购买和出售记录，不允许指定他人角色。
+	[ResponseType(nameof(M2C_ConsignRecordListResponse))]
+	[Message(OuterOpcode.C2M_ConsignRecordListRequest)]
+	[ProtoContract]
+	public partial class C2M_ConsignRecordListRequest: Object, IActorLocationRequest
+	{
+		[ProtoMember(90)]
+		public int RpcId { get; set; }
+
+		[ProtoMember(93)]
+		public long ActorId { get; set; }
+
+	}
+
+// 角色逻辑服 → 客户端：两个列表分别按成交时间倒序，数量分别受 GlobalValue 1108、1109 限制。
+	[Message(OuterOpcode.M2C_ConsignRecordListResponse)]
+	[ProtoContract]
+	public partial class M2C_ConsignRecordListResponse: Object, IActorLocationResponse
+	{
+		[ProtoMember(90)]
+		public int RpcId { get; set; }
+
+		[ProtoMember(91)]
+		public int Error { get; set; }
+
+		[ProtoMember(92)]
+		public string Message { get; set; }
+
+		[ProtoMember(1)]
+		public List<ConsignRecordInfo> PurchaseRecords = new List<ConsignRecordInfo>();
+
+		[ProtoMember(2)]
+		public List<ConsignRecordInfo> SellRecords = new List<ConsignRecordInfo>();
+
+	}
+
 //寄售  end####################################################
 //合成begin####################################################
 // 客户端 → Map：按 Compose_Goods 配方合成一次，Compose_Id 关联 Compose 分类；无需学习。

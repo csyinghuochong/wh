@@ -49,6 +49,7 @@ namespace ET
                 }
 
                 response.BuyerUserId = info.UserId;
+                response.BuyerPlayerName = info.PlayerName;
                 response.DealNum = request.SellNum;
                 response.Price = info.Price;
             }

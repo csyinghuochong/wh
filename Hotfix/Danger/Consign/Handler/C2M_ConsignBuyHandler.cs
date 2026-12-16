@@ -90,11 +90,19 @@ namespace ET
 
                 needGold = (long)r_GameStatusResponse.ConsignItemInfo.Price * r_GameStatusResponse.ConsignItemInfo.BagInfo.ItemNum;
                
+                // 入包会修改实例，先保存本次成交快照；扣款和入包完成后再写历史。
+                BagInfo recordBag = CloneHelper.DeepClone(r_GameStatusResponse.ConsignItemInfo.BagInfo);
                 roleInfoComponentServer.UpdateRoleData(UserDataType.Gold, (needGold * -1).ToString(), true, ItemGetWay.PaiMaiBuy);
                 bool ret = bag.OnAddItemData(r_GameStatusResponse.ConsignItemInfo.BagInfo, $"{ItemGetWay.PaiMaiBuy}_{TimeHelper.ServerNow()}");
                 if (!ret)
                 {
                     Log.Warning($"拍卖购买出错: {unit.Id} {bag.GetBagLeftCell()}  {paiMaiItemInfo.BagInfo.ItemID}  {paiMaiItemInfo.BagInfo.ItemNum}");
+                }
+
+                if (ret)
+                {
+                    await ConsignRecordHelper.AddRecord(unit, unit.Id, roleInfoComponentServer.RoleInfo.Name,
+                            r_GameStatusResponse.ConsignItemInfo.UserId, r_GameStatusResponse.ConsignItemInfo.PlayerName, recordBag, needGold);
                 }
 
                 unit.GetComponent<TaskComponentServer>().OnConsignBuy(r_GameStatusResponse.ConsignItemInfo.BagInfo);

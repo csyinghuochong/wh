@@ -2316,6 +2316,7 @@ namespace ET
 
 	}
 
+// 交易服 → 角色逻辑服：求购成交的买方、实际数量及单价，角色逻辑服据此发放资产和保存历史。
 	[Message(InnerOpcode.Consign2M_WantBuyDealResponse)]
 	[ProtoContract]
 	public partial class Consign2M_WantBuyDealResponse: Object, IActorResponse
@@ -2337,6 +2338,84 @@ namespace ET
 
 		[ProtoMember(3)]
 		public int Price { get; set; }
+
+		[ProtoMember(4)]
+		public string BuyerPlayerName { get; set; }
+
+	}
+
+// 角色逻辑服 → 归属交易服：在扣款、交付完成后保存成交快照，普通寄售和求购共用。
+	[ResponseType(nameof(Consign2M_RecordAddResponse))]
+	[Message(InnerOpcode.M2Consign_RecordAddRequest)]
+	[ProtoContract]
+	public partial class M2Consign_RecordAddRequest: Object, IActorRequest
+	{
+		[ProtoMember(90)]
+		public int RpcId { get; set; }
+
+		[ProtoMember(93)]
+		public long ActorId { get; set; }
+
+		[ProtoMember(1)]
+		public long UserId { get; set; }
+
+		[ProtoMember(2)]
+		public ConsignRecordInfo Record { get; set; }
+
+	}
+
+// 交易服 → 角色逻辑服：记录保存及两侧上限裁剪结果；不重复扣款或发放物品。
+	[Message(InnerOpcode.Consign2M_RecordAddResponse)]
+	[ProtoContract]
+	public partial class Consign2M_RecordAddResponse: Object, IActorResponse
+	{
+		[ProtoMember(90)]
+		public int RpcId { get; set; }
+
+		[ProtoMember(91)]
+		public int Error { get; set; }
+
+		[ProtoMember(92)]
+		public string Message { get; set; }
+
+	}
+
+// 角色逻辑服 → 归属交易服：按已登录角色身份查询本人买卖记录。
+	[ResponseType(nameof(Consign2M_RecordListResponse))]
+	[Message(InnerOpcode.M2Consign_RecordListRequest)]
+	[ProtoContract]
+	public partial class M2Consign_RecordListRequest: Object, IActorRequest
+	{
+		[ProtoMember(90)]
+		public int RpcId { get; set; }
+
+		[ProtoMember(93)]
+		public long ActorId { get; set; }
+
+		[ProtoMember(1)]
+		public long UserId { get; set; }
+
+	}
+
+// 交易服 → 角色逻辑服：购买、出售记录分别按成交时间倒序返回，相同时间按记录 ID 倒序。
+	[Message(InnerOpcode.Consign2M_RecordListResponse)]
+	[ProtoContract]
+	public partial class Consign2M_RecordListResponse: Object, IActorResponse
+	{
+		[ProtoMember(90)]
+		public int RpcId { get; set; }
+
+		[ProtoMember(91)]
+		public int Error { get; set; }
+
+		[ProtoMember(92)]
+		public string Message { get; set; }
+
+		[ProtoMember(1)]
+		public List<ConsignRecordInfo> PurchaseRecords = new List<ConsignRecordInfo>();
+
+		[ProtoMember(2)]
+		public List<ConsignRecordInfo> SellRecords = new List<ConsignRecordInfo>();
 
 	}
 
