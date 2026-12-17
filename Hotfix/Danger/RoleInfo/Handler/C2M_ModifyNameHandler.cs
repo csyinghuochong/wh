@@ -46,7 +46,7 @@ namespace ET
                 return;
             }
 
-            List<RoleInfoComponentServer> result = await Game.Scene.GetComponent<DBComponent>().Query<RoleInfoComponentServer>(UnitZoneHelper.GetHomeZone(unit), _account => _account.UserName == request.NewName);
+            List<RoleInfoComponentServer> result = await Game.Scene.GetComponent<DBComponent>().Query<RoleInfoComponentServer>(UnitZoneHelper.GetHomeZone(unit), _account => _account.Id != unit.Id && _account.UserName == request.NewName);
             if (result.Count > 0)
             {
                 response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail);
@@ -64,6 +64,9 @@ namespace ET
             }
 
             roleInfo.UserName = request.NewName;
+            roleInfo.RoleInfo.Name = request.NewName;
+            // 名字与改名消耗一起经缓存服落库，完成后再通知客户端并回复，避免旧名被自己的存档占用。
+            await unit.GetComponent<DBSaveComponent>().UpdateCacheDBAsync();
             roleInfo.UpdateRoleData(UserDataType.Name, request.NewName);
             M2C_RoleDataBroadcast m2C_BroadcastRoleData = new M2C_RoleDataBroadcast();
             m2C_BroadcastRoleData.UnitId = unit.Id;
