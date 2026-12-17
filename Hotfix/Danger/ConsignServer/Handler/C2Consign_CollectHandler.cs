@@ -38,13 +38,6 @@ namespace ET
                 return;
             }
 
-            if (item.UserId == request.UserId)
-            {
-                response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail);
-                reply();
-                return;
-            }
-
             int error = await consignScene.AddCollect(request.UserId, request.ConsignItemInfoId);
             if (error != ErrorCode.ERR_Success)
             {
