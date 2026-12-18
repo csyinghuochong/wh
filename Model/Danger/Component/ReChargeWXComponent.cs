@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Net;
 
 namespace ET
@@ -31,6 +31,6 @@ namespace ET
 
         public HttpListener httpListener; //http监听对象
 
-        public string Order_Url = @"http://172.17.94.24:20003/";      //监听的url
+        public string Order_Url = @"http://172.29.79.115:20003/";      //监听的url
     }
 }

@@ -1,4 +1,4 @@
-﻿using Alipay.AopSdk.Core;
+using Alipay.AopSdk.Core;
 using Alipay.AopSdk.Core.Domain;
 using Alipay.AopSdk.Core.Request;
 using System.Collections.Generic;
@@ -63,7 +63,7 @@ namespace ET
         public IAopClient client;
         public AlipayTradeAppPayRequest request;
 
-        public string HttpListenerUrl = @"http://172.17.94.24:20002/";
+        public string HttpListenerUrl = @"http://172.29.79.115:20002/";
         public string AliPayResultListenerUrl = @"http://weijinggameservertestpay.weijinggame.com:20002/";
         public string AliServerURL = @"https://openapi.alipay.com/gateway.do";
     }

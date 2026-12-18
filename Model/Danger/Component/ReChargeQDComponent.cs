@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net;
@@ -22,7 +22,7 @@ namespace ET
     {
         public string callbackkey = "79732310199972304452069037663031";
         public string md5Key = "16ujpemxehsnxls0eyijzgos41xn6ru7";
-        public string httpListenerUrl = @"http://172.17.94.24:20004/";  //39.96.194.143
+        public string httpListenerUrl = @"http://172.29.79.115:20004/";  //39.96.194.143
         public HttpListener httpListener;
         public object listenLocker = new object();
 
