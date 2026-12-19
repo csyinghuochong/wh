@@ -55,11 +55,22 @@ namespace ET
 
         private async ETTask RunAsync(EventType.AppStart args)
         {
-            Game.Scene.AddComponent<ConfigComponent>();
+            ConfigComponent config = Game.Scene.AddComponent<ConfigComponent>();
             Game.Scene.AddComponent<TimerComponent>();
 
             TimeInfo.Instance.TimeZone = 8;
-            await ConfigComponent.Instance.LoadAsync();
+            // 启动时只提示一次。读取中断或版本校验失败时，VersionHash 为空，原异常继续向上传递。
+            try
+            {
+                await config.LoadAsync();
+            }
+            finally
+            {
+                if (string.IsNullOrEmpty(config.VersionHash))
+                {
+                    Console.WriteLine("【服务端配置校验失败】请检查 Server.Model.dll、Config/Excel 下的配置表和 ConfigVersion.bytes 是否匹配。请全量导表并重新编译服务端后重启。");
+                }
+            }
 
             SkillEditorTreeLoader.Load();
 
