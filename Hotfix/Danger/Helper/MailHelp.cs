@@ -153,7 +153,8 @@ namespace ET
 
         public static async ETTask SendWantBuyItemMail(long userId, BagInfo bagInfo)
         {
-            if (userId <= 0 || bagInfo == null)
+            if (userId <= 0 || bagInfo == null || bagInfo.ItemType <= 0 || bagInfo.ItemID <= 0
+                || bagInfo.ItemNum <= 0 || !ItemTradeStatus.CanGrant(bagInfo.ItemFlags))
             {
                 return;
             }
@@ -161,6 +162,7 @@ namespace ET
             MailInfo mailInfo = new MailInfo();
             mailInfo.Status = 0;
             mailInfo.MailId = IdGenerater.Instance.GenerateId();
+            mailInfo.BelongId = BelongReddot.Belong_10202;
             bagInfo.GetWay = $"{ItemGetWay.PaiMaiBuy}_{TimeHelper.ServerNow()}";
             mailInfo.ItemList.Add(bagInfo);
 
@@ -169,10 +171,10 @@ namespace ET
         }
 
         /// <summary>通过独立资源列表发送大额资源邮件；资源须为 Item 表 IfBag=0 的持久角色资源，数量为正 long，不生成背包附件。</summary>
-        public static async ETTask<int> SendResourceMail(long userId, int itemId, long number)
+        public static async ETTask<int> SendResourceMail(long userId, int itemId, long number, int belongId)
         {
             int dataType = ItemNewHelper.GetItemToUserDataType(ItemBigType.Type_Item, itemId);
-            if (userId <= 0 || number <= 0 || !RoleCurrencyHelper.IsItemCurrency(dataType))
+            if (userId <= 0 || belongId <= 0 || number <= 0 || !RoleCurrencyHelper.IsItemCurrency(dataType))
             {
                 return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Invalid_Data);
             }
@@ -180,6 +182,7 @@ namespace ET
             MailInfo mailInfo = new MailInfo();
             mailInfo.Status = 0;
             mailInfo.MailId = IdGenerater.Instance.GenerateId();
+            mailInfo.BelongId = belongId;
             mailInfo.ResourceList.Add(new IntLongPair { KeyId = itemId, Value = number });
 
             int homeZone = UnitZoneHelper.GetHomeZone(userId);
@@ -537,7 +540,12 @@ namespace ET
                 string getWay = string.IsNullOrEmpty(item.GetWay)
                         ? $"{ItemGetWay.ReceieMail}_{receiveMailTime}"
                         : item.GetWay;
-                bag.OnAddItemData(item, getWay);
+                // 求购成交只有一个附件，入包失败时保留领取资格。多附件不能在部分发放后整封重试。
+                bool added = bag.OnAddItemData(item, getWay);
+                if (!added && mailItems.Count == 1)
+                {
+                    return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail);
+                }
             }
 
             foreach (IntLongPair resource in mailInfo.ResourceList)

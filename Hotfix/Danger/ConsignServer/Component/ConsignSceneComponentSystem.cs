@@ -578,7 +578,7 @@ namespace ET
                 await self.SaveWantBuyData(db);
                 foreach (ConsignWantBuyInfo info in expired)
                 {
-                    await MailHelp.SendResourceMail(info.UserId, UserDataType.Gold, (long)info.Price * info.ItemNum);
+                    await MailHelp.SendResourceMail(info.UserId, UserDataType.Gold, (long)info.Price * info.ItemNum, BelongReddot.Belong_10202);
                 }
             }
         }
@@ -720,7 +720,7 @@ namespace ET
                     }
 
                     db.WantBuyInfos.RemoveAt(i);
-                    MailHelp.SendResourceMail(info.UserId, UserDataType.Gold, (long)info.Price * info.ItemNum).Coroutine();
+                    MailHelp.SendResourceMail(info.UserId, UserDataType.Gold, (long)info.Price * info.ItemNum, BelongReddot.Belong_10202).Coroutine();
                 }
             }
         }

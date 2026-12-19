@@ -26,7 +26,7 @@ namespace ET
                     return;
                 }
 
-                if (bagInfo.ItemID != request.ItemId)
+                if (bagInfo.ItemType <= 0 || request.ItemId <= 0 || bagInfo.ItemID != request.ItemId)
                 {
                     response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Invalid_Data);
                     reply();
