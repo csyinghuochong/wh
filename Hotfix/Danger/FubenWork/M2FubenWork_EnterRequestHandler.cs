@@ -58,6 +58,7 @@ namespace ET
                         }
                         SceneCreatureHelp.CreateSceneRoleById(battleScene, creature.Id);
                     }
+                    battleDungeon.StartFlagTimer();
                     response.FubenId = battleFubenId;
                     response.FubenInstanceId = battleFubenInstanceId;
                     TransferHelper.NoticeFubenCenter(battleScene, 1).Coroutine();

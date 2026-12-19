@@ -2521,6 +2521,8 @@ namespace ET
 
 	}
 
+// 地图服 -> 本场客户端：整场击杀及全部旗点的完整快照，不受 AOI 限制。
+// 玩家正式入场时发送给本人；旗点增删、进度、归属或阵营击杀数变化时广播，Flags 替换客户端旧列表。
 	[Message(OuterOpcode.M2C_BattleInfoResult)]
 	[ProtoContract]
 	public partial class M2C_BattleInfoResult: Object, IActorMessage
@@ -2539,6 +2541,9 @@ namespace ET
 
 		[ProtoMember(5)]
 		public int SceneType { get; set; }
+
+		[ProtoMember(6)]
+		public List<BattleFlagInfo> Flags = new List<BattleFlagInfo>();
 
 	}
 
@@ -3438,41 +3443,18 @@ namespace ET
 
 	}
 
-	[ResponseType(nameof(M2C_BattleFlagResponse))]
-// 客户端 -> 当前地图服：占旗读条完成后请求占领；服务端不计算读条，校验存活、交互距离、目标及阵营后修改归属，并为占领者增加 10 点贡献。
-	[Message(OuterOpcode.C2M_BattleFlagRequest)]
+// 服务端按旗点范围内双方存活玩家人数推进；随 M2C_BattleInfoResult 下发，客户端不提交占领结果。
+	[Message(OuterOpcode.BattleFlagInfo)]
 	[ProtoContract]
-	public partial class C2M_BattleFlagRequest: Object, IActorLocationRequest
+	public partial class BattleFlagInfo: Object
 	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
 		[ProtoMember(1)]
 		public long FlagId { get; set; }
 
 		[ProtoMember(2)]
-		public int ExpectedCamp { get; set; }
+		public int Progress { get; set; }
 
-	}
-
-// 地图服 -> 请求客户端：占领结果；成功后旗子 NumericType.BattleCamp 通过现有单位数值广播同步给可见玩家，个人贡献通过 M2C_BattlePlayersResponse 查询。
-	[Message(OuterOpcode.M2C_BattleFlagResponse)]
-	[ProtoContract]
-	public partial class M2C_BattleFlagResponse: Object, IActorLocationResponse
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(91)]
-		public int Error { get; set; }
-
-		[ProtoMember(92)]
-		public string Message { get; set; }
-
-		[ProtoMember(1)]
-		public long FlagId { get; set; }
-
-		[ProtoMember(2)]
+		[ProtoMember(3)]
 		public int Camp { get; set; }
 
 	}

@@ -1,7 +1,23 @@
+using System;
 using System.Collections.Generic;
 
 namespace ET
 {
+    [Timer(TimerType.BattleSceneTimer)]
+    public class BattleFlagTimer : ATimer<BattleDungeonComponent>
+    {
+        public override void Run(BattleDungeonComponent self)
+        {
+            try
+            {
+                self.TickFlags();
+            }
+            catch (Exception e)
+            {
+                Log.Error(e);
+            }
+        }
+    }
 
     [ObjectSystem]
     public class BattleDungeonComponentAwakeSystem : AwakeSystem<BattleDungeonComponent>
@@ -13,11 +29,194 @@ namespace ET
             self.CampKillNumber_2 = 0;
             self.SendReward = false;
             self.Players.Clear();
+            self.FlagProgresses.Clear();
+            self.FlagTimerId = 0;
+        }
+    }
+
+    [ObjectSystem]
+    public class BattleDungeonComponentDestroySystem : DestroySystem<BattleDungeonComponent>
+    {
+        public override void Destroy(BattleDungeonComponent self)
+        {
+            TimerComponent.Instance.Remove(ref self.FlagTimerId);
         }
     }
 
     public static class BattleDungeonComponentSystem
     {
+        /// <summary>场景旗子创建完成后登记初始中立进度；整场共用一个定时器，每个旗点独立推进。</summary>
+        public static void StartFlagTimer(this BattleDungeonComponent self)
+        {
+            if (self.FlagTimerId != 0 || self.SendReward)
+            {
+                return;
+            }
+
+            foreach (Unit unit in self.DomainScene().GetComponent<UnitComponent>().GetAll())
+            {
+                if (unit.IsDisposed || unit.Type != UnitType.Interaction || unit.ConfigId != BattleHelper.InteractionQiZiId)
+                {
+                    continue;
+                }
+                self.FlagProgresses[unit.Id] = 0;
+            }
+            self.FlagTimerId = TimerComponent.Instance.NewRepeatedTimer(BattleHelper.FlagProgressInterval, TimerType.BattleSceneTimer, self);
+        }
+
+        /// <summary>每 5 秒先清理失效旗点，再逐旗统计本场存活玩家并推进一格；人数相等保持，反推到 0 中立，到 ±10 占领，最后统一广播完整快照。</summary>
+        public static void TickFlags(this BattleDungeonComponent self)
+        {
+            if (self.SendReward)
+            {
+                return;
+            }
+
+            UnitComponent unitComponent = self.DomainScene().GetComponent<UnitComponent>();
+            List<Unit> units = unitComponent.GetAll();
+            bool changed = false;
+            using ListComponent<long> removedFlags = ListComponent<long>.Create();
+            foreach (long flagId in self.FlagProgresses.Keys)
+            {
+                Unit flag = unitComponent.Get(flagId);
+                if (flag == null || flag.IsDisposed || flag.Type != UnitType.Interaction || flag.ConfigId != BattleHelper.InteractionQiZiId)
+                {
+                    removedFlags.Add(flagId);
+                }
+            }
+            foreach (long flagId in removedFlags)
+            {
+                self.FlagProgresses.Remove(flagId);
+                changed = true;
+            }
+
+            foreach (Unit flag in units)
+            {
+                if (flag.IsDisposed || flag.Type != UnitType.Interaction || flag.ConfigId != BattleHelper.InteractionQiZiId)
+                {
+                    continue;
+                }
+
+                if (!self.FlagProgresses.TryGetValue(flag.Id, out int progress))
+                {
+                    self.FlagProgresses.Add(flag.Id, 0);
+                    changed = true;
+                }
+
+                double distance = LDInteractionCategory.Instance.Get(flag.ConfigId).Distance;
+                if (double.IsNaN(distance) || double.IsInfinity(distance) || distance <= 0)
+                {
+                    continue;
+                }
+
+                int camp1Count = 0;
+                int camp2Count = 0;
+                foreach (Unit player in units)
+                {
+                    if (player.IsDisposed || player.Type != UnitType.Player || !self.Players.ContainsKey(player.Id)
+                        || unitComponent.UnitComponents.ContainsKey(player.Id)
+                        || !((player.Position - flag.Position).sqrMagnitude <= distance * distance))
+                    {
+                        continue;
+                    }
+
+                    NumericComponent numeric = player.GetComponent<NumericComponent>();
+                    if (numeric.GetAsInt(NumericType.Now_Dead) != 0 || numeric.GetAsLong(NumericType.HP_Current_8) <= 0)
+                    {
+                        continue;
+                    }
+                    int camp = player.GetBattleCamp();
+                    if (camp == CampEnum.CampPlayer_1)
+                    {
+                        camp1Count++;
+                    }
+                    else if (camp == CampEnum.CampPlayer_2)
+                    {
+                        camp2Count++;
+                    }
+                }
+
+                if (camp1Count == camp2Count)
+                {
+                    continue;
+                }
+
+                int nextProgress = camp1Count > camp2Count ? progress - 1 : progress + 1;
+                nextProgress = Math.Max(-BattleHelper.FlagMaxProgress, Math.Min(BattleHelper.FlagMaxProgress, nextProgress));
+                if (nextProgress == progress)
+                {
+                    continue;
+                }
+
+                self.FlagProgresses[flag.Id] = nextProgress;
+                int nextCamp = flag.GetBattleCamp();
+                if (nextProgress == 0)
+                {
+                    nextCamp = 0;
+                }
+                else if (nextProgress <= -BattleHelper.FlagCaptureProgress)
+                {
+                    nextCamp = CampEnum.CampPlayer_1;
+                }
+                else if (nextProgress >= BattleHelper.FlagCaptureProgress)
+                {
+                    nextCamp = CampEnum.CampPlayer_2;
+                }
+                if (nextCamp != flag.GetBattleCamp())
+                {
+                    flag.GetComponent<NumericComponent>().Set(NumericType.BattleCamp, nextCamp);
+                }
+                changed = true;
+            }
+
+            if (changed)
+            {
+                self.BroadcastBattleInfo();
+            }
+        }
+
+        private static M2C_BattleInfoResult CreateBattleInfo(this BattleDungeonComponent self)
+        {
+            M2C_BattleInfoResult message = self.m2C_BattleInfoResult;
+            message.SceneType = MapTypeEnum.Battle;
+            message.CampKill_1 = self.CampKillNumber_1;
+            message.CampKill_2 = self.CampKillNumber_2;
+            message.Flags.Clear();
+            UnitComponent unitComponent = self.DomainScene().GetComponent<UnitComponent>();
+            foreach (KeyValuePair<long, int> pair in self.FlagProgresses)
+            {
+                Unit flag = unitComponent.Get(pair.Key);
+                if (flag == null || flag.IsDisposed || flag.Type != UnitType.Interaction || flag.ConfigId != BattleHelper.InteractionQiZiId)
+                {
+                    continue;
+                }
+                message.Flags.Add(new BattleFlagInfo() { FlagId = pair.Key, Progress = pair.Value, Camp = flag.GetBattleCamp() });
+            }
+            return message;
+        }
+
+        /// <summary>正式入场后发送全部旗点与击杀快照，离场重进也从服务端恢复当前进度。</summary>
+        public static void SendBattleInfo(this BattleDungeonComponent self, Unit player)
+        {
+            MessageHelper.SendToClient(player, self.CreateBattleInfo());
+        }
+
+        /// <summary>按参战登记向本场全部已落地玩家同步完整快照，不依赖旗子 AOI。</summary>
+        public static void BroadcastBattleInfo(this BattleDungeonComponent self)
+        {
+            M2C_BattleInfoResult message = self.CreateBattleInfo();
+            UnitComponent unitComponent = self.DomainScene().GetComponent<UnitComponent>();
+            foreach (Unit player in unitComponent.GetAll())
+            {
+                if (player.IsDisposed || player.Type != UnitType.Player || !self.Players.ContainsKey(player.Id)
+                    || unitComponent.UnitComponents.ContainsKey(player.Id))
+                {
+                    continue;
+                }
+                MessageHelper.SendToClient(player, message);
+            }
+        }
+
         /// <summary>玩家落地后登记参战信息；本场再次进入仅刷新身份，不重置统计。</summary>
         public static BattlePlayerInfo RegisterPlayer(this BattleDungeonComponent self, Unit player)
         {
@@ -76,49 +275,6 @@ namespace ET
             }
         }
 
-        /// <summary>客户端读条完成后调用；不计读条时长，只接受本场存活玩家在配置交互距离内占领旗子，成功后为占领者增加 10 点贡献。</summary>
-        public static int CaptureFlag(this BattleDungeonComponent self, Unit player, long flagId, int expectedCamp)
-        {
-            int error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail);
-            if (self.SendReward || !BattleHelper.IsBattleScene(self.DomainScene().GetComponent<MapComponent>())
-                || self.GetPlayer(player) != player || !BattleHelper.IsPlayerCamp(player.GetBattleCamp()))
-            {
-                return error;
-            }
-
-            NumericComponent numeric = player.GetComponent<NumericComponent>();
-            if (numeric.GetAsInt(NumericType.Now_Dead) != 0 || numeric.GetAsLong(NumericType.HP_Current_8) <= 0)
-            {
-                return error;
-            }
-
-            Unit flag = self.DomainScene().GetComponent<UnitComponent>().Get(flagId);
-            if (flag == null || flag.IsDisposed || flag.Type != UnitType.Interaction
-                || flag.ConfigId != BattleHelper.InteractionQiZiId
-                || !LDInteractionCategory.Instance.Contain(flag.ConfigId))
-            {
-                return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Invalid_Data);
-            }
-
-            int camp = flag.GetBattleCamp();
-            if ((expectedCamp != 0 && !BattleHelper.IsPlayerCamp(expectedCamp))
-                || camp != expectedCamp || camp == player.GetBattleCamp())
-            {
-                return error;
-            }
-
-            double distance = LDInteractionCategory.Instance.Get(flag.ConfigId).Distance;
-            if (double.IsNaN(distance) || double.IsInfinity(distance) || distance <= 0
-                || (player.Position - flag.Position).sqrMagnitude > distance * distance)
-            {
-                return error;
-            }
-
-            flag.GetComponent<NumericComponent>().Set(NumericType.BattleCamp, player.GetBattleCamp());
-            self.Players[player.Id].Contribution += 10;
-            return ErrorCode.ERR_Success;
-        }
-
         /// <summary>死亡事件先增加死者次数；有效敌方玩家击杀再增加个人及阵营击杀，不推断贡献或奖励。</summary>
         public static void OnKillEvent(this BattleDungeonComponent self, Unit defend, Unit attack)
         {
@@ -142,21 +298,7 @@ namespace ET
             {
                 self.CampKillNumber_2++;
             }
-            List<Unit> units = self.DomainScene().GetComponent<UnitComponent>().GetAll();
-            M2C_BattleInfoResult m2C_Battle = self.m2C_BattleInfoResult;
-            m2C_Battle.SceneType = MapTypeEnum.Battle;
-            m2C_Battle.CampKill_1 = self.CampKillNumber_1;
-            m2C_Battle.CampKill_2 = self.CampKillNumber_2;
-            for (int i = 0; i < units.Count; i++)
-            {
-                if (units[i].Type != UnitType.Player)
-                {
-                    continue;
-                }
-
-                MessageHelper.SendToClient(units[i], m2C_Battle);
-            }
-
+            self.BroadcastBattleInfo();
         }
 
         public static void SendReward(this BattleDungeonComponent self, List<long> Camp1Player, List<long> Camp2Player)
@@ -166,6 +308,7 @@ namespace ET
                 return;
             }
             self.SendReward = true;
+            TimerComponent.Instance.Remove(ref self.FlagTimerId);
             int winCamp = 1;
             if (self.CampKillNumber_1 > self.CampKillNumber_2)
             {

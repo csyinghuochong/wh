@@ -363,7 +363,10 @@ namespace ET
             switch (request.SceneType)
             {
                 case MapTypeEnum.Battle:
-                    scene.GetComponent<BattleDungeonComponent>().RegisterPlayer(unit);
+                    BattleDungeonComponent battle = scene.GetComponent<BattleDungeonComponent>();
+                    battle.RegisterPlayer(unit);
+                    // 角色和 AOI 已发送，再向本人补齐不受 AOI 限制的全部旗点状态。
+                    battle.SendBattleInfo(unit);
                     break;
                 case MapTypeEnum.PetDungeon:
                     return;
