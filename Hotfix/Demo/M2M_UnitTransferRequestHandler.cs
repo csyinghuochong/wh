@@ -75,6 +75,7 @@ namespace ET
                 //客户端收到创建Unit之后会请求数据。 不用通知
 
                 int aoiValue = 0;
+                float bornRotation;
                 switch (request.SceneType)
 				{
 					case (int)MapTypeEnum.PetDungeon:
@@ -85,8 +86,8 @@ namespace ET
 						unit.AddComponent<PathfindingComponent, string>(ldScene.GetNavMeshId());
 						Game.Scene.GetComponent<RecastPathComponent>().Update(ldScene.GetNavMeshId());
 						//更新unit坐标
-						unit.Position = ldScene.GetBornPos(); 
-						unit.Rotation = Quaternion.identity;
+						unit.Position = ldScene.GetBornPos(out bornRotation);
+						unit.Rotation = Quaternion.Euler(0, bornRotation, 0);
 
 						aoiValue = 40 * 1000;
 
@@ -108,8 +109,8 @@ namespace ET
                         }
 						else
 						{
-							unit.Position = dungeonConfig.GetBornPos();
-                            unit.Rotation = Quaternion.Euler(0, (int)dungeonConfig.Born_Rotation, 0);
+							unit.Position = dungeonConfig.GetBornPos(out bornRotation);
+                            unit.Rotation = Quaternion.Euler(0, bornRotation, 0);
                         }
 
 						aoiValue = (CommonHelper.IsInnerNet() ? 100 : 10) * 1000;
@@ -133,8 +134,8 @@ namespace ET
 						unit.AddComponent<PathfindingComponent, string>(scene.GetComponent<MapComponent>().NavMeshId);
 						ldScene = LDSceneCategory.Instance.Get(request.ChapterId);
 						int startIndex = todayCamp == 1 ? 0 : 3;
-						unit.Position = ldScene.GetBornPos();
-						unit.Rotation = Quaternion.identity;
+						unit.Position = ldScene.GetBornPos(out bornRotation);
+						unit.Rotation = Quaternion.Euler(0, bornRotation, 0);
 
 						aoiValue = 4 * 1000;
 
@@ -142,8 +143,8 @@ namespace ET
 					case MapTypeEnum.UnionRace:
 						unit.AddComponent<PathfindingComponent, string>(scene.GetComponent<MapComponent>().NavMeshId);
 						ldScene = LDSceneCategory.Instance.Get(request.ChapterId);
-						unit.Position = ldScene.GetBornPos();
-						unit.Rotation = Quaternion.identity;
+						unit.Position = ldScene.GetBornPos(out bornRotation);
+						unit.Rotation = Quaternion.Euler(0, bornRotation, 0);
 
 						aoiValue = 4 * 1000;
 
@@ -153,10 +154,12 @@ namespace ET
                         ldScene = LDSceneCategory.Instance.Get(request.ChapterId);
 
 					    List<Unit> units =  UnitHelper.GetUnitList(unit.DomainScene(), UnitType.Player );
+						unit.Rotation = Quaternion.identity;
 						if (units.Count == 1)
 						{
 							//第1个人
-							unit.Position = ldScene.GetBornPos();
+							unit.Position = ldScene.GetBornPos(out bornRotation);
+                            unit.Rotation = Quaternion.Euler(0, bornRotation, 0);
 						}
 
 						if (units.Count == 2)
@@ -165,25 +168,18 @@ namespace ET
 							unit.Position = new Vector3(10.07f, 0f, 0.27f);
 						}
 
-						unit.Rotation = Quaternion.identity;
-
                         aoiValue = 6 * 1000;
 
                         break;
                     case MapTypeEnum.OneChallenge:
                         unit.AddComponent<PathfindingComponent, string>(scene.GetComponent<MapComponent>().NavMeshId);
                         ldScene = LDSceneCategory.Instance.Get(request.ChapterId);
-						if (unit.GetParent<UnitComponent>().GetAll().Count == 1)
+                        unit.Position = ldScene.GetBornPos(out bornRotation);
+                        unit.Rotation = Quaternion.Euler(0, bornRotation, 0);
+						if (unit.GetParent<UnitComponent>().GetAll().Count != 1)
                         {
-							//第一个玩家坐标
-							unit.Position = ldScene.GetBornPos();
-                            unit.Rotation = Quaternion.identity;
-                        }
-						else
-						{
                             //第二个玩家坐标
-                            unit.Position = RandomHelper.GetRandomPointInCircle(ldScene.GetBornPos(), 2f);
-                            unit.Rotation = Quaternion.identity;
+                            unit.Position = RandomHelper.GetRandomPointInCircle(unit.Position, 2f);
                         }
 
                         aoiValue = 9 * 1000;
@@ -196,8 +192,8 @@ namespace ET
                     case MapTypeEnum.TrialDungeon:
                         unit.AddComponent<PathfindingComponent, string>(scene.GetComponent<MapComponent>().NavMeshId);
 						ldScene = LDSceneCategory.Instance.Get(request.ChapterId);
-						unit.Position = ldScene.GetBornPos();
-                        unit.Rotation = Quaternion.Euler(0, (float)ldScene.Born_Rotation, 0);
+						unit.Position = ldScene.GetBornPos(out bornRotation);
+                        unit.Rotation = Quaternion.Euler(0, bornRotation, 0);
 
 						aoiValue = 9 * 1000;
 
@@ -210,8 +206,15 @@ namespace ET
                         aoiValue = (CommonHelper.IsInnerNet() ? 400 : 10) * 1000;
 
                         // 登录入口参数为 1 时恢复主城下线位置；副本返回等普通回城使用 Scene 出生点。
-                        unit.Position = request.ParamInfo == "1"
-                            ? unit.GetComponent<RoleInfoComponentServer>().MainCityLogoutPosition.Value : ldScene.GetBornPos();
+                        if (request.ParamInfo == "1")
+                        {
+                            unit.Position = unit.GetComponent<RoleInfoComponentServer>().MainCityLogoutPosition.Value;
+                        }
+                        else
+                        {
+                            unit.Position = ldScene.GetBornPos(out bornRotation);
+                            unit.Rotation = Quaternion.Euler(0, bornRotation, 0);
+                        }
 
 						// 新角色首次进主城优先读取 X~Y~Z~朝向（绕 Y 轴的角度）。
                         if (unit.GetComponent<RoleInfoComponentServer>().PendingBeginnerPoint)

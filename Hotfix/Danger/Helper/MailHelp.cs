@@ -168,26 +168,22 @@ namespace ET
             await SendUserMail(homeZone, userId, mailInfo);
         }
 
-        public static async ETTask SendWantBuyGoldMail(long userId, long goldNum)
+        /// <summary>通过独立资源列表发送大额资源邮件；资源须为 Item 表 IfBag=0 的持久角色资源，数量为正 long，不生成背包附件。</summary>
+        public static async ETTask<int> SendResourceMail(long userId, int itemId, long number)
         {
-            if (userId <= 0 || goldNum <= 0)
+            int dataType = ItemNewHelper.GetItemToUserDataType(ItemBigType.Type_Item, itemId);
+            if (userId <= 0 || number <= 0 || !RoleCurrencyHelper.IsItemCurrency(dataType))
             {
-                return;
+                return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Invalid_Data);
             }
 
             MailInfo mailInfo = new MailInfo();
             mailInfo.Status = 0;
             mailInfo.MailId = IdGenerater.Instance.GenerateId();
-            BagInfo gold = new BagInfo();
-            gold.ItemID = UserDataType.Gold;
-            gold.ItemType = ItemBigType.Type_Item;
-            gold.ItemNum = goldNum > int.MaxValue ? int.MaxValue : (int)goldNum;
-            gold.ItemFlags = ItemTradeStatus.Tradable;
-            gold.GetWay = $"{ItemGetWay.PaiMaiSell}_{TimeHelper.ServerNow()}";
-            mailInfo.ItemList.Add(gold);
+            mailInfo.ResourceList.Add(new IntLongPair { KeyId = itemId, Value = number });
 
             int homeZone = UnitZoneHelper.GetHomeZone(userId);
-            await SendUserMail(homeZone, userId, mailInfo);
+            return await SendUserMail(homeZone, userId, mailInfo);
         }
 
         /// <summary>
@@ -337,6 +333,10 @@ namespace ET
                         GetWay = reward.GetWay,
                     });
                 }
+                foreach (IntLongPair resource in item.ResourceList)
+                {
+                    mailInfo.ResourceList.Add(new IntLongPair { KeyId = resource.KeyId, Value = resource.Value });
+                }
 
                 TrimForNewMail(mailBox.MailInfoList, mailInfo, unit.Id);
                 mailBox.MailInfoList.Add(mailInfo);
@@ -418,15 +418,10 @@ namespace ET
             return null;
         }
 
-        /// <summary>有附件且还没领。</summary>
+        /// <summary>金币或道具附件尚未领取。</summary>
         public static bool HasUnclaimedReward(MailInfo mailInfo)
         {
-            if (mailInfo == null || mailInfo.RewardReceived)
-            {
-                return false;
-            }
-
-            return mailInfo.ItemList != null && mailInfo.ItemList.Count > 0;
+            return mailInfo != null && mailInfo.HasUnclaimedReward();
         }
 
         /// <summary>邮件所属 BelongId。空邮件返回 0。</summary>
@@ -435,41 +430,90 @@ namespace ET
             return mailInfo == null ? 0 : mailInfo.BelongId;
         }
 
-        public static bool GrantMailReward(BagComponentServer bag, MailInfo mailInfo)
+        /// <summary>先验证独立资源数量、各资源总额和原附件容量，再沿用原附件发放并增加额外资源，最后标记整封邮件已领取。</summary>
+        public static int GrantMailReward(BagComponentServer bag, MailInfo mailInfo)
         {
             if (bag == null || !HasUnclaimedReward(mailInfo))
             {
-                return false;
+                return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Invalid_Data);
+            }
+
+            RoleInfoComponentServer role = bag.GetParent<Unit>().GetComponent<RoleInfoComponentServer>();
+            Dictionary<int, long> resourceAmounts = new Dictionary<int, long>();
+            foreach (IntLongPair resource in mailInfo.ResourceList)
+            {
+                if (resource == null || resource.Value <= 0)
+                {
+                    return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Invalid_Data);
+                }
+
+                int dataType = ItemNewHelper.GetItemToUserDataType(ItemBigType.Type_Item, resource.KeyId);
+                if (!RoleCurrencyHelper.IsItemCurrency(dataType))
+                {
+                    return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Invalid_Data);
+                }
+
+                resourceAmounts.TryGetValue(dataType, out long amount);
+                if (resource.Value > long.MaxValue - amount)
+                {
+                    return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Invalid_Data);
+                }
+                resourceAmounts[dataType] = amount + resource.Value;
             }
 
             List<BagInfo> mailItems = mailInfo.ItemList;
             Dictionary<int, int> needByLoc = new Dictionary<int, int>();
-            for (int i = 0; i < mailItems.Count; i++)
+            foreach (BagInfo item in mailItems)
             {
-                BagInfo item = mailItems[i];
                 if (item == null)
                 {
                     continue;
                 }
 
-                if (ItemNewHelper.GetItemToUserDataType(item.ItemType, item.ItemID) != UserDataType.None)
+                int dataType = ItemNewHelper.GetItemToUserDataType(item.ItemType, item.ItemID);
+                if (RoleCurrencyHelper.IsItemCurrency(dataType))
+                {
+                    // 原有资源附件仍走原发放入口，但溢出预检要与新列表合并计算。
+                    resourceAmounts.TryGetValue(dataType, out long amount);
+                    if (item.ItemNum <= 0 || item.ItemNum > long.MaxValue - amount)
+                    {
+                        return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Invalid_Data);
+                    }
+                    resourceAmounts[dataType] = amount + item.ItemNum;
+                    continue;
+                }
+
+                if (dataType != UserDataType.None)
                 {
                     continue;
                 }
 
                 ItemLocType toLoc = ItemNewHelper.GetToItemLocType(item.ItemType, item.ItemID);
-                if (!ItemNewHelper.IsValideBagLoc((int)toLoc)) return false;
+                if (!ItemNewHelper.IsValideBagLoc((int)toLoc))
+                {
+                    return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Invalid_Data);
+                }
                 List<BagInfo> locList = bag.GetItemByLoc(toLoc);
                 int pileSum = ItemNewHelper.GetNewItemPileSum(item);
                 int need = ItemNewHelper.CalcNeedNewCells(locList, item.ItemType, item.ItemID, item.ItemNum, pileSum, item.ItemFlags, item.MakePlayer, item.MakeTime);
                 int locKey = (int)toLoc;
                 if (needByLoc.TryGetValue(locKey, out int exist))
                 {
+                    if (need > int.MaxValue - exist)
+                    {
+                        return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Bag_Full);
+                    }
                     needByLoc[locKey] = exist + need;
+                    continue;
                 }
-                else
+                needByLoc[locKey] = need;
+            }
+
+            foreach (KeyValuePair<int, long> resource in resourceAmounts)
+            {
+                if (resource.Value > long.MaxValue - RoleCurrencyHelper.Get(role.RoleInfo, resource.Key))
                 {
-                    needByLoc[locKey] = need;
+                    return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Invalid_Data);
                 }
             }
 
@@ -477,7 +521,7 @@ namespace ET
             {
                 if (bag.GetBagLeftCell(kv.Key) < kv.Value)
                 {
-                    return false;
+                    return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Bag_Full);
                 }
             }
 
@@ -496,8 +540,13 @@ namespace ET
                 bag.OnAddItemData(item, getWay);
             }
 
+            foreach (IntLongPair resource in mailInfo.ResourceList)
+            {
+                role.UpdateRoleData(resource.KeyId, resource.Value.ToString(), true, ItemGetWay.ReceieMail);
+            }
+
             mailInfo.RewardReceived = true;
-            return true;
+            return ErrorCode.ERR_Success;
         }
 
         /// <summary>

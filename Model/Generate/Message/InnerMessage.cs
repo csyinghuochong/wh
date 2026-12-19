@@ -3549,6 +3549,9 @@ namespace ET
 		[ProtoMember(6)]
 		public int Parasm { get; set; }
 
+		[ProtoMember(7)]
+		public List<IntLongPair> ResourceList = new List<IntLongPair>();
+
 	}
 
 //邮件服 -> 在线角色服：通知存在新的全服邮件；角色服拉取未处理快照，写入邮箱后再推进进度。

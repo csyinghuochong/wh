@@ -45,10 +45,10 @@ namespace ET
                     battleMap.NavMeshId = battleSceneConfig.GetNavMeshId();
                     Game.Scene.GetComponent<RecastPathComponent>().Update(battleMap.NavMeshId);
                     // 默认中立旗在出生点周围 5 米内随机，Y 固定为 2 米，身份以 InteractionQiZiId 为准。
-                    var flagPosition = RandomHelper.GetRandomPointInCircle(battleSceneConfig.GetBornPos(), 5f);
+                    var flagPosition = RandomHelper.GetRandomPointInCircle(battleSceneConfig.GetBornPos(out float bornRotation), 5f);
                     flagPosition.y = 2f;
                     UnitFactory.CreateInteraction(battleScene, 0, BattleHelper.InteractionQiZiId,
-                        flagPosition, (float)battleSceneConfig.Born_Rotation);
+                        flagPosition, bornRotation);
                     // 保留场景表中已经配置且启用的交互物。
                     foreach (LDScene_Creature creature in LDScene_CreatureCategory.Instance.GetAll().Values)
                     {

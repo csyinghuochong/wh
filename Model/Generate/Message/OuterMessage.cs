@@ -9518,6 +9518,9 @@ namespace ET
 		[ProtoMember(14)]
 		public long SendTime { get; set; }
 
+		[ProtoMember(16)]
+		public List<IntLongPair> ResourceList = new List<IntLongPair>();
+
 	}
 
 //客户端 -> 地图服：一键领取当前页签，发放未领奖励并标已读；正常邮件保留，过期或附件 ItemType=0 的旧邮件删除

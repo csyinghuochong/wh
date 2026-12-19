@@ -12,7 +12,15 @@ namespace ET
         {
             using (await CoroutineLockComponent.Instance.Wait(CoroutineLockType.WantBuy, unit.Id))
             {
-                if (request.ItemId <= 0 || request.ItemNum <= 0 || request.Price <= 0)
+                if (request.ItemId <= 0 || request.ItemNum <= 0 || request.ItemNum > ConsignHelper.WantBuyMaxAmount || request.Price <= 0)
+                {
+                    response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Invalid_Data);
+                    reply();
+                    return;
+                }
+
+                long allPrice = (long)request.Price * request.ItemNum;
+                if (allPrice > ConsignHelper.WantBuyMaxCopper)
                 {
                     response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Invalid_Data);
                     reply();
@@ -23,14 +31,6 @@ namespace ET
                 if (!ItemNewHelper.CheckValiedItem(checkItem))
                 {
                     response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Item_NotExist);
-                    reply();
-                    return;
-                }
-
-                long allPrice = (long)request.Price * request.ItemNum;
-                if (allPrice > 10000000 || allPrice <= 0)
-                {
-                    response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Invalid_Data);
                     reply();
                     return;
                 }

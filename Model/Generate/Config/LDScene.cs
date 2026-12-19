@@ -135,7 +135,7 @@ namespace ET
 		public double[] Born_Pos { get; set; }
 		/// <summary>出生 角度</summary>
 		[ProtoMember(19)]
-		public double Born_Rotation { get; set; }
+		public double[] Born_Rotation { get; set; }
 		/// <summary>传送ID</summary>
 		[ProtoMember(20)]
 		public int[] Teleport_Id { get; set; }

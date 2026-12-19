@@ -28,6 +28,14 @@ namespace ET
                 }
 
                 ConsignWantBuyInfo info = db.WantBuyInfos[index];
+                // 在求购锁内按服务器截止时间校验，过期记录不得继续成交或扣减数量。
+                if (info.Time <= TimeHelper.ServerNow())
+                {
+                    response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Item_NotExist);
+                    reply();
+                    return;
+                }
+
                 if (info.UserId == request.SellerUserId)
                 {
                     response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Invalid_Data);

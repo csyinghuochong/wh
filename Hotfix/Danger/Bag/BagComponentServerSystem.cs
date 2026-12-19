@@ -916,6 +916,7 @@ namespace ET
             List<BagInfo> locList = self.GetItemByLoc(toLoc);
             if (self.GetBagLeftCell((int)toLoc) <= 0 || FindBagById(locList, bagInfo.BagInfoID) != null) return false;
             bagInfo.ItemType = itemType;
+            bagInfo.SetTradeStatus(bagInfo.ItemFlags);
             bagInfo.Loc = (int)toLoc;
             if (string.IsNullOrEmpty(bagInfo.GetWay)) bagInfo.GetWay = getType;
             locList.Add(bagInfo);
@@ -955,7 +956,7 @@ namespace ET
             useBagInfo.Loc = bagInfo.Loc;
             useBagInfo.BagInfoID = IdGenerater.Instance.GenerateId();
             useBagInfo.GetWay = bagInfo.GetWay;
-            useBagInfo.ItemFlags = bagInfo.ItemFlags;
+            useBagInfo.SetTradeStatus(bagInfo.ItemFlags);
             useBagInfo.MakePlayer = bagInfo.MakePlayer;
             useBagInfo.MakeTime = bagInfo.MakeTime;
             List<BagInfo> bagList = self.GetItemByLoc((ItemLocType)bagInfo.Loc);
@@ -1198,7 +1199,7 @@ namespace ET
             }
         }
 
-        /// <summary>先叠进已有格子，交易码按共享开关判断并保留已有格子的值；同道具、同制作信息、没满堆才叠。返回需要新开格子的数量。</summary>
+        /// <summary>先叠进已有格子，交易码按共享开关判断，叠加成功后应用 Item 表交易限制；同道具、同制作信息、没满堆才叠。返回需要新开格子的数量。</summary>
         private static int FillExistPile(List<BagInfo> itemList, RewardItem item, int maxPileSum, M2C_RoleBagUpdate bagUpdate, AddItemArg arg)
         {
             int leftNum = item.ItemNum;
@@ -1213,6 +1214,7 @@ namespace ET
                 int room = maxPileSum - bagInfo.ItemNum;
                 int add = leftNum < room ? leftNum : room;
                 bagInfo.ItemNum += add;
+                bagInfo.SetTradeStatus(bagInfo.ItemFlags);
                 leftNum -= add;
                 bagUpdate.BagInfoUpdate.Add(bagInfo);
                 AddResultItem(arg.ResultItems, bagInfo, add);
@@ -1563,6 +1565,23 @@ namespace ET
                 int qianghuaLv = self.GetQiangHuaLevel(caowei);
 
                 equipAttribute.AddRange( equipList[i].BaseAttrList );
+
+                // 装备六维包含基础、鉴定和强化；其余鉴定、强化属性沿用现有汇总规则。
+                foreach (AttributeItem attribute in equipList[i].AppraiseAttrList)
+                {
+                    if (RolePointConvertHelper.IsPointType(attribute.AttributeID))
+                    {
+                        equipAttribute.Add(attribute);
+                    }
+                }
+
+                foreach (KeyValuePair<int, long> attribute in ItemNewHelper.GetEnhance_Attribute(equipList[i]))
+                {
+                    if (RolePointConvertHelper.IsPointType(attribute.Key))
+                    {
+                        equipAttribute.Add(new AttributeItem { AttributeID = attribute.Key, AttributeValue = attribute.Value });
+                    }
+                }
 
                 //获取宝石属性
 

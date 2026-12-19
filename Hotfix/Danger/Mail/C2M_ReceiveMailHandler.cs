@@ -44,9 +44,10 @@ namespace ET
                     return;
                 }
 
-                if (!MailHelp.GrantMailReward(unit.GetComponent<BagComponentServer>(), mailInfo))
+                int error = MailHelp.GrantMailReward(unit.GetComponent<BagComponentServer>(), mailInfo);
+                if (error != ErrorCode.ERR_Success)
                 {
-                    response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Bag_Full);
+                    response.Error = error;
                     reply();
                     return;
                 }

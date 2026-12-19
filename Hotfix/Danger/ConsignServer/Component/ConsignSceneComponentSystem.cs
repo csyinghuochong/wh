@@ -466,7 +466,11 @@ namespace ET
 
             foreach (KeyValuePair<long, DBConsignWantBuy> kv in new List<KeyValuePair<long, DBConsignWantBuy>>(self.WantBuyByItemKey))
             {
-                await self.SaveWantBuyData(kv.Value);
+                await self.CheckWantBuyOverTime(kv.Value);
+                using (await CoroutineLockComponent.Instance.Wait(CoroutineLockType.WantBuy, kv.Key))
+                {
+                    await self.SaveWantBuyData(kv.Value);
+                }
                 if (waitBetweenSaves)
                 {
                     await TimerComponent.Instance.WaitAsync(RandomHelper.RandomNumber(1000, 3000));
@@ -540,6 +544,42 @@ namespace ET
                 }
 
                 self.WantBuyByItemKey[db.Id] = db;
+                await self.CheckWantBuyOverTime(db);
+            }
+        }
+
+        /// <summary>
+        /// 启动、定时存档及列表查询时清理到期求购；与取消、成交共用分桶锁。
+        /// 先移除并保存到期记录，再按剩余数量和单价发退款邮件，避免普通并发请求重复退款。
+        /// </summary>
+        public static async ETTask CheckWantBuyOverTime(this ConsignSceneComponent self, DBConsignWantBuy db)
+        {
+            using (await CoroutineLockComponent.Instance.Wait(CoroutineLockType.WantBuy, db.Id))
+            {
+                long now = TimeHelper.ServerNow();
+                List<ConsignWantBuyInfo> expired = new List<ConsignWantBuyInfo>();
+                for (int i = db.WantBuyInfos.Count - 1; i >= 0; --i)
+                {
+                    ConsignWantBuyInfo info = db.WantBuyInfos[i];
+                    if (info.Time > now)
+                    {
+                        continue;
+                    }
+
+                    expired.Add(info);
+                    db.WantBuyInfos.RemoveAt(i);
+                }
+
+                if (expired.Count == 0)
+                {
+                    return;
+                }
+
+                await self.SaveWantBuyData(db);
+                foreach (ConsignWantBuyInfo info in expired)
+                {
+                    await MailHelp.SendResourceMail(info.UserId, UserDataType.Gold, (long)info.Price * info.ItemNum);
+                }
             }
         }
 
@@ -561,7 +601,8 @@ namespace ET
                 return new List<ConsignWantBuyInfo>();
             }
 
-            return new List<ConsignWantBuyInfo>(db.WantBuyInfos);
+            long now = TimeHelper.ServerNow();
+            return db.WantBuyInfos.FindAll(info => info.Time > now);
         }
 
         public static List<ConsignWantBuyInfo> GetWantBuyList(this ConsignSceneComponent self, long userId)
@@ -572,6 +613,7 @@ namespace ET
                 return result;
             }
 
+            long now = TimeHelper.ServerNow();
             foreach (DBConsignWantBuy db in self.WantBuyByItemKey.Values)
             {
                 if (db?.WantBuyInfos == null)
@@ -582,7 +624,7 @@ namespace ET
                 for (int i = 0; i < db.WantBuyInfos.Count; i++)
                 {
                     ConsignWantBuyInfo info = db.WantBuyInfos[i];
-                    if (info == null || info.UserId != userId)
+                    if (info == null || info.UserId != userId || info.Time <= now)
                     {
                         continue;
                     }
@@ -678,7 +720,7 @@ namespace ET
                     }
 
                     db.WantBuyInfos.RemoveAt(i);
-                    MailHelp.SendWantBuyGoldMail(info.UserId, (long)info.Price * info.ItemNum).Coroutine();
+                    MailHelp.SendResourceMail(info.UserId, UserDataType.Gold, (long)info.Price * info.ItemNum).Coroutine();
                 }
             }
         }

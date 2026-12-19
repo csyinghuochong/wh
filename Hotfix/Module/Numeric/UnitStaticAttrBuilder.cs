@@ -70,12 +70,32 @@ namespace ET
             return -1;
         }
 
-        /// <summary>职业初始属性 + 当前装备属性。</summary>
-        public static void MergeOccupationAndEquip(Unit unit, int occ, Dictionary<int, long> dic)
+        /// <summary>先将装备六维并入本次换算点数，并单独保存显示加成；其余属性合入静态分项，不写玩家已分配点数。</summary>
+        public static void MergeOccupationAndEquip(Unit unit, int occ, int[] pointValues, Dictionary<int, long> dic)
         {
+            NumericConvert.MergeAttributes(LDOccupationCategory.Instance.GetOccInitAttribute(occ), dic);
             List<AttributeItem> items = new List<AttributeItem>();
-            items.AddRange(LDOccupationCategory.Instance.GetOccInitAttribute(occ));
             unit.GetComponent<BagComponentServer>().GetEquipAttribute(items);
+            int[] equipPoints = new int[RoleAddPointHelper.PointNumericTypes.Length];
+            for (int i = items.Count - 1; i >= 0; i--)
+            {
+                AttributeItem item = items[i];
+                int pointIndex = GetPointIndex(item.AttributeID);
+                if (pointIndex < 0)
+                {
+                    continue;
+                }
+
+                equipPoints[pointIndex] += (int)item.AttributeValue;
+                items.RemoveAt(i);
+            }
+
+            for (int i = 0; i < equipPoints.Length; i++)
+            {
+                pointValues[i] += equipPoints[i];
+                dic[NumericType.EquipPointBase + RoleAddPointHelper.PointNumericTypes[i]] = equipPoints[i];
+            }
+
             NumericConvert.MergeAttributes(items, dic);
         }
 

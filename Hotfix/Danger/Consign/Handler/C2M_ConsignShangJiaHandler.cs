@@ -21,7 +21,7 @@ namespace ET
 					return;
 				}
 				long allprice = (long)request.ConsignItemInfo.BagInfo.ItemNum * request.ConsignItemInfo.Price;
-                if (allprice > 10000000 || allprice < 0)
+                if (allprice < 0)
                 {
                     Log.Error($"C2M_PaiMaiSellRequest 2");
                     response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Invalid_Data);

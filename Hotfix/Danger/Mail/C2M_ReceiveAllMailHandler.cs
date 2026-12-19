@@ -47,9 +47,10 @@ namespace ET
 
                     if (MailHelp.HasUnclaimedReward(mailInfo))
                     {
-                        if (!MailHelp.GrantMailReward(bag, mailInfo))
+                        int error = MailHelp.GrantMailReward(bag, mailInfo);
+                        if (error != ErrorCode.ERR_Success)
                         {
-                            response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Bag_Full);
+                            response.Error = error;
                             break;
                         }
 

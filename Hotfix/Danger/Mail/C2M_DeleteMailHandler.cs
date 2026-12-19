@@ -29,6 +29,13 @@ namespace ET
                     return;
                 }
 
+                if (mailInfo.ResourceList.Count > 0 && !mailInfo.RewardReceived)
+                {
+                    response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Mail_No_Delete);
+                    reply();
+                    return;
+                }
+
                 dBMailInfo.MailInfoList.Remove(mailInfo);
                 await DBHelper.SaveComponent(zone, unit.Id, dBMailInfo);
             }

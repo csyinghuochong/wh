@@ -24,12 +24,12 @@ namespace ET
             // 1. 清静态分项/一级结果（保留加点、运行时状态、战斗 Buff）
             numeric.ResetProperty();
 
-            // 2. 职业初始属性 + 已穿装备属性
-            Dictionary<int, long> staticAttrs = new Dictionary<int, long>();
-            UnitStaticAttrBuilder.MergeOccupationAndEquip(unit, roleInfo.Occ, staticAttrs);
-
-            // 3. 角色六维点数 + 称号 + 已激活坐骑折算点：坐骑点数不受骑乘状态影响
+            // 2. 先读取角色自身六维，再并入装备六维和职业、装备的其他属性。
             int[] pointValues = UnitStaticAttrBuilder.CalcTotalPointValues(numeric, roleInfo.Lv);
+            Dictionary<int, long> staticAttrs = new Dictionary<int, long>();
+            UnitStaticAttrBuilder.MergeOccupationAndEquip(unit, roleInfo.Occ, pointValues, staticAttrs);
+
+            // 3. 并入称号与已激活坐骑折算点：坐骑点数不受骑乘状态影响。
             UnitStaticAttrBuilder.MergeTitleAttributes(unit, pointValues, staticAttrs);
             UnitStaticAttrBuilder.MergeMountAttributes(unit, pointValues, staticAttrs);
 
@@ -52,7 +52,7 @@ namespace ET
 
         }
 
-        /// <summary>快照 ForwardMap 一级属性存储值（Reset 前调用）。</summary>
+        /// <summary>快照一级属性与装备六维加成（Reset 前调用）。</summary>
         private static Dictionary<int, long> SnapshotBaseAttrs(NumericComponent numeric)
         {
             Dictionary<int, long> snap = new Dictionary<int, long>(AttrConfigManager.ForwardMap.Count);
@@ -61,11 +61,17 @@ namespace ET
                 snap[baseAttr] = numeric.GetStoredValue(baseAttr);
             }
 
+            foreach (int pointType in RoleAddPointHelper.PointNumericTypes)
+            {
+                int numericType = NumericType.EquipPointBase + pointType;
+                snap[numericType] = numeric.GetStoredValue(numericType);
+            }
+
             return snap;
         }
 
         /// <summary>
-        /// 对比快照，只同步有变化的一级属性存储值；全无变化则不发包。
+        /// 对比快照，只同步有变化的一级属性与装备六维加成；全无变化则不发包。
         /// 必须发 GetStoredValue（NumericDic 原值：固定原样、千分比已是 ×1000），客户端 SetValueNoSync 直接写入。
         /// </summary>
         private static void SendChangedBaseAttributeListUpdate(Unit unit, NumericComponent numeric, Dictionary<int, long> before)
@@ -78,6 +84,18 @@ namespace ET
                 if (before == null || !before.TryGetValue(baseAttr, out long old) || old != now)
                 {
                     ks.Add(baseAttr);
+                    vs.Add(now);
+                }
+            }
+
+            // 装备六维独立同步，包含卸装后的 0；客户端不重新汇总装备，也不覆盖自由点。
+            foreach (int pointType in RoleAddPointHelper.PointNumericTypes)
+            {
+                int numericType = NumericType.EquipPointBase + pointType;
+                long now = numeric.GetStoredValue(numericType);
+                if (before == null || !before.TryGetValue(numericType, out long old) || old != now)
+                {
+                    ks.Add(numericType);
                     vs.Add(now);
                 }
             }

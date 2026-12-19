@@ -85,42 +85,42 @@ namespace ET
             return items;
         }
 
-        /// <summary>
-        /// 全服邮件
-        /// </summary>
-        public static async ETTask<int> OnServerMail(this MailSceneComponent self, M2E_GMEMailSendRequest request, List<BagInfo> items)
-        {
-            int mailId;
-            using (await CoroutineLockComponent.Instance.Wait(CoroutineLockType.EMail, -self.DomainZone()))
-            {
-                int maxId = self.GetMaxMaild();
-                if (maxId == int.MaxValue)
-                {
-                    return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail);
-                }
+        ///// <summary>
+        ///// 全服邮件
+        ///// </summary>
+        //public static async ETTask<int> OnServerMail(this MailSceneComponent self, M2E_GMEMailSendRequest request, List<BagInfo> items)
+        //{
+        //    int mailId;
+        //    using (await CoroutineLockComponent.Instance.Wait(CoroutineLockType.EMail, -self.DomainZone()))
+        //    {
+        //        int maxId = self.GetMaxMaild();
+        //        if (maxId == int.MaxValue)
+        //        {
+        //            return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail);
+        //        }
 
-                mailId = maxId + 1;
-                DBServerMailInfo snapshot = new DBServerMailInfo
-                {
-                    Id = self.dBServerMailInfo.Id,
-                    ServerMailList = new Dictionary<int, ServerMailItem>(self.dBServerMailInfo.ServerMailList),
-                };
-                snapshot.ServerMailList.Add(mailId, new ServerMailItem
-                {
-                    MailType = request.MailType,
-                    ItemList = items,
-                    ParasmNew = request.Title,
-                    ServerMailIId = mailId,
-                });
+        //        mailId = maxId + 1;
+        //        DBServerMailInfo snapshot = new DBServerMailInfo
+        //        {
+        //            Id = self.dBServerMailInfo.Id,
+        //            ServerMailList = new Dictionary<int, ServerMailItem>(self.dBServerMailInfo.ServerMailList),
+        //        };
+        //        snapshot.ServerMailList.Add(mailId, new ServerMailItem
+        //        {
+        //            MailType = request.MailType,
+        //            ItemList = items,
+        //            ParasmNew = request.Title,
+        //            ServerMailIId = mailId,
+        //        });
 
-                // 先保存，再发布给登录补发和在线通知；保存失败时不暴露未落库的邮件。
-                await DBHelper.SaveComponent(self.DomainZone(), self.DomainZone(), snapshot);
-                self.dBServerMailInfo.ServerMailList = snapshot.ServerMailList;
-            }
+        //        // 先保存，再发布给登录补发和在线通知；保存失败时不暴露未落库的邮件。
+        //        await DBHelper.SaveComponent(self.DomainZone(), self.DomainZone(), snapshot);
+        //        self.dBServerMailInfo.ServerMailList = snapshot.ServerMailList;
+        //    }
 
-            self.SendAllOnLineMail(mailId).Coroutine();
-            return ErrorCode.ERR_Success;
-        }
+        //    self.SendAllOnLineMail(mailId).Coroutine();
+        //    return ErrorCode.ERR_Success;
+        //}
 
         public static async ETTask SendAllOnLineMail(this MailSceneComponent self, int serverMailId)
         {

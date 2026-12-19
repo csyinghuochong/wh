@@ -22,7 +22,7 @@ namespace ET
 
             if (request.UserName == "0")
             {
-                response.Error = await scene.GetComponent<MailSceneComponent>().OnServerMail(request, items);
+               // response.Error = await scene.GetComponent<MailSceneComponent>().OnServerMail(request, items);
                 reply();
                 return;
             }
