@@ -38,39 +38,45 @@ namespace ET
                 return !valid;
             }
 
-            long mastaerAttackId = attackRecordComponent.PetLockId;
-            Unit enemyUnit = aiComponent.UnitComponent.Get(mastaerAttackId);
-            if (enemyUnit == null || enemyUnit.IsDisposed || !unit.IsCanAttackUnit(enemyUnit))
+            Unit enemyUnit = GetAttackTarget(aiComponent, master, attackRecordComponent.PetLockId)
+                ?? GetAttackTarget(aiComponent, master, attackRecordComponent.AttackingId)
+                ?? GetAttackTarget(aiComponent, master, attackRecordComponent.BeAttackId)
+                ?? GetAttackTarget(aiComponent, master, aiComponent.TargetID);
+            aiComponent.TargetID = enemyUnit?.Id ?? 0;
+            return enemyUnit == null;
+        }
+
+        // 用追击节点的攻击站位检查主人距离，避免宠物回撤后再次追出界。远程宠物能在界内出手时保留目标。
+        private static Unit GetAttackTarget(AIComponent ai, Unit master, long id)
+        {
+            if (id == 0)
             {
-                mastaerAttackId = attackRecordComponent.AttackingId;
-                enemyUnit = aiComponent.UnitComponent.Get(mastaerAttackId);
-            }
-            if (enemyUnit == null || enemyUnit.IsDisposed || !unit.IsCanAttackUnit(enemyUnit))
-            {
-                mastaerAttackId = attackRecordComponent.BeAttackId;
-                enemyUnit = aiComponent.UnitComponent.Get(mastaerAttackId);
-            }
-            if (enemyUnit == null || enemyUnit.IsDisposed || !unit.IsCanAttackUnit(enemyUnit))
-            {
-                enemyUnit = aiComponent.UnitComponent.Get(aiComponent.TargetID);
-            }
-            if (enemyUnit == null || enemyUnit.IsDisposed || !unit.IsCanAttackUnit(enemyUnit))
-            {
-                aiComponent.TargetID = 0;
-                return true;
+                return null;
             }
 
-            aiComponent.TargetID = enemyUnit.Id;
-            return false;
+            Unit target = ai.UnitComponent.Get(id);
+            if (target == null || target.IsDisposed || !ai.Unit.IsCanAttackUnit(target))
+            {
+                return null;
+            }
+
+            if (ai.Unit.Type == UnitType.Pet && ai.LoseAggro > 0
+                && PositionHelper.Distance2D(master.Position, AIChaseStandHelper.GetStandPosition(ai, target)) > ai.LoseAggro)
+            {
+                return null;
+            }
+            return target;
         }
 
         public static Vector3 GetFollowPosition(Unit unit, Unit master)
         {
-            //Vector3 cur = unit.Position;
-            //Vector3 tar = master.Position;
-            //Vector3 dir = (cur - tar).normalized;
-            //tar = tar + (1f * dir);
             Vector3 dir = unit.Position - master.Position;
+            if (unit.Type == UnitType.Pet)
+            {
+                dir.y = 0f;
+                return master.Position + dir.normalized;
+            }
+
             float ange = Mathf.Rad2Deg(Mathf.Atan2(dir.x, dir.z));
             float addg = unit.Id % 10 * (unit.Id % 2 == 0 ? 5 : -5);
             addg += RandomHelper.RandFloat() * 5f;
@@ -84,6 +90,9 @@ namespace ET
             Unit unit = aiComponent.GetParent<Unit>();
             long masterid = unit.MasterId;
             NumericComponent numericComponent = unit.GetComponent<NumericComponent>();
+            MoveComponent move = unit.GetComponent<MoveComponent>();
+            Vector3 lastMasterPosition = Vector3.zero;
+            float lastDistance = 0f;
             unit.Stop();
 
             if (aiComponent.IsRetreat != 0)
@@ -114,21 +123,30 @@ namespace ET
                 }
 
                 int errorCode = unit.GetComponent<StateComponent>().CanMove();
-                float distacne = PositionHelper.Distance2D(unit.Position, master.Position);
+                float distance = PositionHelper.Distance2D(unit.Position, master.Position);
 
-                if (aiComponent.IsRetreat > 0 && distacne < 1.5f)
+                if (aiComponent.IsRetreat > 0 && distance < 1.5f)
                 {
                     aiComponent.IsRetreat = 0;
                 }
 
-                if (distacne > 1.5f && errorCode == ErrorCode.ERR_Success)
+                if (distance <= 1.5f || errorCode != ErrorCode.ERR_Success)
                 {
+                    lastDistance = 0f;
+                    if (!move.IsArrived())
+                    {
+                        unit.Stop(errorCode == ErrorCode.ERR_Success ? MoveStopType.Normal : MoveStopType.SyncPosition);
+                    }
+                }
+                // 主人没移动时让宠物走完原路径。若走完仍未靠近，等主人移动后再寻路，避免在导航边界反复折返。
+                else if (unit.Type != UnitType.Pet || lastDistance == 0f
+                    || PositionHelper.Distance2D(lastMasterPosition, master.Position) > 0.5f
+                    || (move.IsArrived() && distance < lastDistance))
+                {
+                    lastMasterPosition = master.Position;
+                    lastDistance = distance;
                     Vector3 nextTarget = GetFollowPosition(unit, master);
                     unit.FindPathMoveToAsync(nextTarget, cancellationToken, false).Coroutine();
-                }
-                else if (!unit.GetComponent<MoveComponent>().IsArrived())
-                {
-                    unit.Stop(errorCode == ErrorCode.ERR_Success ? MoveStopType.Normal : MoveStopType.SyncPosition);
                 }
                 bool result = await TimerComponent.Instance.WaitAsync(200, cancellationToken);
                 if (!result)
