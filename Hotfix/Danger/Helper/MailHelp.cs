@@ -5,6 +5,7 @@ namespace ET
 {
     public static class MailHelp
     {
+        private const long ConsignMailLifetime = 30 * TimeHelper.OneDay;
 
         /// <summary>后台附件：类型~ID~数量~交易码，多项用|分隔；缺少或空第四段按0处理，展示码0/19不可发放。</summary>
         public static bool TryGetGMMailItems(string itemList, out List<BagInfo> items)
@@ -81,97 +82,70 @@ namespace ET
             await SendUserMail(UnitZoneHelper.GetHomeZone(consignItem.TargetUserId), consignItem.TargetUserId, mailInfo);
         }
 
-        /// <summary>
-        /// 登录时按配置的游戏日切点检查一次交易暂存区，只对本人的过期商品生成提醒邮件。
-        /// 检查进度和邮件一起保存；没有过期商品也记下首次检查，机器人跳过。此过程不发放或取回暂存资产。
-        /// </summary>
-        /// <returns>0 表示已检查或本游戏日已经检查过；非 0 为邮箱读取或交易服查询错误。</returns>
-        public static async ETTask<int> SyncConsignStorageMails(Unit unit)
+        private static MailInfo CreateConsignRewardMail(long mailId)
         {
-            if (unit.IsRobot())
+            long now = TimeHelper.ServerNow();
+            return new MailInfo
             {
-                return ErrorCode.ERR_Success;
-            }
-
-            using (await CoroutineLockComponent.Instance.Wait(CoroutineLockType.Received, unit.Id))
-            {
-                int zone = UnitZoneHelper.GetHomeZone(unit);
-                DBMailInfo mailBox = await DBHelper.GetComponent<DBMailInfo>(zone, unit.Id);
-                if (mailBox == null)
-                {
-                    return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Login_Unregister);
-                }
-
-                long now = TimeHelper.ServerNow();
-                if (mailBox.ConsignLoginCheckTime > 0 && ActivityHelper.IsSameGameResetDay(mailBox.ConsignLoginCheckTime, now))
-                {
-                    return ErrorCode.ERR_Success;
-                }
-
-                Consign2M_StorageResponse storage = await ConsignStorageHelper.RequestStorage(unit);
-                if (storage.Error != ErrorCode.ERR_Success)
-                {
-                    return storage.Error;
-                }
-
-                ApplyConsignStorageMails(mailBox, storage.Items, unit.Id, now);
-                await DBHelper.SaveComponent(zone, unit.Id, mailBox);
-                return ErrorCode.ERR_Success;
-            }
+                MailId = mailId,
+                BelongId = BelongReddot.Belong_10202,
+                SendTime = now,
+                ValidTime = now + ConsignMailLifetime,
+            };
         }
 
-        /// <summary>
-        /// 将本次登录查询到的本人过期商品转为 Mail_Exchange_Failure 通知，模板参数 0 为商品名字，邮件不带附件。
-        /// 本方法只更新内存邮箱和检查时间，调用方负责每日判重、加锁和保存。
-        /// </summary>
-        /// <param name="mailBox">当前角色的邮箱及上次暂存检查进度。</param>
-        /// <param name="items">交易服返回的暂存快照；成交收益及非本人记录不会生成过期提醒。</param>
-        /// <param name="unitId">当前角色 ID，用于核对记录归属。</param>
-        /// <param name="now">本次检查的服务器毫秒时间戳，用于记录检查时间和邮件发送时间。</param>
-        private static void ApplyConsignStorageMails(DBMailInfo mailBox, List<ConsignStorageInfo> items, long unitId, long now)
+        private static bool CanMailConsignItem(BagInfo item)
         {
-            foreach (ConsignStorageInfo item in items)
-            {
-                if (!item.ExpiredItem || item.UserId != unitId)
-                {
-                    continue;
-                }
+            return item != null && item.ItemType > 0 && item.ItemID > 0 && item.ItemNum > 0
+                && ItemTradeStatus.CanGrant(item.ItemFlags);
+        }
 
-                MailInfo mailInfo = new MailInfo();
-                mailInfo.MailId = IdGenerater.Instance.GenerateId();
-                mailInfo.ConfigId = LDMailCategory.Instance.GetMailByKey(MailKey.Mail_Exchange_Failure);
-                mailInfo.BelongId = mailInfo.GetBelongId();
-                mailInfo.SendTime = now;
-                mailInfo.ParamList.Add(ItemNewHelper.GetItemName(item.BagInfo, CommonHelper.GetVersionMode()));
-                TrimForNewMail(mailBox.MailInfoList, mailInfo, unitId);
-                mailBox.MailInfoList.Add(mailInfo);
+        /// <summary>过期商品以原上架 ID 作为邮件 ID，货架保存失败后重试时可识别已投递的邮件。</summary>
+        public static async ETTask<int> SendExpiredConsignMail(ConsignItemInfo item)
+        {
+            if (item.Id <= 0 || item.UserId <= 0 || !CanMailConsignItem(item.BagInfo))
+            {
+                return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Invalid_Data);
             }
 
-            // 没有暂存商品也记下首次检查，避免当天后续登录补发。
-            mailBox.ConsignLoginCheckTime = now;
+            MailInfo mail = CreateConsignRewardMail(item.Id);
+            mail.ConfigId = LDMailCategory.Instance.GetMailByKey(MailKey.Mail_Exchange_Failure);
+            mail.ParamList.Add(ItemNewHelper.GetItemName(item.BagInfo, CommonHelper.GetVersionMode()));
+            BagInfo attachment = CloneHelper.DeepClone(item.BagInfo);
+            attachment.GetWay = $"{ItemGetWay.XiaJia}_{mail.SendTime}";
+            mail.ItemList.Add(attachment);
+            return await SendUserMail(UnitZoneHelper.GetHomeZone(item.UserId), item.UserId, mail, allowOverLimit: true);
         }
 
         public static async ETTask SendWantBuyItemMail(long userId, BagInfo bagInfo)
         {
-            if (userId <= 0 || bagInfo == null || bagInfo.ItemType <= 0 || bagInfo.ItemID <= 0
-                || bagInfo.ItemNum <= 0 || !ItemTradeStatus.CanGrant(bagInfo.ItemFlags))
+            if (userId <= 0 || !CanMailConsignItem(bagInfo))
             {
                 return;
             }
 
-            MailInfo mailInfo = new MailInfo();
-            mailInfo.Status = 0;
-            mailInfo.MailId = IdGenerater.Instance.GenerateId();
-            mailInfo.BelongId = BelongReddot.Belong_10202;
-            bagInfo.GetWay = $"{ItemGetWay.PaiMaiBuy}_{TimeHelper.ServerNow()}";
+            MailInfo mailInfo = CreateConsignRewardMail(IdGenerater.Instance.GenerateId());
+            bagInfo.GetWay = $"{ItemGetWay.PaiMaiBuy}_{mailInfo.SendTime}";
             mailInfo.ItemList.Add(bagInfo);
 
             int homeZone = UnitZoneHelper.GetHomeZone(userId);
-            await SendUserMail(homeZone, userId, mailInfo);
+            await SendUserMail(homeZone, userId, mailInfo, allowOverLimit: true);
+        }
+
+        /// <summary>按剩余求购量退款，沿用求购 ID，重试时能识别已发送的邮件。</summary>
+        public static async ETTask<int> SendWantBuyRefundMail(ConsignWantBuyInfo info)
+        {
+            if (info.Id <= 0 || info.Price <= 0 || info.ItemNum <= 0)
+            {
+                return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Invalid_Data);
+            }
+
+            return await SendResourceMail(info.UserId, UserDataType.Gold, (long)info.Price * info.ItemNum,
+                BelongReddot.Belong_10202, info.Id);
         }
 
         /// <summary>通过独立资源列表发送大额资源邮件；资源须为 Item 表 IfBag=0 的持久角色资源，数量为正 long，不生成背包附件。</summary>
-        public static async ETTask<int> SendResourceMail(long userId, int itemId, long number, int belongId)
+        public static async ETTask<int> SendResourceMail(long userId, int itemId, long number, int belongId, long mailId = 0)
         {
             int dataType = ItemNewHelper.GetItemToUserDataType(ItemBigType.Type_Item, itemId);
             if (userId <= 0 || belongId <= 0 || number <= 0 || !RoleCurrencyHelper.IsItemCurrency(dataType))
@@ -179,14 +153,13 @@ namespace ET
                 return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Invalid_Data);
             }
 
-            MailInfo mailInfo = new MailInfo();
-            mailInfo.Status = 0;
-            mailInfo.MailId = IdGenerater.Instance.GenerateId();
-            mailInfo.BelongId = belongId;
+            long id = mailId > 0 ? mailId : IdGenerater.Instance.GenerateId();
+            bool isConsign = belongId == BelongReddot.Belong_10202;
+            MailInfo mailInfo = isConsign ? CreateConsignRewardMail(id) : new MailInfo { MailId = id, BelongId = belongId };
             mailInfo.ResourceList.Add(new IntLongPair { KeyId = itemId, Value = number });
 
             int homeZone = UnitZoneHelper.GetHomeZone(userId);
-            return await SendUserMail(homeZone, userId, mailInfo);
+            return await SendUserMail(homeZone, userId, mailInfo, allowOverLimit: isConsign);
         }
 
         /// <summary>
@@ -341,7 +314,7 @@ namespace ET
                     mailInfo.ResourceList.Add(new IntLongPair { KeyId = resource.KeyId, Value = resource.Value });
                 }
 
-                TrimForNewMail(mailBox.MailInfoList, mailInfo, unit.Id);
+                TrimForNewMail(mailBox.MailInfoList, mailInfo);
                 mailBox.MailInfoList.Add(mailInfo);
                 changed = true;
             }
@@ -352,30 +325,31 @@ namespace ET
             return changed;
         }
 
-        //指定玩家发送邮件
-        public static async ETTask<int> SendUserMail(int zone,long userID, MailInfo mailInfo )
+        /// <summary>按收件人串行写入。允许超限时仍清理过期邮件，保留其余邮件。</summary>
+        public static async ETTask<int> SendUserMail(int zone, long userID, MailInfo mailInfo, bool allowOverLimit = false)
         {
-            DBMailInfo dBMainInfo = await DBHelper.GetComponent<DBMailInfo>(zone, userID);
-            if (dBMainInfo == null)
+            using CoroutineLock mailLock = await CoroutineLockComponent.Instance.Wait(CoroutineLockType.Received, userID);
+            DBMailInfo mailBox = await DBHelper.GetComponent<DBMailInfo>(zone, userID);
+            if (mailBox == null)
             {
                 return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Login_Unregister);
             }
 
-            List<MailInfo> mailinfolist = dBMainInfo.MailInfoList;
-            if (mailInfo.BelongId <= 0)
+            List<MailInfo> mails = mailBox.MailInfoList;
+            if (allowOverLimit && mailInfo.MailId > 0 && FindMail(mails, mailInfo.MailId) != null)
             {
-                mailInfo.BelongId = mailInfo.GetBelongId();
+                return ErrorCode.ERR_Success;
             }
 
+            mailInfo.BelongId = mailInfo.GetBelongId();
             if (mailInfo.SendTime <= 0)
             {
                 mailInfo.SendTime = TimeHelper.ServerNow();
             }
 
-            TrimForNewMail(mailinfolist, mailInfo, userID);
-            mailinfolist.Add(mailInfo);
-
-            await DBHelper.SaveComponent(zone, userID, dBMainInfo);
+            TrimForNewMail(mails, mailInfo, allowOverLimit);
+            mails.Add(mailInfo);
+            await DBHelper.SaveComponent(zone, userID, mailBox);
             return ErrorCode.ERR_Success;
         }
 
@@ -557,11 +531,8 @@ namespace ET
             return ErrorCode.ERR_Success;
         }
 
-        /// <summary>
-        /// 新邮件入库前：先删过期，再按该邮件所属页签腾位。
-        /// 优先删最老的【没有奖励 / 奖励已领取】；该页签全是未领奖励时，删最老的一封。
-        /// </summary>
-        public static void TrimForNewMail(List<MailInfo> mailList, MailInfo newMail, long userId)
+        /// <summary>先删过期邮件。普通邮件只淘汰同页签最老的无奖励或已领取邮件。</summary>
+        public static void TrimForNewMail(List<MailInfo> mailList, MailInfo newMail, bool allowOverLimit = false)
         {
             if (mailList == null)
             {
@@ -569,24 +540,24 @@ namespace ET
             }
 
             RemoveExpiredMails(mailList, TimeHelper.ServerNow());
-            int belongId = GetBelongId(newMail);
-            int maxNum = LDGlobalValueCategory.Instance.MailMaxNum;
-            int count = CountTab(mailList, belongId);
-            while (count >= maxNum)
+            if (allowOverLimit)
             {
-                int index = FindEvictIndex(mailList, belongId);
-                if (index < 0)
+                return;
+            }
+
+            int belongId = GetBelongId(newMail);
+            int count = CountTab(mailList, belongId);
+            int maxNum = LDGlobalValueCategory.Instance.MailMaxNum;
+            for (int i = 0; i < mailList.Count && count >= maxNum;)
+            {
+                MailInfo mail = mailList[i];
+                if (GetBelongId(mail) != belongId || HasUnclaimedReward(mail))
                 {
-                    break;
+                    i++;
+                    continue;
                 }
 
-                MailInfo removed = mailList[index];
-                if (HasUnclaimedReward(removed))
-                {
-                    Log.Warning($"邮箱已满且该页签都是未领奖励，删除最老邮件 userId={userId} belongId={belongId} mailId={removed.MailId}");
-                }
-
-                mailList.RemoveAt(index);
+                mailList.RemoveAt(i);
                 count--;
             }
         }
@@ -620,31 +591,6 @@ namespace ET
             }
 
             return count;
-        }
-
-        /// <summary>列表顺序即入库顺序，下标靠前的更老。</summary>
-        private static int FindEvictIndex(List<MailInfo> mailList, int belongId)
-        {
-            int oldest = -1;
-            for (int i = 0; i < mailList.Count; i++)
-            {
-                if (GetBelongId(mailList[i]) != belongId)
-                {
-                    continue;
-                }
-
-                if (oldest < 0)
-                {
-                    oldest = i;
-                }
-
-                if (!HasUnclaimedReward(mailList[i]))
-                {
-                    return i;
-                }
-            }
-
-            return oldest;
         }
     }
 }

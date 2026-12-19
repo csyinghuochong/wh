@@ -153,7 +153,7 @@ namespace ET
                 overflowMail.ConfigId = overflowMailConfigId;
                 overflowMail.BelongId = overflowMail.GetBelongId();
                 overflowMail.SendTime = TimeHelper.ServerNow();
-                MailHelp.TrimForNewMail(mailBox.MailInfoList, overflowMail, unit.Id);
+                MailHelp.TrimForNewMail(mailBox.MailInfoList, overflowMail);
                 mailBox.MailInfoList.Add(overflowMail);
                 await DBHelper.SaveComponent(UnitZoneHelper.GetHomeZone(unit), unit.Id, mailBox);
             }

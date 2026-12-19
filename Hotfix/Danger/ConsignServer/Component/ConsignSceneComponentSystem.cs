@@ -42,19 +42,6 @@ namespace ET
 
     public static class ConsignSceneComponentSystem
     {
-
-
-        public static void UpdatePaiMaiDBByBelongId(this ConsignSceneComponent self, int belongId, DBConsignInfo dBPaiMainInfo_Type)
-        {
-            if (dBPaiMainInfo_Type == null)
-            {
-                Log.Error($"UpdatePaiMaiDBByBelongId null: {belongId}");
-                return;
-            }
-
-            self.ShangJiaByBelongId[belongId] = dBPaiMainInfo_Type;
-        }
-
         public static DBConsignInfo GetPaiMaiDBByBelongId(this ConsignSceneComponent self, int belongId)
         {
             self.ShangJiaByBelongId.TryGetValue(belongId, out DBConsignInfo db);
@@ -69,9 +56,8 @@ namespace ET
                 return db;
             }
 
-            db = new DBConsignInfo();
-            db.Id = belongId;
-            self.UpdatePaiMaiDBByBelongId(belongId, db);
+            db = new DBConsignInfo { Id = belongId };
+            self.ShangJiaByBelongId[belongId] = db;
             return db;
         }
 
@@ -81,14 +67,9 @@ namespace ET
             List<ConsignItemInfo> result = new List<ConsignItemInfo>();
             foreach (DBConsignInfo db in self.ShangJiaByBelongId.Values)
             {
-                if (db?.PaiMaiItemInfos == null)
-                {
-                    continue;
-                }
-
                 foreach (ConsignItemInfo item in db.PaiMaiItemInfos)
                 {
-                    if (item.UserId != userId)
+                    if (item.UserId != userId || ConsignHelper.IsConsignExpired(item))
                     {
                         continue;
                     }
@@ -111,7 +92,7 @@ namespace ET
             for (int i = 0; i < source.Count; i++)
             {
                 ConsignItemInfo item = source[i];
-                if (item == null || ConsignHelper.IsDesignatedShangJia(item))
+                if (item == null || ConsignHelper.IsDesignatedShangJia(item) || ConsignHelper.IsConsignExpired(item))
                 {
                     continue;
                 }
@@ -132,106 +113,38 @@ namespace ET
 
             foreach (DBConsignInfo db in self.ShangJiaByBelongId.Values)
             {
-                AddTargetShangJiaItems(result, db?.PaiMaiItemInfos, userId);
+                foreach (ConsignItemInfo item in db.PaiMaiItemInfos)
+                {
+                    if (item.TargetUserId == userId && !ConsignHelper.IsConsignExpired(item))
+                    {
+                        result.Add(item);
+                    }
+                }
             }
 
             return result;
         }
 
-        private static void AddTargetShangJiaItems(List<ConsignItemInfo> result, List<ConsignItemInfo> source, long userId)
-        {
-            if (source == null)
-            {
-                return;
-            }
-
-            for (int i = 0; i < source.Count; i++)
-            {
-                ConsignItemInfo item = source[i];
-                if (item == null || item.TargetUserId != userId)
-                {
-                    continue;
-                }
-
-                result.Add(item);
-            }
-        }
-
         /// <summary>公开货插到指定货前面，指定货追加到桶尾，保证 [公开...][指定...] 分段。</summary>
         public static void InsertShangJiaItem(this ConsignSceneComponent self, DBConsignInfo db, ConsignItemInfo item)
         {
-            if (db.PaiMaiItemInfos == null)
-            {
-                db.PaiMaiItemInfos = new List<ConsignItemInfo>();
-            }
-
-            if (ConsignHelper.IsDesignatedShangJia(item))
-            {
-                db.PaiMaiItemInfos.Add(item);
-                return;
-            }
-
-            for (int i = 0; i < db.PaiMaiItemInfos.Count; i++)
-            {
-                if (ConsignHelper.IsDesignatedShangJia(db.PaiMaiItemInfos[i]))
-                {
-                    db.PaiMaiItemInfos.Insert(i, item);
-                    return;
-                }
-            }
-
-            db.PaiMaiItemInfos.Add(item);
+            List<ConsignItemInfo> items = db.PaiMaiItemInfos;
+            int index = ConsignHelper.IsDesignatedShangJia(item) ? -1 : items.FindIndex(ConsignHelper.IsDesignatedShangJia);
+            items.Insert(index < 0 ? items.Count : index, item);
         }
 
-        public static void CompactShangJiaOrder(this ConsignSceneComponent self, DBConsignInfo db)
+        /// <summary>加载时仅修正混排的货架，保持公开商品和指定商品各自的上架顺序。</summary>
+        private static void CompactShangJiaOrder(List<ConsignItemInfo> items)
         {
-            if (db?.PaiMaiItemInfos == null || db.PaiMaiItemInfos.Count <= 1)
+            int first = items.FindIndex(ConsignHelper.IsDesignatedShangJia);
+            if (first < 0 || items.FindIndex(first, item => !ConsignHelper.IsDesignatedShangJia(item)) < 0)
             {
                 return;
             }
 
-            List<ConsignItemInfo> publics = null;
-            List<ConsignItemInfo> designated = null;
-            bool mixed = false;
-            for (int i = 0; i < db.PaiMaiItemInfos.Count; i++)
-            {
-                ConsignItemInfo item = db.PaiMaiItemInfos[i];
-                if (ConsignHelper.IsDesignatedShangJia(item))
-                {
-                    if (designated == null)
-                    {
-                        designated = new List<ConsignItemInfo>();
-                    }
-
-                    designated.Add(item);
-                    continue;
-                }
-
-                if (designated != null)
-                {
-                    mixed = true;
-                }
-
-                if (publics == null)
-                {
-                    publics = new List<ConsignItemInfo>();
-                }
-
-                publics.Add(item);
-            }
-
-            if (!mixed || designated == null)
-            {
-                return;
-            }
-
-            db.PaiMaiItemInfos.Clear();
-            if (publics != null)
-            {
-                db.PaiMaiItemInfos.AddRange(publics);
-            }
-
-            db.PaiMaiItemInfos.AddRange(designated);
+            List<ConsignItemInfo> designated = items.FindAll(ConsignHelper.IsDesignatedShangJia);
+            items.RemoveAll(ConsignHelper.IsDesignatedShangJia);
+            items.AddRange(designated);
         }
 
         public static void FillListPage(this ConsignSceneComponent self, List<ConsignItemInfo> paimaiListShow, int page, Consign2C_ListResponse response)
@@ -276,46 +189,6 @@ namespace ET
             response.NextPage = lastPage ? 0 : page + 1;
         }
 
-        public static ConsignItemInfo RemoveShangJiaItem(this ConsignSceneComponent self, int belongId, long consignItemInfoId)
-        {
-            if (belongId > 0)
-            {
-                DBConsignInfo db = self.GetPaiMaiDBByBelongId(belongId);
-                return self.RemoveShangJiaItemInDb(db, consignItemInfoId);
-            }
-
-            foreach (DBConsignInfo db in self.ShangJiaByBelongId.Values)
-            {
-                ConsignItemInfo removed = self.RemoveShangJiaItemInDb(db, consignItemInfoId);
-                if (removed != null)
-                {
-                    return removed;
-                }
-            }
-
-            return null;
-        }
-
-        public static ConsignItemInfo RemoveShangJiaItemInDb(this ConsignSceneComponent self, DBConsignInfo db, long consignItemInfoId)
-        {
-            if (db?.PaiMaiItemInfos == null)
-            {
-                return null;
-            }
-
-            for (int i = db.PaiMaiItemInfos.Count - 1; i >= 0; i--)
-            {
-                if (db.PaiMaiItemInfos[i].Id == consignItemInfoId)
-                {
-                    ConsignItemInfo item = db.PaiMaiItemInfos[i];
-                    db.PaiMaiItemInfos.RemoveAt(i);
-                    return item;
-                }
-            }
-
-            return null;
-        }
-
         public static ConsignItemInfo FindShangJiaItem(this ConsignSceneComponent self, int belongId, long consignItemInfoId, out List<ConsignItemInfo> belongList)
         {
             belongList = null;
@@ -328,7 +201,7 @@ namespace ET
 
             foreach (DBConsignInfo db in self.ShangJiaByBelongId.Values)
             {
-                ConsignItemInfo item = self.FindShangJiaItemInList(db?.PaiMaiItemInfos, consignItemInfoId);
+                ConsignItemInfo item = self.FindShangJiaItemInList(db.PaiMaiItemInfos, consignItemInfoId);
                 if (item != null)
                 {
                     belongList = db.PaiMaiItemInfos;
@@ -359,20 +232,17 @@ namespace ET
 
         public static async ETTask InitPaiMaiShangJia(this ConsignSceneComponent self, int belongId)
         {
-            long unitid = belongId;
-            List<DBConsignInfo> paimaiList = await Game.Scene.GetComponent<DBComponent>().Query<DBConsignInfo>(self.DomainZone(), d => d.Id == unitid);
-            if (paimaiList == null || paimaiList.Count == 0)
+            List<DBConsignInfo> rows = await Game.Scene.GetComponent<DBComponent>().Query<DBConsignInfo>(self.DomainZone(), d => d.Id == belongId);
+            if (rows == null || rows.Count == 0)
             {
-                DBConsignInfo dBPaiMainInfo = new DBConsignInfo();
-                dBPaiMainInfo.Id = unitid;
-                self.UpdatePaiMaiDBByBelongId(belongId, dBPaiMainInfo);
-                await Game.Scene.GetComponent<DBComponent>().Save<DBConsignInfo>(self.DomainZone(), dBPaiMainInfo);
+                await self.SavePaiMaiData(self.GetOrCreatePaiMaiDBByBelongId(belongId));
+                return;
             }
-            else
-            {
-                self.UpdatePaiMaiDBByBelongId(belongId, paimaiList[0]);
-                self.CompactShangJiaOrder(paimaiList[0]);
-            }
+
+            DBConsignInfo db = rows[0];
+            db.PaiMaiItemInfos ??= new List<ConsignItemInfo>();
+            CompactShangJiaOrder(db.PaiMaiItemInfos);
+            self.ShangJiaByBelongId[belongId] = db;
         }
 
         public static async ETTask InitDBData(this ConsignSceneComponent self)
@@ -398,13 +268,7 @@ namespace ET
         {
         }
 
-
-        /// <summary>
-        /// 
-        /// </summary>
-        /// <param name="self"></param>
-        /// <param name="deleteType">0删角 1回档</param>
-        /// <param name="userId"></param>
+        /// <summary>删角或回档时按角色清理货架、求购和收藏。</summary>
         public static async ETTask OnDeleteRole(this ConsignSceneComponent self, int deleteType, long userId)
         {
             if (userId <= 0)
@@ -415,62 +279,29 @@ namespace ET
             using CoroutineLock consignLock = await CoroutineLockComponent.Instance.Wait(CoroutineLockType.Consign, self.InstanceId);
             foreach (DBConsignInfo db in self.ShangJiaByBelongId.Values)
             {
-                self.OnDeleteRole_ByType(userId, db);
-                db.StorageItems.RemoveAll(item => item.UserId == userId);
+                db.PaiMaiItemInfos.RemoveAll(item => item.UserId == userId);
                 await self.SavePaiMaiData(db);
             }
 
-            self.OnDeleteRoleWantBuy(userId);
+            await self.OnDeleteRoleWantBuy(userId);
             await self.OnDeleteRoleCollect(userId);
         }
-
-        public static void OnDeleteRole_ByType(this ConsignSceneComponent self, long userId, DBConsignInfo dBPaiMainInfo)
-        {
-            if (dBPaiMainInfo?.PaiMaiItemInfos == null)
-            {
-                return;
-            }
-
-            List<ConsignItemInfo> paimaiItems = dBPaiMainInfo.PaiMaiItemInfos;
-
-            for (int i = paimaiItems.Count - 1; i >= 0; i--)
-            {
-                ConsignItemInfo paiMaiItem = paimaiItems[i];
-                if (paiMaiItem.UserId != userId)
-                {
-                    continue;
-                }
-
-                dBPaiMainInfo.PaiMaiItemInfos.RemoveAt(i);
-            }
-        }
-
- 
 
         /// <summary>逐个保存上架和求购分类；定时存档分批等待，停服传 false 跳过人为间隔，仍等待每次数据库写入完成。</summary>
         public static async ETTask SaveDB(this ConsignSceneComponent self, bool waitBetweenSaves = true)
         {
-
-            foreach (KeyValuePair<int, DBConsignInfo> kv in new List<KeyValuePair<int, DBConsignInfo>>(self.ShangJiaByBelongId))
+            foreach (DBConsignInfo db in new List<DBConsignInfo>(self.ShangJiaByBelongId.Values))
             {
-                using (await CoroutineLockComponent.Instance.Wait(CoroutineLockType.Consign, self.InstanceId))
-                {
-                    ConsignStorageHelper.MoveExpiredItems(kv.Value);
-                    await self.SavePaiMaiData(kv.Value);
-                }
+                await self.CheckOverTime(db, saveAlways: true);
                 if (waitBetweenSaves)
                 {
                     await TimerComponent.Instance.WaitAsync(RandomHelper.RandomNumber(1000, 5000));
                 }
             }
 
-            foreach (KeyValuePair<long, DBConsignWantBuy> kv in new List<KeyValuePair<long, DBConsignWantBuy>>(self.WantBuyByItemKey))
+            foreach (DBConsignWantBuy db in new List<DBConsignWantBuy>(self.WantBuyByItemKey.Values))
             {
-                await self.CheckWantBuyOverTime(kv.Value);
-                using (await CoroutineLockComponent.Instance.Wait(CoroutineLockType.WantBuy, kv.Key))
-                {
-                    await self.SaveWantBuyData(kv.Value);
-                }
+                await self.CheckWantBuyOverTime(db, saveAlways: true);
                 if (waitBetweenSaves)
                 {
                     await TimerComponent.Instance.WaitAsync(RandomHelper.RandomNumber(1000, 3000));
@@ -491,38 +322,67 @@ namespace ET
             }
         }
 
-        public static async ETTask CheckOverTime(this ConsignSceneComponent self, DBConsignInfo dBPaiMainInfo)
+        /// <summary>启动、列表刷新和定时保存共用交易锁。邮件写入成功才移除货架记录，失败留待下次重试。</summary>
+        public static async ETTask CheckOverTime(this ConsignSceneComponent self, DBConsignInfo db, bool saveAlways = false)
         {
-            using (await CoroutineLockComponent.Instance.Wait(CoroutineLockType.Consign, self.InstanceId))
+            using CoroutineLock consignLock = await CoroutineLockComponent.Instance.Wait(CoroutineLockType.Consign, self.InstanceId);
+            int before = db.PaiMaiItemInfos.Count;
+            for (int i = db.PaiMaiItemInfos.Count - 1; i >= 0; i--)
             {
-                if (ConsignStorageHelper.MoveExpiredItems(dBPaiMainInfo))
+                ConsignItemInfo item = db.PaiMaiItemInfos[i];
+                if (!ConsignHelper.IsConsignExpired(item))
                 {
-                    await self.SavePaiMaiData(dBPaiMainInfo);
+                    continue;
                 }
+
+                if (await TryDeliverReturn(item.Id, MailHelp.SendExpiredConsignMail(item)))
+                {
+                    db.PaiMaiItemInfos.RemoveAt(i);
+                }
+            }
+
+            if (saveAlways || db.PaiMaiItemInfos.Count != before)
+            {
+                await self.SavePaiMaiData(db);
             }
         }
 
-        public static long GetWantBuyDbId(this ConsignSceneComponent self, int itemType, int itemId)
+        /// <summary>单笔退回失败只保留该订单，继续处理同分类的其他订单。</summary>
+        private static async ETTask<bool> TryDeliverReturn(long orderId, ETTask<int> delivery)
         {
-            return ConsignHelper.GetWantBuyKey(itemType, itemId);
+            try
+            {
+                int error = await delivery;
+                if (error == ErrorCode.ERR_Success)
+                {
+                    return true;
+                }
+
+                Log.Warning($"交易行退回失败 orderId={orderId} error={error}");
+            }
+            catch (Exception e)
+            {
+                Log.Error(e);
+            }
+
+            return false;
         }
 
         public static DBConsignWantBuy GetWantBuyDB(this ConsignSceneComponent self, int itemType, int itemId)
         {
-            self.WantBuyByItemKey.TryGetValue(self.GetWantBuyDbId(itemType, itemId), out DBConsignWantBuy db);
+            self.WantBuyByItemKey.TryGetValue(ConsignHelper.GetWantBuyKey(itemType, itemId), out DBConsignWantBuy db);
             return db;
         }
 
         public static DBConsignWantBuy GetOrCreateWantBuyDB(this ConsignSceneComponent self, int itemType, int itemId)
         {
-            long dbId = self.GetWantBuyDbId(itemType, itemId);
-            if (self.WantBuyByItemKey.TryGetValue(dbId, out DBConsignWantBuy db) && db != null)
+            long dbId = ConsignHelper.GetWantBuyKey(itemType, itemId);
+            if (self.WantBuyByItemKey.TryGetValue(dbId, out DBConsignWantBuy db))
             {
                 return db;
             }
 
-            db = new DBConsignWantBuy();
-            db.Id = dbId;
+            db = new DBConsignWantBuy { Id = dbId };
             self.WantBuyByItemKey[dbId] = db;
             return db;
         }
@@ -535,68 +395,49 @@ namespace ET
                 return;
             }
 
-            for (int i = 0; i < list.Count; i++)
+            foreach (DBConsignWantBuy db in list)
             {
-                DBConsignWantBuy db = list[i];
                 if (db == null)
                 {
                     continue;
                 }
 
+                db.WantBuyInfos ??= new List<ConsignWantBuyInfo>();
                 self.WantBuyByItemKey[db.Id] = db;
                 await self.CheckWantBuyOverTime(db);
             }
         }
 
-        /// <summary>
-        /// 启动、定时存档及列表查询时清理到期求购；与取消、成交共用分桶锁。
-        /// 先移除并保存到期记录，再按剩余数量和单价发退款邮件，避免普通并发请求重复退款。
-        /// </summary>
-        public static async ETTask CheckWantBuyOverTime(this ConsignSceneComponent self, DBConsignWantBuy db)
+        /// <summary>在求购分桶锁内按剩余数量退款。用求购 ID 防止重复投递，成功后再移除并保存。</summary>
+        public static async ETTask CheckWantBuyOverTime(this ConsignSceneComponent self, DBConsignWantBuy db, bool saveAlways = false)
         {
-            using (await CoroutineLockComponent.Instance.Wait(CoroutineLockType.WantBuy, db.Id))
+            using CoroutineLock wantBuyLock = await CoroutineLockComponent.Instance.Wait(CoroutineLockType.WantBuy, db.Id);
+            long now = TimeHelper.ServerNow();
+            int before = db.WantBuyInfos.Count;
+            for (int i = db.WantBuyInfos.Count - 1; i >= 0; i--)
             {
-                long now = TimeHelper.ServerNow();
-                List<ConsignWantBuyInfo> expired = new List<ConsignWantBuyInfo>();
-                for (int i = db.WantBuyInfos.Count - 1; i >= 0; --i)
+                ConsignWantBuyInfo info = db.WantBuyInfos[i];
+                if (info.Time > now)
                 {
-                    ConsignWantBuyInfo info = db.WantBuyInfos[i];
-                    if (info.Time > now)
-                    {
-                        continue;
-                    }
+                    continue;
+                }
 
-                    expired.Add(info);
+                if (await TryDeliverReturn(info.Id, MailHelp.SendWantBuyRefundMail(info)))
+                {
                     db.WantBuyInfos.RemoveAt(i);
                 }
-
-                if (expired.Count == 0)
-                {
-                    return;
-                }
-
-                await self.SaveWantBuyData(db);
-                foreach (ConsignWantBuyInfo info in expired)
-                {
-                    await MailHelp.SendResourceMail(info.UserId, UserDataType.Gold, (long)info.Price * info.ItemNum, BelongReddot.Belong_10202);
-                }
             }
-        }
 
-        public static async ETTask SaveWantBuyData(this ConsignSceneComponent self, DBConsignWantBuy db)
-        {
-            if (db == null)
+            if (saveAlways || db.WantBuyInfos.Count != before)
             {
-                return;
+                await Game.Scene.GetComponent<DBComponent>().Save<DBConsignWantBuy>(self.DomainZone(), db);
             }
-
-            await Game.Scene.GetComponent<DBComponent>().Save<DBConsignWantBuy>(self.DomainZone(), db);
         }
 
         public static List<ConsignWantBuyInfo> GetWantBuyList(this ConsignSceneComponent self, int itemType, int itemId)
         {
             DBConsignWantBuy db = self.GetWantBuyDB(itemType, itemId);
-            if (db?.WantBuyInfos == null)
+            if (db == null)
             {
                 return new List<ConsignWantBuyInfo>();
             }
@@ -616,14 +457,8 @@ namespace ET
             long now = TimeHelper.ServerNow();
             foreach (DBConsignWantBuy db in self.WantBuyByItemKey.Values)
             {
-                if (db?.WantBuyInfos == null)
+                foreach (ConsignWantBuyInfo info in db.WantBuyInfos)
                 {
-                    continue;
-                }
-
-                for (int i = 0; i < db.WantBuyInfos.Count; i++)
-                {
-                    ConsignWantBuyInfo info = db.WantBuyInfos[i];
                     if (info == null || info.UserId != userId || info.Time <= now)
                     {
                         continue;
@@ -641,25 +476,11 @@ namespace ET
             List<ConsignItemInfo> result = new List<ConsignItemInfo>();
             foreach (DBConsignInfo db in self.ShangJiaByBelongId.Values)
             {
-                if (db?.PaiMaiItemInfos == null)
+                foreach (ConsignItemInfo item in db.PaiMaiItemInfos)
                 {
-                    continue;
-                }
-
-                for (int i = 0; i < db.PaiMaiItemInfos.Count; i++)
-                {
-                    ConsignItemInfo item = db.PaiMaiItemInfos[i];
-                    if (item?.BagInfo == null)
-                    {
-                        continue;
-                    }
-
-                    if (item.BagInfo.ItemID != itemId)
-                    {
-                        continue;
-                    }
-
-                    if (itemType > 0 && item.BagInfo.ItemType != itemType)
+                    BagInfo bag = item.BagInfo;
+                    if (bag == null || bag.ItemID != itemId || (itemType > 0 && bag.ItemType != itemType)
+                        || ConsignHelper.IsConsignExpired(item))
                     {
                         continue;
                     }
@@ -680,11 +501,6 @@ namespace ET
 
             foreach (DBConsignWantBuy db in self.WantBuyByItemKey.Values)
             {
-                if (db?.WantBuyInfos == null)
-                {
-                    continue;
-                }
-
                 for (int i = 0; i < db.WantBuyInfos.Count; i++)
                 {
                     if (db.WantBuyInfos[i].Id == wantBuyId)
@@ -697,20 +513,11 @@ namespace ET
             return null;
         }
 
-        public static void OnDeleteRoleWantBuy(this ConsignSceneComponent self, long userId)
+        private static async ETTask OnDeleteRoleWantBuy(this ConsignSceneComponent self, long userId)
         {
-            if (userId <= 0)
+            foreach (DBConsignWantBuy db in new List<DBConsignWantBuy>(self.WantBuyByItemKey.Values))
             {
-                return;
-            }
-
-            foreach (DBConsignWantBuy db in self.WantBuyByItemKey.Values)
-            {
-                if (db?.WantBuyInfos == null)
-                {
-                    continue;
-                }
-
+                using CoroutineLock wantBuyLock = await CoroutineLockComponent.Instance.Wait(CoroutineLockType.WantBuy, db.Id);
                 for (int i = db.WantBuyInfos.Count - 1; i >= 0; i--)
                 {
                     ConsignWantBuyInfo info = db.WantBuyInfos[i];
@@ -720,7 +527,7 @@ namespace ET
                     }
 
                     db.WantBuyInfos.RemoveAt(i);
-                    MailHelp.SendResourceMail(info.UserId, UserDataType.Gold, (long)info.Price * info.ItemNum, BelongReddot.Belong_10202).Coroutine();
+                    MailHelp.SendWantBuyRefundMail(info).Coroutine();
                 }
             }
         }
@@ -728,7 +535,7 @@ namespace ET
         public static ConsignWantBuyInfo CancelWantBuy(this ConsignSceneComponent self, int itemType, int itemId, long wantBuyId, long userId)
         {
             DBConsignWantBuy db = self.GetWantBuyDB(itemType, itemId);
-            if (db?.WantBuyInfos == null)
+            if (db == null)
             {
                 return null;
             }
@@ -741,7 +548,7 @@ namespace ET
                     continue;
                 }
 
-                if (info.UserId != userId)
+                if (info.UserId != userId || info.Time <= TimeHelper.ServerNow())
                 {
                     return null;
                 }

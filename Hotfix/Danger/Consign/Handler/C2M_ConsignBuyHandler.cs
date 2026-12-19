@@ -107,7 +107,7 @@ namespace ET
 
                 unit.GetComponent<TaskComponentServer>().OnConsignBuy(r_GameStatusResponse.ConsignItemInfo.BagInfo);
 
-                // 这里只发送成交通知；收益发放预留在 AddSaleIncome，待个人仓库接入。
+                // 成交邮件只通知卖家，不附带金币。
                 MailHelp.SendPaiMaiEmail(r_GameStatusResponse.ConsignItemInfo).Coroutine();
 
                 //Log.Warning($"拍卖购买者: {unit.Id} 购买 {r_GameStatusResponse.PaiMaiItemInfo.UserId} 道具ID：{r_GameStatusResponse.PaiMaiItemInfo.BagInfo.ItemID} 花费：{needGold} {ret}");

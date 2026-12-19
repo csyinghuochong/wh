@@ -13,25 +13,17 @@ namespace ET
         {
             ConsignSceneComponent paiMaiComponent = scene.GetComponent<ConsignSceneComponent>();
             ConsignItemInfo paiMaiItemInfo = paiMaiComponent.FindShangJiaItem(request.BelongId, request.ConsignItemInfoId, out List<ConsignItemInfo> belongList);
-            if (paiMaiItemInfo == null || belongList == null)
+            if (paiMaiItemInfo == null || belongList == null || ConsignHelper.IsConsignExpired(paiMaiItemInfo))
             {
                 response.Page = 0;
                 reply();
                 return;
             }
 
-            int pagenum = int.Parse(LDGlobalValueCategory.Instance.Get(104).Value);
-            for (int i = 0; i < belongList.Count; i++)
-            {
-                if (belongList[i].Id == paiMaiItemInfo.Id)
-                {
-                    response.Page = i / pagenum + 1;
-                    reply();
-                    return;
-                }
-            }
-
-            response.Page = 0;
+            // 与公开货架使用相同的可见范围和分页大小，跳过已过期但仍待退回的商品。
+            List<ConsignItemInfo> visible = paiMaiComponent.GetPublicShangJiaItems(belongList);
+            int index = visible.IndexOf(paiMaiItemInfo);
+            response.Page = index < 0 ? 0 : index / ConsignHelper.ListPageSize + 1;
             reply();
             await ETTask.CompletedTask;
         }

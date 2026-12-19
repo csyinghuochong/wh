@@ -45,7 +45,8 @@ namespace ET
             for (int i = 0; i < dBPaiMainInfo.PaiMaiItemInfos.Count; i++)
             {
                 ConsignItemInfo paiMaiItemInfo = dBPaiMainInfo.PaiMaiItemInfos[i];
-                if (paiMaiItemInfo?.BagInfo == null || ConsignHelper.IsDesignatedShangJia(paiMaiItemInfo))
+                if (paiMaiItemInfo?.BagInfo == null || ConsignHelper.IsDesignatedShangJia(paiMaiItemInfo)
+                    || ConsignHelper.IsConsignExpired(paiMaiItemInfo))
                 {
                     continue;
                 }

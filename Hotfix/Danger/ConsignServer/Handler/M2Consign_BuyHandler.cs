@@ -42,9 +42,6 @@ namespace ET
 
             if (ConsignHelper.IsConsignExpired(paiMaiItemInfo))
             {
-                DBConsignInfo expiredDB = consignScene.GetPaiMaiDBByBelongId(paiMaiItemInfo.BelongId);
-                ConsignStorageHelper.MoveExpiredItems(expiredDB);
-                await consignScene.SavePaiMaiData(expiredDB);
                 response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Item_NotExist);
                 reply();
                 return;
@@ -111,7 +108,6 @@ namespace ET
                 reply();
                 return;
             }
-            ConsignStorageHelper.AddSaleIncome(response.ConsignItemInfo);
             reply();
             await ETTask.CompletedTask;
         }

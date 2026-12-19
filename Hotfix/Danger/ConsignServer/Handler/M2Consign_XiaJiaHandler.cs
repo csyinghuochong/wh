@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 
 namespace ET
 {
@@ -21,8 +21,6 @@ namespace ET
             DBConsignInfo db = consign.GetPaiMaiDBByBelongId(item.BelongId);
             if (ConsignHelper.IsConsignExpired(item))
             {
-                ConsignStorageHelper.MoveExpiredItems(db);
-                await consign.SavePaiMaiData(db);
                 response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Item_NotExist);
                 reply();
                 return;

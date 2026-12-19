@@ -2013,52 +2013,6 @@ namespace ET
 
 //Fuben副本  end####################################################
 //寄售begin####################################################
-//角色逻辑服→角色归属交易服：查询交易暂存记录、读取待领资产或删除已发放记录。
-//这是服务端内部协议，客户端不能直接调用；操作的是 DBConsignInfo.StorageItems，不是个人仓库。
-	[ResponseType(nameof(Consign2M_StorageResponse))]
-	[Message(InnerOpcode.M2Consign_StorageRequest)]
-	[ProtoContract]
-	public partial class M2Consign_StorageRequest: Object, IActorRequest
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(93)]
-		public long ActorId { get; set; }
-
-		[ProtoMember(1)]
-		public long UnitId { get; set; }
-
-		[ProtoMember(2)]
-		public int Operation { get; set; }
-
-		[ProtoMember(3)]
-		public int BelongId { get; set; }
-
-		[ProtoMember(4)]
-		public long StorageId { get; set; }
-
-	}
-
-//交易服→角色逻辑服：返回暂存操作结果，交易服本身不操作玩家背包或身上货币。
-	[Message(InnerOpcode.Consign2M_StorageResponse)]
-	[ProtoContract]
-	public partial class Consign2M_StorageResponse: Object, IActorResponse
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(91)]
-		public int Error { get; set; }
-
-		[ProtoMember(92)]
-		public string Message { get; set; }
-
-		[ProtoMember(1)]
-		public List<ConsignStorageInfo> Items = new List<ConsignStorageInfo>();
-
-	}
-
 	[ResponseType(nameof(Consign2M_ShangJiaResponse))]
 	[Message(InnerOpcode.M2Consign_ShangJiaRequest)]
 	[ProtoContract]
@@ -2096,7 +2050,7 @@ namespace ET
 
 	}
 
-//角色逻辑服→交易服：按权威上架记录完成购买，扣减货架并将卖家实收记入交易暂存区。
+//角色逻辑服→交易服：按上架记录校验购买数量和购买资格，扣减货架库存并返回成交商品。
 	[ResponseType(nameof(Consign2M_BuyResponse))]
 	[Message(InnerOpcode.M2Consign_BuyRequest)]
 	[ProtoContract]

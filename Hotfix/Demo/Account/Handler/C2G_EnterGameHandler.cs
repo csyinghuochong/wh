@@ -279,16 +279,6 @@ namespace ET
                         player.WarChatInfoInstanceId = await EnterWarChatServer(unit);   //登录战区聊天服
                         // 先进入在线名单再补发，覆盖登录过程中发布的全服邮件。
                         await MailHelp.SyncServerMails(unit);
-                        // 本游戏日首次登录检查交易暂存区，只生成过期提醒；不领取资产、不写入个人仓库。
-                        int consignMailError = await MailHelp.SyncConsignStorageMails(unit);
-                        if (consignMailError != ErrorCode.ERR_Success)
-                        {
-                            response.Error = consignMailError;
-                            reply();
-                            await DisconnectHelper.KickPlayer(player, true);
-                            session.Disconnect().Coroutine();
-                            return;
-                        }
                         roleInfoComponentServer.RoleInfo.AccInfoID = request.AccountId;
                         response.AccInfoID = request.AccountId;
 
