@@ -2,6 +2,8 @@ using System;
 
 namespace ET
 {
+
+    //玩家直接出售道具给求购方的协议处理器。
     [ActorMessageHandler]
     public class C2M_ConsignWantBuyDealHandler : AMActorLocationRpcHandler<Unit, C2M_ConsignWantBuyDealRequest, M2C_ConsignWantBuyDealResponse>
     {
