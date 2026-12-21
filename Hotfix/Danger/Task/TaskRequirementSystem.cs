@@ -119,8 +119,16 @@ namespace ET
             return true;
         }
 
-        private static LDTask_1_Requirement GetActiveRequirement(TaskComponentServer self, int taskId, int requirementIndex, out TaskPro task)
+        /// <summary>
+        /// 服务端提交和采集前，按从 1 开始的配置列号查找物品子任务，允许任意顺序提交。
+        /// 主任务须处于已接取状态且未领奖，子任务须配置有效、存在进度记录且尚未完成。
+        /// 校验通过时返回子任务配置，并通过 task 和 progress 输出主任务和子任务进度，否则返回 null。
+        /// 提交入口另行校验交付对象和背包物品，采集入口另行校验交互物、距离和剩余次数。
+        /// </summary>
+        private static LDTask_1_Requirement GetActiveRequirement(TaskComponentServer self, int taskId, int requirementIndex, out TaskPro task,
+                out TaskRequirementPro progress)
         {
+            progress = null;
             task = self.GetTaskById_1(taskId);
             if (requirementIndex < 1 || requirementIndex > TaskHelper.Task1RequirementCount || task == null || task.taskStatus != TaskStatuEnum.Accepted
                 || self.RoleComoleteTaskList_1.Contains(taskId) || !TaskHelper.IsTask1(taskId))
@@ -128,20 +136,12 @@ namespace ET
                 return null;
             }
             LDTask_1_Requirement requirement = TaskHelper.GetTask1Requirement(LDTask_1Category.Instance.Get(taskId), requirementIndex);
-            TaskRequirementPro progress = TaskHelper.GetTask1Progress(task, requirementIndex);
+            progress = TaskHelper.GetTask1Progress(task, requirementIndex);
             if (!TaskHelper.IsValidTask1Item(requirement) || progress == null || progress.Completed)
             {
                 return null;
             }
             return requirement;
-        }
-
-        /// <summary>任务物品只从配置列出的怪物或场景模型产出，购买寻路不参与结算。</summary>
-        private static bool MatchesSource(LDTask_1_Requirement requirement, int type, int id)
-        {
-            return TaskHelper.IsValidTask1Item(requirement)
-                    && requirement.Find_Type == type && id > 0 && requirement.Find_Id != null
-                    && Array.IndexOf(requirement.Find_Id, id) >= 0 && !string.IsNullOrEmpty(requirement.Interaction_Reward);
         }
 
         /// <summary>按 类型~ID~数量~状态~万分比 独立抽取，生成公共掉落。查看、拾取沿用同一实例，拾取前不计进度。</summary>
@@ -217,7 +217,7 @@ namespace ET
                 foreach (TaskRequirementPro progress in task.Requirements)
                 {
                     LDTask_1_Requirement requirement = TaskHelper.GetTask1Requirement(config, progress.RequirementIndex);
-                    if (progress.Completed || !MatchesSource(requirement, UnitType.Monster, monster.ConfigId)
+                    if (progress.Completed || !TaskHelper.MatchesTaskItemSource(requirement, UnitType.Monster, monster.ConfigId)
                         || progress.Progress >= requirement.Param1)
                     {
                         continue;
@@ -258,10 +258,9 @@ namespace ET
 
             Unit player = self.GetParent<Unit>();
             Unit model = player.GetParent<UnitComponent>().Get(request.UnitId);
-            LDTask_1_Requirement requirement = GetActiveRequirement(self, request.TaskId, request.RequirementIndex, out TaskPro task);
-            if (!IsNear(player, model) || model.Type != UnitType.Interaction || !LDScenesModelCategory.Instance.Contain(model.ConfigId)
-                || !MatchesSource(requirement, UnitType.Interaction, model.ConfigId) || requirement.Is_Interaction != 1
-                || !(requirement.Interaction_Time > 0 && requirement.Interaction_Time <= (long.MaxValue - TimeHelper.ServerNow()) / 1000d))
+            LDTask_1_Requirement requirement = GetActiveRequirement(self, request.TaskId, request.RequirementIndex, out TaskPro task,
+                    out TaskRequirementPro progress);
+            if (requirement == null || !IsNear(player, model) || model.Type != UnitType.Interaction || !LDScenesModelCategory.Instance.Contain(model.ConfigId))
             {
                 return error;
             }
@@ -272,7 +271,7 @@ namespace ET
                 return error;
             }
             self.RefreshTask1Items(task, LDTask_1Category.Instance.Get(task.taskID));
-            if (TaskHelper.GetTask1RequirementStatus(task, request.RequirementIndex, requirement) != TaskRequirementStatus.Doing)
+            if (!TaskHelper.CanGatherTaskItem(requirement, progress, model.ConfigId))
             {
                 return error;
             }
@@ -309,7 +308,8 @@ namespace ET
         /// <summary>300 校验交付 NPC，301 从玩法界面直接提交。两者均一次交齐，扣除成功后才完成该子任务。</summary>
         public static int CommitRequirement(this TaskComponentServer self, C2M_TaskRequirementCommitRequest request)
         {
-            LDTask_1_Requirement requirement = GetActiveRequirement(self, request.TaskId, request.RequirementIndex, out TaskPro task);
+            LDTask_1_Requirement requirement = GetActiveRequirement(self, request.TaskId, request.RequirementIndex, out TaskPro task,
+                    out TaskRequirementPro progress);
             if (requirement == null || !TaskHelper.NeedsTask1Submit(requirement.Condition_Type))
             {
                 return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Invalid_Data);
@@ -360,7 +360,6 @@ namespace ET
                     }
                 }
 
-                TaskRequirementPro progress = TaskHelper.GetTask1Progress(task, request.RequirementIndex);
                 progress.Progress = count;
                 progress.Completed = true;
                 // 批处理结束时先刷新扣除后剩余的持有量，再计算主任务状态并一起推送。

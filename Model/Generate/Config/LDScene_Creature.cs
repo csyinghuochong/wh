@@ -91,10 +91,10 @@ namespace ET
 		/// <summary>对应ID</summary>
 		[ProtoMember(4)]
 		public int Match_Id { get; set; }
-		/// <summary>分组ID</summary>
+		/// <summary>分组 ID</summary>
 		[ProtoMember(5)]
 		public int Group_Id { get; set; }
-		/// <summary>批次</summary>
+		/// <summary>批次 ID</summary>
 		[ProtoMember(6)]
 		public int Batch_Id { get; set; }
 		/// <summary>创建类型 0-永久 1-场景 2-不创建</summary>
