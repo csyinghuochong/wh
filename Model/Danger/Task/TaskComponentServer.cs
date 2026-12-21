@@ -7,9 +7,13 @@ using MongoDB.Bson.Serialization.Attributes;
 namespace ET
 {
 
-     public  class TaskComponentServer: Entity, IAwake, ITransfer, IDestroy, IUnitCache, IDeserialize
+    public class TaskComponentServer: Entity, IAwake, ITransfer, IDestroy, IUnitCache, IDeserialize
     {
         public int OnLineTime = 0;
+
+        /// <summary>当前场景的一次任务采集。切图或下线后不能继续结算。</summary>
+        [BsonIgnore]
+        public (long Id, int TaskId, int RequirementIndex, long UnitId, long FinishTime) TaskGather;
 
         /// <summary>Task_2 日活/成就进行中。Bson 仍写 RoleTaskList，兼容旧存档。</summary>
 #if SERVER
@@ -41,6 +45,10 @@ namespace ET
         /// <summary>任务事件批处理深度；&gt;0 时 TriggerTaskEvent 只合并不推送</summary>
         [BsonIgnore]
         public int TaskEventBatchDepth;
+
+        /// <summary>任务扣除和提交标记修改结束后再统一刷新背包条件。</summary>
+        [BsonIgnore]
+        public bool TaskItemsPending;
 
         /// <summary>批处理合并表：key=(conditionType, param2)，value=累加的 param1</summary>
         [BsonIgnore]

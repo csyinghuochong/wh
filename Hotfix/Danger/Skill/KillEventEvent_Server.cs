@@ -51,7 +51,7 @@ namespace ET
             // 死亡时即登记刷新，放在自爆、无击杀者等分支之前；原地复活的单位不再额外生成。
             if (args.WaitRevive == 0)
             {
-                YeWaiRefreshComponentSystem.OnSceneMonsterDead(defendUnit);
+                YeWaiRefreshComponentSystem.ScheduleSceneCreatureRefresh(defendUnit);
             }
 
             bool selfDeath = defendUnit == mainAttack;
@@ -72,6 +72,26 @@ namespace ET
                 //Log.Warning($"找不到击杀方主人.mainAttack == null ");
                 OnRemoveUnit(args, 1).Coroutine();
                 return;
+            }
+            // 按实际攻击记录和最后击杀者逐人追加公共任务掉落，不受组队全员计数或普通击杀进度人数上限影响。
+            if (defendUnit.Type == UnitType.Monster)
+            {
+                UnitComponent units = defendUnit.GetParent<UnitComponent>();
+                List<long> participants = defendUnit.GetComponent<AttackRecordComponent>().GetBeAttackPlayerList();
+                long killer = mainAttack.GetMasterId();
+                if (killer != 0 && !participants.Contains(killer))
+                {
+                    participants.Add(killer);
+                }
+                foreach (long playerId in participants)
+                {
+                    Unit player = units.Get(playerId);
+                    if (player == null || player.IsDisposed || player.Type != UnitType.Player)
+                    {
+                        continue;
+                    }
+                    player.GetComponent<TaskComponentServer>().OnTaskMonsterKilled(defendUnit);
+                }
             }
             int attackconfid = mainAttack.ConfigId;
             Scene domainScene = defendUnit.DomainScene();

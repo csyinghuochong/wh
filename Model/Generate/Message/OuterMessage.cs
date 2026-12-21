@@ -9200,7 +9200,7 @@ namespace ET
 
 	}
 
-//提交任务
+// 客户端通知地图服完成 NPC 对话，只推进对话条件。
 	[ResponseType(nameof(M2C_TaskNpcTalkCompleteResponse))]
 	[Message(OuterOpcode.C2M_TaskNpcTalkCompleteRequest)]
 	[ProtoContract]
@@ -9232,7 +9232,97 @@ namespace ET
 
 	}
 
-//提交任务
+// 客户端向地图服一次交齐 Task_1 的一个物品或装备要求，300、301 共用扣除逻辑，不发奖励。302 只检查持有。
+	[ResponseType(nameof(M2C_TaskRequirementCommitResponse))]
+	[Message(OuterOpcode.C2M_TaskRequirementCommitRequest)]
+	[ProtoContract]
+	public partial class C2M_TaskRequirementCommitRequest: Object, IActorLocationRequest
+	{
+		[ProtoMember(90)]
+		public int RpcId { get; set; }
+
+		[ProtoMember(1)]
+		public int TaskId { get; set; }
+
+		[ProtoMember(2)]
+		public int RequirementIndex { get; set; }
+
+		[ProtoMember(3)]
+		public int NpcId { get; set; }
+
+		[ProtoMember(4)]
+		public long BagInfoID { get; set; }
+
+	}
+
+// 地图服返回本次交付结果。Error 为 0 表示已扣除并记录提交，背包和任务另行推送。
+	[Message(OuterOpcode.M2C_TaskRequirementCommitResponse)]
+	[ProtoContract]
+	public partial class M2C_TaskRequirementCommitResponse: Object, IActorLocationResponse
+	{
+		[ProtoMember(90)]
+		public int RpcId { get; set; }
+
+		[ProtoMember(91)]
+		public int Error { get; set; }
+
+		[ProtoMember(92)]
+		public string Message { get; set; }
+
+	}
+
+// 客户端向地图服申请开始、完成或取消一次任务采集，时长和产出由服务端读取配置。
+	[ResponseType(nameof(M2C_TaskGatherResponse))]
+	[Message(OuterOpcode.C2M_TaskGatherRequest)]
+	[ProtoContract]
+	public partial class C2M_TaskGatherRequest: Object, IActorLocationRequest
+	{
+		[ProtoMember(90)]
+		public int RpcId { get; set; }
+
+		[ProtoMember(1)]
+		public int TaskId { get; set; }
+
+		[ProtoMember(2)]
+		public int RequirementIndex { get; set; }
+
+		[ProtoMember(3)]
+		public long UnitId { get; set; }
+
+		[ProtoMember(4)]
+		public int OperateType { get; set; }
+
+		[ProtoMember(5)]
+		public long GatherId { get; set; }
+
+	}
+
+// 地图服返回采集结果。完成成功后模型减少一次可采次数，掉落由玩家手动拾取，入包后才推进任务。
+	[Message(OuterOpcode.M2C_TaskGatherResponse)]
+	[ProtoContract]
+	public partial class M2C_TaskGatherResponse: Object, IActorLocationResponse
+	{
+		[ProtoMember(90)]
+		public int RpcId { get; set; }
+
+		[ProtoMember(91)]
+		public int Error { get; set; }
+
+		[ProtoMember(92)]
+		public string Message { get; set; }
+
+		[ProtoMember(1)]
+		public long GatherId { get; set; }
+
+		[ProtoMember(2)]
+		public int GatherNumber { get; set; }
+
+		[ProtoMember(3)]
+		public List<DropInfo> Drops = new List<DropInfo>();
+
+	}
+
+// 客户端向地图服提交整个任务并领取奖励，Task_1 必须先完成全部要求。
 	[ResponseType(nameof(M2C_TaskCommitResponse))]
 	[Message(OuterOpcode.C2M_TaskCommitRequest)]
 	[ProtoContract]
@@ -9322,7 +9412,23 @@ namespace ET
 
 	}
 
-//任务列表
+// Task_1 单个子任务进度，随任务存档、登录同步和任务更新下发。
+	[Message(OuterOpcode.TaskRequirementPro)]
+	[ProtoContract]
+	public partial class TaskRequirementPro: Object
+	{
+		[ProtoMember(1)]
+		public int RequirementIndex { get; set; }
+
+		[ProtoMember(2)]
+		public int Progress { get; set; }
+
+		[ProtoMember(3)]
+		public bool Completed { get; set; }
+
+	}
+
+// 任务进度。Task_1 使用 Requirements，Task_2 沿用单个计数。
 	[Message(OuterOpcode.TaskPro)]
 	[ProtoContract]
 	public partial class TaskPro: Object
@@ -9339,20 +9445,14 @@ namespace ET
 		[ProtoMember(4)]
 		public int TrackStatus { get; set; }
 
-		[ProtoMember(5)]
-		public int taskTargetNum_2 { get; set; }
-
-		[ProtoMember(6)]
-		public int taskTargetNum_3 { get; set; }
-
 		[ProtoMember(7)]
 		public int FubenId { get; set; }
 
 		[ProtoMember(8)]
 		public int WaveId { get; set; }
 
-		[ProtoMember(9)]
-		public int taskTargetNum_4 { get; set; }
+		[ProtoMember(14)]
+		public List<TaskRequirementPro> Requirements = new List<TaskRequirementPro>();
 
 	}
 

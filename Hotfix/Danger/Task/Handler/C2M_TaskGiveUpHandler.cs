@@ -11,7 +11,7 @@ namespace ET
         {
             int taskTable = ResolveTaskTable(request.TaskTable, request.TaskId);
             TaskComponentServer taskComponentServer = unit.GetComponent<TaskComponentServer>();
-            taskComponentServer.OnRecvGiveUpTask(request.TaskId, taskTable);
+            response.Error = taskComponentServer.OnRecvGiveUpTask(request.TaskId, taskTable);
            
             reply();
             await ETTask.CompletedTask;

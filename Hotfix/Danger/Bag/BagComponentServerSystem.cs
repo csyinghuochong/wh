@@ -719,6 +719,7 @@ namespace ET
             bagInfo.Loc = (int)itemLocTypeTo;
             ItemTypeListDest.Add(bagInfo);
             BagSortHelper.SortIfNeeded(ItemTypeListDest, itemLocTypeTo);
+            ItemAddHelper.OnCostItem(self.GetParent<Unit>(), bagInfo.ItemType, bagInfo.ItemID);
         }
 
         /// <summary>
@@ -969,6 +970,7 @@ namespace ET
             Unit parentUnit = self.GetParent<Unit>();
             M2C_RoleBagUpdate m2c_bagUpdate = new M2C_RoleBagUpdate();
             m2c_bagUpdate.BagInfoAdd.Add(useBagInfo);
+            parentUnit.GetComponent<TaskComponentServer>().OnGetItem_2(useBagInfo.ItemType, useBagInfo.ItemID);
             //通知客户端背包道具发生改变
             MessageHelper.SendToClient(parentUnit, m2c_bagUpdate);
         }
@@ -1217,6 +1219,10 @@ namespace ET
                 {
                     ItemAddHelper.OnGetItem(unit, getType, item.ItemType, item.ItemID, item.ItemNum);
                 }
+                else
+                {
+                    unit.GetComponent<TaskComponentServer>().OnGetItem_2(item.ItemType, item.ItemID);
+                }
             }
 
             if (arg.Notice)
@@ -1341,6 +1347,7 @@ namespace ET
             itemList.Remove(bagInfo);
             M2C_RoleBagUpdate update = new M2C_RoleBagUpdate();
             update.BagInfoDelete.Add(bagInfo);
+            ItemAddHelper.OnCostItem(self.GetParent<Unit>(), bagInfo.ItemType, bagInfo.ItemID);
             MessageHelper.SendToClient(self.GetParent<Unit>(), update);
             return true;
         }
@@ -1375,6 +1382,7 @@ namespace ET
             {
                 itemList.Remove(removeList[i]);
                 update.BagInfoDelete.Add(removeList[i]);
+                ItemAddHelper.OnCostItem(self.GetParent<Unit>(), removeList[i].ItemType, removeList[i].ItemID);
             }
 
             MessageHelper.SendToClient(self.GetParent<Unit>(), update);
@@ -1408,6 +1416,7 @@ namespace ET
                 update.BagInfoUpdate.Add(bagInfo);
             }
 
+            ItemAddHelper.OnCostItem(self.GetParent<Unit>(), bagInfo.ItemType, bagInfo.ItemID);
             MessageHelper.SendToClient(self.GetParent<Unit>(), update);
             return true;
         }
@@ -1448,7 +1457,7 @@ namespace ET
                     return false;
                 }
 
-                ItemAddHelper.OnCostItem(unit, ItemBigType.Type_Item, itemId);
+                ItemAddHelper.OnCostItem(unit, itemType, itemId);
             }
 
             MessageHelper.SendToClient(unit, update);
@@ -1724,6 +1733,7 @@ namespace ET
             }
 
             Unit unit = self.GetParent<Unit>();
+            ItemAddHelper.OnCostItem(unit, bagInfo.ItemType, bagInfo.ItemID);
             LogHelper.LogWarning($"消耗道具: {unit.Id} {bagInfo.ItemID} {number}", false);
             return true;
         }

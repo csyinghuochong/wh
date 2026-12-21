@@ -11,6 +11,8 @@ namespace ET
         public override void Awake(TaskComponentServer self)
         {
             self.EnsureTaskLists();
+            self.TaskGather = default;
+            self.TaskItemsPending = false;
             self.TaskEventBatchDepth = 0;
             if (self.TaskEventCoalesce == null)
             {
@@ -46,6 +48,8 @@ namespace ET
         public override void Deserialize(TaskComponentServer self)
         {
             self.EnsureTaskLists();
+            self.TaskGather = default;
+            self.TaskItemsPending = false;
             self.TaskEventBatchDepth = 0;
             if (self.TaskEventCoalesce == null)
             {
@@ -155,14 +159,13 @@ namespace ET
         /// </summary>
         /// <param name="self"></param>
         /// <param name="taskId"></param>
-        public static void OnRecvGiveUpTask(this TaskComponentServer self, int taskId, int taskTable = TaskTableType.Task_2)
+        public static int OnRecvGiveUpTask(this TaskComponentServer self, int taskId, int taskTable = TaskTableType.Task_2)
         {
             bool isTask1 = taskTable == TaskTableType.Task_1
                     || (taskTable != TaskTableType.Task_2 && TaskHelper.IsTask1(taskId));
             if (isTask1)
             {
-                self.GiveUpTask_1(taskId);
-                return;
+                return self.GiveUpTask_1(taskId);
             }
 
             for (int i = self.RoleTaskList_2.Count - 1; i >= 0; i--)
@@ -174,23 +177,30 @@ namespace ET
                 self.RoleTaskList_2.RemoveAt(i);
                 break;
             }
+            return ErrorCode.ERR_Success;
         }
 
         /// <summary>
         /// 放弃后从列表移除；NextTask1_Id 仍指向该任务，可再接。
         /// </summary>
-        public static void GiveUpTask_1(this TaskComponentServer self, int taskId)
+        public static int GiveUpTask_1(this TaskComponentServer self, int taskId)
         {
             TaskPro exist = self.GetTaskById_1(taskId);
             if (exist == null
                 || exist.taskStatus == (int)TaskStatuEnum.UnActive
-                || exist.taskStatus == (int)TaskStatuEnum.Commited)
+                || exist.taskStatus == (int)TaskStatuEnum.Commited || !TaskHelper.IsTask1(taskId))
             {
-                return;
+                return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail);
             }
 
-            self.RoleTaskList_1.Remove(exist);
+            BagComponentServer bag = self.GetParent<Unit>().GetComponent<BagComponentServer>();
+            List<RewardItem> costs = TaskHelper.GetTask1DestroyItems(exist, LDTask_1Category.Instance.Get(taskId), false, bag.GetItemByLoc);
+            if (!self.RemoveTask1(exist, bag, costs))
+            {
+                return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail);
+            }
             self.SendToUpdateTask(new HashSet<int>());
+            return ErrorCode.ERR_Success;
         }
 
         /// <summary>
@@ -294,33 +304,23 @@ namespace ET
         }
 
         /// <summary>
-        /// Requirement_1~4 全空：接取即为完成，可直接去交付 NPC。
+        /// 创建或重接时按当前配置初始化子任务。没有要求时直接进入待交付状态。
         /// </summary>
         public static TaskPro CreateTask_1(this TaskComponentServer self, int taskid)
         {
-            int status = (int)TaskStatuEnum.Accepted;
-            if (LDTask_1Category.Instance != null
-                && LDTask_1Category.Instance.Contain(taskid)
-                && TaskHelper.HasNoTask1Requirement(LDTask_1Category.Instance.Get(taskid)))
+            TaskPro task = self.GetTaskById_1(taskid);
+            if (task == null)
             {
-                status = (int)TaskStatuEnum.Completed;
+                task = new TaskPro { taskID = taskid };
+                self.RoleTaskList_1.Add(task);
             }
-
-            TaskPro exist = self.GetTaskById_1(taskid);
-            if (exist != null)
+            task.taskStatus = TaskStatuEnum.Accepted;
+            task.Requirements.Clear();
+            if (TaskHelper.IsTask1(taskid))
             {
-                exist.taskStatus = status;
-                TaskHelper.ResetTask1Progress(exist);
-                return exist;
+                self.InitTask1Progress(task, LDTask_1Category.Instance.Get(taskid));
             }
-
-            TaskPro taskPro = new TaskPro();
-            taskPro.taskID = taskid;
-            taskPro.taskStatus = status;
-
-            TaskHelper.ResetTask1Progress(taskPro);
-            self.RoleTaskList_1.Add(taskPro);
-            return taskPro;
+            return task;
         }
 
         /// <summary>
@@ -766,7 +766,8 @@ namespace ET
                 return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail);
             }
 
-            if (taskPro.taskStatus == (int)TaskStatuEnum.Commited || self.RoleComoleteTaskList_1.Contains(taskid))
+            if ((taskPro.taskStatus != TaskStatuEnum.Accepted && taskPro.taskStatus != TaskStatuEnum.Completed)
+                || self.RoleComoleteTaskList_1.Contains(taskid))
             {
                 return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail);
             }
@@ -778,9 +779,11 @@ namespace ET
                 return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail);
             }
 
-            if (!TaskHelper.HasNoTask1Requirement(ldTask) && taskPro.taskStatus != (int)TaskStatuEnum.Completed)
+            // 领主任务奖励前重新核对背包和每个已交付标记，不能仅信旧的 Completed。
+            self.RefreshTask1Items(taskPro, ldTask);
+            if (taskPro.taskStatus != TaskStatuEnum.Completed)
             {
-                return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail);
+                return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Task_Not_Complete);
             }
 
             List<RewardItem> rewardItems = TaskHelper.GetTaskRewardItems_1(roleInfoComponent.RoleInfo.Occ, taskid, request.RewardIndex, true);
@@ -812,18 +815,20 @@ namespace ET
                 });
             }
 
-            if (!bagComponentServer.CanAddItemData(rewardItems))
+            List<RewardItem> costs = TaskHelper.GetTask1DestroyItems(taskPro, ldTask, true, bagComponentServer.GetItemByLoc);
+            if (!TaskHelper.CanReceiveTask1Rewards(rewardItems, costs, bagComponentServer.GetItemByLoc, bagComponentServer.GetBagLeftCell))
             {
                 return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Bag_Full);
             }
-
+            if (!self.RemoveTask1(taskPro, bagComponentServer, costs))
+            {
+                return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail);
+            }
             taskPro.taskStatus = (int)TaskStatuEnum.Commited;
             if (!self.RoleComoleteTaskList_1.Contains(taskid))
             {
                 self.RoleComoleteTaskList_1.Add(taskid);
             }
-
-            self.RoleTaskList_1.Remove(taskPro);
 
             TaskRewardHelper.GrantTaskCommitRewards(unit, rewardItems);
             AppendCommitRewards(rewardOut, rewardItems);
@@ -1176,6 +1181,7 @@ namespace ET
         /// </summary>
         public static void OnLogin(this TaskComponentServer self)
         {
+            self.TaskGather = default;
             for (int i = self.RoleTaskList_2.Count - 1; i >= 0; i--)
             {
                 if (!LDTask_2Category.Instance.Contain(self.RoleTaskList_2[i].taskID))
@@ -1194,6 +1200,11 @@ namespace ET
                         || self.RoleComoleteTaskList_1.Contains(taskPro.taskID))
                     {
                         self.RoleTaskList_1.RemoveAt(i);
+                        continue;
+                    }
+                    if (taskPro.taskStatus == TaskStatuEnum.Accepted || taskPro.taskStatus == TaskStatuEnum.Completed)
+                    {
+                        self.InitTask1Progress(taskPro, LDTask_1Category.Instance.Get(taskPro.taskID));
                     }
                 }
 
@@ -1235,9 +1246,18 @@ namespace ET
             }
         }
 
-        //收集道具
+        /// <summary>只重算本次背包变动涉及的要求。提交时延迟到扣除和标记都成功后统一刷新。</summary>
         public static void OnGetItem_2(this TaskComponentServer self, int itemType, int itemId)
         {
+            if (self.TaskEventBatchDepth > 0)
+            {
+                self.TaskItemsPending = true;
+                return;
+            }
+            if (self.RefreshAllTask1Items(itemType, itemId))
+            {
+                self.SendToUpdateTask(new HashSet<int>());
+            }
         }
 
         // Begin → 合并 Trigger；End → Flush。怕漏 End 时请用 using (self.TaskEventBatch()) { ... }
@@ -1269,6 +1289,12 @@ namespace ET
             self.TaskEventBatchDepth--;
             if (self.TaskEventBatchDepth == 0)
             {
+                if (self.TaskItemsPending)
+                {
+                    self.TaskItemsPending = false;
+                    self.RefreshAllTask1Items();
+                    self.SendToUpdateTask(new HashSet<int>());
+                }
                 self.FlushTaskEventBatch();
             }
         }
@@ -1317,46 +1343,40 @@ namespace ET
             taskPro.taskStatus = completed ? (int)TaskStatuEnum.Completed : (int)TaskStatuEnum.Accepted;
         }
 
-        private static void ApplyTask1SlotProgress(TaskPro taskPro, LDTask_1 ldTask, int slot, int conditionType, int value)
+        /// <summary>普通事件按配置覆盖或累加当前要求，更新完成标记后再判断整个任务。</summary>
+        private static void ApplyTask1SlotProgress(TaskPro taskPro, LDTask_1 ldTask, TaskRequirementPro progress, LDTask_1_Requirement requirement, int value)
         {
-            int cur = TaskHelper.GetTaskProTargetNum(taskPro, slot);
-            if (GetConditionMode(conditionType) == TaskConditionMode.Override)
-            {
-                cur = value;
-            }
-            else
-            {
-                cur += value;
-            }
-
-            TaskHelper.SetTaskProTargetNum(taskPro, slot, cur);
-            taskPro.taskStatus = TaskHelper.IsTask1RequirementsComplete(taskPro, ldTask)
-                    ? (int)TaskStatuEnum.Completed
-                    : (int)TaskStatuEnum.Accepted;
+            progress.Progress = GetConditionMode(requirement.Condition_Type) == TaskConditionMode.Override ? value : progress.Progress + value;
+            progress.Completed = progress.Progress >= Math.Max(1, requirement.Param1);
+            taskPro.RefreshTask1Status(ldTask);
         }
 
         private static void CompleteTask1Progress(this TaskComponentServer self, TaskPro taskPro, LDTask_1 ldTask)
         {
-            for (int slot = 1; slot <= 4; slot++)
+            foreach (TaskRequirementPro progress in taskPro.Requirements)
             {
-                LDTask_1_Requirement requirement = TaskHelper.GetTask1Requirement(ldTask, slot);
-                if (requirement == null)
+                LDTask_1_Requirement requirement = TaskHelper.GetTask1Requirement(ldTask, progress.RequirementIndex);
+                if (requirement == null || TaskHelper.IsTask1ItemCondition(requirement.Condition_Type))
                 {
                     continue;
                 }
 
-                int target = requirement.Param1 > 0 ? requirement.Param1 : 1;
-                TaskHelper.SetTaskProTargetNum(taskPro, slot, target);
+                progress.Progress = Math.Max(1, requirement.Param1);
+                progress.Completed = true;
             }
 
-            taskPro.taskStatus = (int)TaskStatuEnum.Completed;
+            taskPro.RefreshTask1Status(ldTask);
         }
 
         /// <summary>
-        /// 只给已接取的 Task_1 记进度。Requirement_1~4 分别写入 taskTargetNum_1~4。
+        /// 只给已接取的 Task_1 记事件进度。物品条件由背包和单独提交入口处理。
         /// </summary>
         private static bool ApplyTask1Progress(this TaskComponentServer self, int conditionType, int param1, int param2)
         {
+            if (TaskHelper.IsTask1ItemCondition(conditionType))
+            {
+                return false;
+            }
             bool changed = false;
             for (int i = 0; i < self.RoleTaskList_1.Count; i++)
             {
@@ -1372,15 +1392,15 @@ namespace ET
                 }
 
                 LDTask_1 ldTask = LDTask_1Category.Instance.Get(taskPro.taskID);
-                for (int slot = 1; slot <= 4; slot++)
+                foreach (TaskRequirementPro progress in taskPro.Requirements)
                 {
-                    LDTask_1_Requirement requirement = TaskHelper.GetTask1Requirement(ldTask, slot);
+                    LDTask_1_Requirement requirement = TaskHelper.GetTask1Requirement(ldTask, progress.RequirementIndex);
                     if (requirement == null || requirement.Condition_Type != conditionType || requirement.Param2 != param2)
                     {
                         continue;
                     }
 
-                    ApplyTask1SlotProgress(taskPro, ldTask, slot, requirement.Condition_Type, param1);
+                    ApplyTask1SlotProgress(taskPro, ldTask, progress, requirement, param1);
                     changed = true;
                 }
             }
@@ -1418,20 +1438,21 @@ namespace ET
                 }
 
                 LDTask_1 ldTask = LDTask_1Category.Instance.Get(taskPro.taskID);
-                for (int slot = 1; slot <= 4; slot++)
+                foreach (TaskRequirementPro progress in taskPro.Requirements)
                 {
-                    LDTask_1_Requirement requirement = TaskHelper.GetTask1Requirement(ldTask, slot);
+                    LDTask_1_Requirement requirement = TaskHelper.GetTask1Requirement(ldTask, progress.RequirementIndex);
                     if (requirement == null)
                     {
                         continue;
                     }
 
-                    if (!self.TaskEventCoalesce.TryGetValue((requirement.Condition_Type, requirement.Param2), out int delta))
+                    if (TaskHelper.IsTask1ItemCondition(requirement.Condition_Type)
+                        || !self.TaskEventCoalesce.TryGetValue((requirement.Condition_Type, requirement.Param2), out int delta))
                     {
                         continue;
                     }
 
-                    ApplyTask1SlotProgress(taskPro, ldTask, slot, requirement.Condition_Type, delta);
+                    ApplyTask1SlotProgress(taskPro, ldTask, progress, requirement, delta);
                     changed = true;
                 }
             }
@@ -1751,9 +1772,9 @@ namespace ET
                 }
 
                 LDTask_1 ldTask = LDTask_1Category.Instance.Get(taskPro.taskID);
-                for (int slot = 1; slot <= 4; slot++)
+                foreach (TaskRequirementPro progress in taskPro.Requirements)
                 {
-                    LDTask_1_Requirement requirement = TaskHelper.GetTask1Requirement(ldTask, slot);
+                    LDTask_1_Requirement requirement = TaskHelper.GetTask1Requirement(ldTask, progress.RequirementIndex);
                     if (requirement == null
                         || requirement.Condition_Type != TastConditionType.TalkToNpc_200
                         || requirement.Param2 != npcId)
@@ -1761,11 +1782,9 @@ namespace ET
                         continue;
                     }
 
-                    int target = requirement.Param1 > 0 ? requirement.Param1 : 1;
-                    TaskHelper.SetTaskProTargetNum(taskPro, slot, target);
-                    taskPro.taskStatus = TaskHelper.IsTask1RequirementsComplete(taskPro, ldTask)
-                            ? (int)TaskStatuEnum.Completed
-                            : (int)TaskStatuEnum.Accepted;
+                    progress.Progress = Math.Max(1, requirement.Param1);
+                    progress.Completed = true;
+                    taskPro.RefreshTask1Status(ldTask);
                     task1Changed = true;
                 }
             }
@@ -1982,9 +2001,6 @@ namespace ET
         {
             taskPro.taskStatus = (int)TaskStatuEnum.Accepted;
             taskPro.taskTargetNum_1 = 0;
-            taskPro.taskTargetNum_2 = 0;
-            taskPro.taskTargetNum_3 = 0;
-            taskPro.taskTargetNum_4 = 0;
         }
     }
 }

@@ -198,10 +198,10 @@ namespace ET
             
         }
 
-        /// <summary>死亡事件登记场景怪刷新；Refresh按秒从此刻计时，后续由组件定时器处理，与尸体寿命无关。</summary>
-        public static void OnSceneMonsterDead(Unit unit)
+        /// <summary>怪物死亡或模型采尽时，按 Scene_Creature.Refresh 秒数登记原点重建，独立于掉落寿命。</summary>
+        public static void ScheduleSceneCreatureRefresh(Unit unit)
         {
-            if (unit.Type != UnitType.Monster || unit.MasterId != 0)
+            if ((unit.Type != UnitType.Monster && unit.Type != UnitType.Interaction) || unit.MasterId != 0)
             {
                 return;
             }
@@ -214,7 +214,7 @@ namespace ET
 
             Scene scene = unit.DomainScene();
             LDScene_Creature creature = LDScene_CreatureCategory.Instance.Get(sceneCreateId);
-            if (creature.Refresh <= 0 || creature.Type != UnitType.Monster || creature.Match_Id != unit.ConfigId
+            if (creature.Refresh <= 0 || creature.Type != unit.Type || creature.Match_Id != unit.ConfigId
                 || creature.Scene_Id != scene.GetComponent<MapComponent>().SceneId)
             {
                 return;

@@ -91,9 +91,6 @@ namespace ET
 		/// <summary>生命</summary>
 		[ProtoMember(4)]
 		public int HP { get; set; }
-		/// <summary>刷新 时间</summary>
-		[ProtoMember(5)]
-		public double Refresh { get; set; }
 
 	}
 }

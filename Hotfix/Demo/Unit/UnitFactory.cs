@@ -80,6 +80,8 @@ namespace ET
             unit.AddDataComponent<MountComponentServer>();
             unit.AddDataComponent<PetComponentServer>();
             unit.AddDataComponent<TitleComponentServer>();
+            // 初始物品入包和穿戴也会刷新任务持有量，先完成任务组件初始化。
+            unit.AddDataComponent<TaskComponentServer>();
 
             if (unit.GetComponent<BagComponentServer>() == null)
             {
@@ -87,7 +89,6 @@ namespace ET
                 bagComponentServer.OnInit(createRoleInfo); 
             }
 
-            unit.AddDataComponent<TaskComponentServer>();
             unit.AddDataComponent<SkillSetComponentServer>();
             unit.AddDataComponent<ActivityComponentServer>();
             unit.AddDataComponent<RechargeComponentServer>();
@@ -687,21 +688,27 @@ namespace ET
                     Log.Error($"掉落装备.字: {drops[i].ItemID}  {par}   {sceneType}");
                 }
 
-                UnitComponent unitComponent = domainScene.GetComponent<UnitComponent>();
-                Unit dropitem = unitComponent.AddChildWithId<Unit, int>(drops[i].UnitId, 1);
-                dropitem.AddComponent<UnitInfoComponent>();
-                dropitem.Type = UnitType.DropItem;
-                DropComponent dropComponent = dropitem.AddComponent<DropComponent>();
-                dropComponent.DropInfo = drops[i];
                 float dropX = beKill.Position.x + RandomHelper.RandomNumberFloat(-1f, 1f);
-                float dropY = beKill.Position.y;
                 float dropZ = beKill.Position.z + RandomHelper.RandomNumberFloat(-1f, 1f);
-                dropitem.Position = new UnityEngine.Vector3(dropX, dropY, dropZ);
-                dropComponent.SetBeKillId(beKill.Id);
-                dropitem.ConfigId = drops[i].ItemID;
-                dropComponent.InitDropInfo(dropitem);
-                dropitem.AddComponent<AOIEntity, int, Vector3>(9 * 1000, dropitem.Position);
+                CreateGroundDrop(beKill, drops[i], new Vector3(dropX, beKill.Position.y, dropZ));
             }
+        }
+
+        /// <summary>公共掉落独立挂在场景下，来源单位销毁后仍可按掉落实例 ID 手动拾取。</summary>
+        public static Unit CreateGroundDrop(Unit source, DropInfo drop, Vector3 position)
+        {
+            UnitComponent units = source.GetParent<UnitComponent>();
+            Unit item = units.AddChildWithId<Unit, int>(drop.UnitId, 1);
+            item.AddComponent<UnitInfoComponent>();
+            item.Type = UnitType.DropItem;
+            DropComponent component = item.AddComponent<DropComponent>();
+            component.DropInfo = drop;
+            item.Position = position;
+            component.SetBeKillId(source.Id);
+            item.ConfigId = drop.ItemID;
+            component.InitDropInfo(item);
+            item.AddComponent<AOIEntity, int, Vector3>(9 * 1000, item.Position);
+            return item;
         }
     }
 }

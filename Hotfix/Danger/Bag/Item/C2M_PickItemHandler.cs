@@ -46,7 +46,7 @@ namespace ET
                 }
                 else
                 {
-                    // 保留旧格子副本的无尸体拾取入口。
+                    // 采集及旧格子副本的掉落独立于来源单位，入包成功后才移除实例。
                     UnitHelper.RemovePickedDrop(unit, drop.UnitId);
                 }
                 removeIds.Add(drop.UnitId);
