@@ -61,7 +61,7 @@ namespace ET
             return db;
         }
 
-        /// <summary>同一条上架记录按截止时间分入在售或暂存列表，商品留在原分类，直到本人取出。</summary>
+        /// <summary>返回本人全部货架商品，客户端按截止时间区分在售和过期。</summary>
         public static void FillSelfShelf(this ConsignSceneComponent self, long userId, Consign2C_SelfListResponse response)
         {
             foreach (DBConsignInfo db in self.ShangJiaByBelongId.Values)
@@ -73,8 +73,7 @@ namespace ET
                         continue;
                     }
 
-                    List<ConsignItemInfo> target = ConsignHelper.IsConsignExpired(item) ? response.StorageItems : response.ConsignItemInfo;
-                    target.Add(item);
+                    response.ConsignItemInfo.Add(item);
                 }
             }
         }
