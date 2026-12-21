@@ -26,12 +26,12 @@ namespace ET
 
     public static partial class TeamDungeonComponentSystem
     {
-        /// <summary>刷怪完成后初始化当前场景光墙与怪物组，按默认值或配置条件生成首次快照。</summary>
+        /// <summary>刷怪完成后初始化当前场景光墙与怪物批次，按默认值或配置条件生成首次快照。</summary>
         public static void InitMechanisms(this TeamDungeonComponent self)
         {
             self.Mechanisms.Clear();
             self.VisibleMechanismIds.Clear();
-            self.MechanismGroups.Clear();
+            self.MechanismBatches.Clear();
             self.DeadSceneCreatures.Clear();
             int sceneId = self.DomainScene().GetComponent<MapComponent>().SceneId;
             foreach (LDScene_Mechanism config in LDScene_MechanismCategory.Instance.GetAll().Values)
@@ -48,17 +48,17 @@ namespace ET
                 foreach (int id in creatureIds)
                 {
                     LDScene_Creature creature = LDScene_CreatureCategory.Instance.Get(id);
-                    if (creature.Type != 2 || creature.Group_Id <= 0)
+                    if (creature.Type != 2 || creature.Batch_Id <= 0)
                     {
                         continue;
                     }
 
-                    if (!self.MechanismGroups.TryGetValue(creature.Group_Id, out HashSet<int> group))
+                    if (!self.MechanismBatches.TryGetValue(creature.Batch_Id, out HashSet<int> batch))
                     {
-                        group = new HashSet<int>();
-                        self.MechanismGroups.Add(creature.Group_Id, group);
+                        batch = new HashSet<int>();
+                        self.MechanismBatches.Add(creature.Batch_Id, batch);
                     }
-                    group.Add(id);
+                    batch.Add(id);
                 }
             }
 
@@ -80,31 +80,31 @@ namespace ET
                 return;
             }
 
-            bool groupStateChanged = false;
+            bool deathRecordChanged = false;
             int creatureId = unit.GetComponent<UnitInfoComponent>().Scene_Creature;
             if (creatureId > 0)
             {
                 if (unit.GetComponent<NumericComponent>().GetAsInt(NumericType.Now_Dead) == 1)
                 {
-                    groupStateChanged = self.DeadSceneCreatures.Add(creatureId);
+                    deathRecordChanged = self.DeadSceneCreatures.Add(creatureId);
                 }
                 else
                 {
-                    groupStateChanged = self.DeadSceneCreatures.Remove(creatureId);
+                    deathRecordChanged = self.DeadSceneCreatures.Remove(creatureId);
                 }
             }
-            self.RefreshMechanisms(true, unit, groupStateChanged);
+            self.RefreshMechanisms(true, unit, deathRecordChanged);
         }
 
-        /// <summary>首次计算全部光墙，之后只重算关联怪物或击杀组的光墙；条件仍按 OR 判断，显隐变化才推送。</summary>
-        private static void RefreshMechanisms(this TeamDungeonComponent self, bool broadcast, Unit changedMonster = null, bool groupStateChanged = false)
+        /// <summary>首次计算全部光墙，之后只重算关联怪物或批次的光墙；条件仍按 OR 判断，显隐变化才推送。</summary>
+        private static void RefreshMechanisms(this TeamDungeonComponent self, bool broadcast, Unit changedMonster = null, bool deathRecordChanged = false)
         {
             bool changed = false;
             foreach (LDScene_Mechanism config in self.Mechanisms)
             {
                 if (changedMonster != null
-                    && !self.IsMechanismConditionAffected(config.Display_Request1, config.Display_Request_Param1, changedMonster, groupStateChanged)
-                    && !self.IsMechanismConditionAffected(config.Display_Request2, config.Display_Request_Param2, changedMonster, groupStateChanged))
+                    && !self.IsMechanismConditionAffected(config.Display_Request1, config.Display_Request_Param1, changedMonster, deathRecordChanged)
+                    && !self.IsMechanismConditionAffected(config.Display_Request2, config.Display_Request_Param2, changedMonster, deathRecordChanged))
                 {
                     continue;
                 }
@@ -131,8 +131,8 @@ namespace ET
             }
         }
 
-        /// <summary>战斗条件只关心同配置怪物；击杀条件只在该组成员的死亡记录实际改变时重算。</summary>
-        private static bool IsMechanismConditionAffected(this TeamDungeonComponent self, int request, int parameter, Unit monster, bool groupStateChanged)
+        /// <summary>战斗条件只关心同配置怪物；击杀条件只在该批次怪物的死亡记录实际改变时重算。</summary>
+        private static bool IsMechanismConditionAffected(this TeamDungeonComponent self, int request, int parameter, Unit monster, bool deathRecordChanged)
         {
             if (parameter <= 0)
             {
@@ -142,16 +142,16 @@ namespace ET
             {
                 return monster.ConfigId == parameter;
             }
-            if (!groupStateChanged || (request != 3 && request != 4))
+            if (!deathRecordChanged || (request != 3 && request != 4))
             {
                 return false;
             }
 
-            return self.MechanismGroups.TryGetValue(parameter, out HashSet<int> group)
-                && group.Contains(monster.GetComponent<UnitInfoComponent>().Scene_Creature);
+            return self.MechanismBatches.TryGetValue(parameter, out HashSet<int> batch)
+                && batch.Contains(monster.GetComponent<UnitInfoComponent>().Scene_Creature);
         }
 
-        /// <summary>战斗参数为 Monster.Id；击杀参数为当前场景 Group_Id，整组全部死亡才完成。</summary>
+        /// <summary>战斗参数为 Monster.Id；击杀参数为当前场景 Batch_Id，3 表示整批已击杀，4 表示该批仍有怪物未击杀。</summary>
         private static bool CheckMechanismCondition(this TeamDungeonComponent self, int request, int parameter)
         {
             if (request == 0)
@@ -165,11 +165,11 @@ namespace ET
 
             if (request == 3 || request == 4)
             {
-                if (!self.MechanismGroups.TryGetValue(parameter, out HashSet<int> group))
+                if (!self.MechanismBatches.TryGetValue(parameter, out HashSet<int> batch))
                 {
                     return false;
                 }
-                bool allDead = group.IsSubsetOf(self.DeadSceneCreatures);
+                bool allDead = batch.IsSubsetOf(self.DeadSceneCreatures);
                 return request == 3 ? allDead : !allDead;
             }
             if (request != 1 && request != 2)

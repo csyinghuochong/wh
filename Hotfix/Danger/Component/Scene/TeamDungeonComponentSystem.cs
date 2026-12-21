@@ -35,7 +35,7 @@ namespace ET
             self.TeamPlayers.Clear();
             self.Mechanisms.Clear();
             self.VisibleMechanismIds.Clear();
-            self.MechanismGroups.Clear();
+            self.MechanismBatches.Clear();
             self.DeadSceneCreatures.Clear();
         }
     }
