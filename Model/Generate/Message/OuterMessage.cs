@@ -2521,8 +2521,8 @@ namespace ET
 
 	}
 
-// 地图服 -> 本场客户端：整场击杀及全部旗点的完整快照，不受 AOI 限制。
-// 玩家正式入场时发送给本人；旗点增删、进度、归属或阵营击杀数变化时广播，Flags 替换客户端旧列表。
+// 地图服 -> 本场客户端：双方积分、击杀及全部旗点的完整快照，不受 AOI 限制。
+// 玩家正式入场时发送给本人；积分、旗点增删、进度、归属或阵营击杀数变化时广播，Flags 替换客户端旧列表。
 	[Message(OuterOpcode.M2C_BattleInfoResult)]
 	[ProtoContract]
 	public partial class M2C_BattleInfoResult: Object, IActorMessage
@@ -2544,6 +2544,12 @@ namespace ET
 
 		[ProtoMember(6)]
 		public List<BattleFlagInfo> Flags = new List<BattleFlagInfo>();
+
+		[ProtoMember(7)]
+		public int CampScore_1 { get; set; }
+
+		[ProtoMember(8)]
+		public int CampScore_2 { get; set; }
 
 	}
 
@@ -9271,7 +9277,7 @@ namespace ET
 
 	}
 
-// 客户端向地图服申请开始、完成或取消一次任务采集，时长和产出由服务端读取配置。
+// 客户端读条结束后向地图服发送一次采集请求。开始读条或中途取消时不发请求。
 	[ResponseType(nameof(M2C_TaskGatherResponse))]
 	[Message(OuterOpcode.C2M_TaskGatherRequest)]
 	[ProtoContract]
@@ -9289,15 +9295,9 @@ namespace ET
 		[ProtoMember(3)]
 		public long UnitId { get; set; }
 
-		[ProtoMember(4)]
-		public int OperateType { get; set; }
-
-		[ProtoMember(5)]
-		public long GatherId { get; set; }
-
 	}
 
-// 地图服返回采集结果。完成成功后模型减少一次可采次数，掉落由玩家手动拾取，入包后才推进任务。
+// 地图服校验通过后立即按 Interaction_Reward 结算一次公共掉落并消耗一次采集次数。玩家手动拾取入包后才推进任务。
 	[Message(OuterOpcode.M2C_TaskGatherResponse)]
 	[ProtoContract]
 	public partial class M2C_TaskGatherResponse: Object, IActorLocationResponse
@@ -9310,9 +9310,6 @@ namespace ET
 
 		[ProtoMember(92)]
 		public string Message { get; set; }
-
-		[ProtoMember(1)]
-		public long GatherId { get; set; }
 
 		[ProtoMember(2)]
 		public int GatherNumber { get; set; }

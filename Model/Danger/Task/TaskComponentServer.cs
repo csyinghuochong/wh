@@ -11,10 +11,6 @@ namespace ET
     {
         public int OnLineTime = 0;
 
-        /// <summary>当前场景的一次任务采集。切图或下线后不能继续结算。</summary>
-        [BsonIgnore]
-        public (long Id, int TaskId, int RequirementIndex, long UnitId, long FinishTime) TaskGather;
-
         /// <summary>Task_2 日活/成就进行中。Bson 仍写 RoleTaskList，兼容旧存档。</summary>
 #if SERVER
         [BsonElement("RoleTaskList")]

@@ -10,7 +10,11 @@ namespace ET
         public Dictionary<long, BattlePlayerInfo> Players = new Dictionary<long, BattlePlayerInfo>();
         // 旗子运行时 UnitId -> 占领进度；每个旗点独立推进，归属仍保存在旗子的 BattleCamp。
         public Dictionary<long, int> FlagProgresses = new Dictionary<long, int>();
+        // 旗子运行时 UnitId -> 下次计分的服务端时间戳（毫秒）；变为中立时移除。
+        public Dictionary<long, long> FlagScoreTimes = new Dictionary<long, long>();
         public long FlagTimerId;
+        public int CampScore_1;
+        public int CampScore_2;
         public int CampKillNumber_1;
         public int CampKillNumber_2;
         public bool SendReward;

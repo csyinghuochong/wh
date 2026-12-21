@@ -27,9 +27,12 @@ namespace ET
         {
             self.CampKillNumber_1 = 0;
             self.CampKillNumber_2 = 0;
+            self.CampScore_1 = 0;
+            self.CampScore_2 = 0;
             self.SendReward = false;
             self.Players.Clear();
             self.FlagProgresses.Clear();
+            self.FlagScoreTimes.Clear();
             self.FlagTimerId = 0;
         }
     }
@@ -64,7 +67,7 @@ namespace ET
             self.FlagTimerId = TimerComponent.Instance.NewRepeatedTimer(BattleHelper.FlagProgressInterval, TimerType.BattleSceneTimer, self);
         }
 
-        /// <summary>每 5 秒先清理失效旗点，再逐旗统计本场存活玩家并推进一格；人数相等保持，反推到 0 中立，到 ±10 占领，最后统一广播完整快照。</summary>
+        /// <summary>每 5 秒先清理失效旗点，再按存活玩家人数推进；反推到 0 中立，到 ±10 占领；随后按当前归属结算到期积分，最后统一广播完整快照。</summary>
         public static void TickFlags(this BattleDungeonComponent self)
         {
             if (self.SendReward)
@@ -87,6 +90,7 @@ namespace ET
             foreach (long flagId in removedFlags)
             {
                 self.FlagProgresses.Remove(flagId);
+                self.FlagScoreTimes.Remove(flagId);
                 changed = true;
             }
 
@@ -169,10 +173,56 @@ namespace ET
                 changed = true;
             }
 
-            if (changed)
+            bool scoreChanged = self.UpdateFlagScores();
+            if (changed || scoreChanged)
             {
                 self.BroadcastBattleInfo();
             }
+        }
+
+        /// <summary>每旗从占领成功起独立等待 10 秒加 5 分；反推到 0 时停止并清除计时，重新占领重新计时，平人数或已推满仍持续计分。</summary>
+        private static bool UpdateFlagScores(this BattleDungeonComponent self)
+        {
+            long now = TimeHelper.ServerNow();
+            UnitComponent units = self.DomainScene().GetComponent<UnitComponent>();
+            bool changed = false;
+            foreach (long flagId in self.FlagProgresses.Keys)
+            {
+                Unit flag = units.Get(flagId);
+                if (flag == null || flag.IsDisposed || flag.Type != UnitType.Interaction || flag.ConfigId != BattleHelper.InteractionQiZiId)
+                {
+                    self.FlagScoreTimes.Remove(flagId);
+                    continue;
+                }
+
+                int camp = flag.GetBattleCamp();
+                if (!BattleHelper.IsPlayerCamp(camp))
+                {
+                    self.FlagScoreTimes.Remove(flagId);
+                    continue;
+                }
+                if (!self.FlagScoreTimes.TryGetValue(flagId, out long scoreTime))
+                {
+                    self.FlagScoreTimes.Add(flagId, now + BattleHelper.FlagScoreInterval);
+                    continue;
+                }
+                if (now < scoreTime)
+                {
+                    continue;
+                }
+
+                self.FlagScoreTimes[flagId] = now + BattleHelper.FlagScoreInterval;
+                if (camp == CampEnum.CampPlayer_1)
+                {
+                    self.CampScore_1 = (int)Math.Min(int.MaxValue, (long)self.CampScore_1 + BattleHelper.FlagScore);
+                }
+                else
+                {
+                    self.CampScore_2 = (int)Math.Min(int.MaxValue, (long)self.CampScore_2 + BattleHelper.FlagScore);
+                }
+                changed = true;
+            }
+            return changed;
         }
 
         private static M2C_BattleInfoResult CreateBattleInfo(this BattleDungeonComponent self)
@@ -181,6 +231,8 @@ namespace ET
             message.SceneType = MapTypeEnum.Battle;
             message.CampKill_1 = self.CampKillNumber_1;
             message.CampKill_2 = self.CampKillNumber_2;
+            message.CampScore_1 = self.CampScore_1;
+            message.CampScore_2 = self.CampScore_2;
             message.Flags.Clear();
             UnitComponent unitComponent = self.DomainScene().GetComponent<UnitComponent>();
             foreach (KeyValuePair<long, int> pair in self.FlagProgresses)
@@ -195,7 +247,7 @@ namespace ET
             return message;
         }
 
-        /// <summary>正式入场后发送全部旗点与击杀快照，离场重进也从服务端恢复当前进度。</summary>
+        /// <summary>正式入场后发送双方积分、击杀及全部旗点快照，离场重进也从服务端恢复当前状态。</summary>
         public static void SendBattleInfo(this BattleDungeonComponent self, Unit player)
         {
             MessageHelper.SendToClient(player, self.CreateBattleInfo());

@@ -11,7 +11,6 @@ namespace ET
         public override void Awake(TaskComponentServer self)
         {
             self.EnsureTaskLists();
-            self.TaskGather = default;
             self.TaskItemsPending = false;
             self.TaskEventBatchDepth = 0;
             if (self.TaskEventCoalesce == null)
@@ -48,7 +47,6 @@ namespace ET
         public override void Deserialize(TaskComponentServer self)
         {
             self.EnsureTaskLists();
-            self.TaskGather = default;
             self.TaskItemsPending = false;
             self.TaskEventBatchDepth = 0;
             if (self.TaskEventCoalesce == null)
@@ -1181,7 +1179,6 @@ namespace ET
         /// </summary>
         public static void OnLogin(this TaskComponentServer self)
         {
-            self.TaskGather = default;
             for (int i = self.RoleTaskList_2.Count - 1; i >= 0; i--)
             {
                 if (!LDTask_2Category.Instance.Contain(self.RoleTaskList_2[i].taskID))

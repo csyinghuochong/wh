@@ -95,7 +95,7 @@ namespace ET
             return changed;
         }
 
-        /// <summary>放弃和交付共用退出流程，先扣本次清理清单，再移除任务并取消尚未结束的采集。</summary>
+        /// <summary>放弃和交付共用退出流程，先扣本次清理清单，再移除任务。</summary>
         public static bool RemoveTask1(this TaskComponentServer self, TaskPro task, BagComponentServer bag, List<RewardItem> costs)
         {
             using (self.TaskEventBatch())
@@ -105,10 +105,6 @@ namespace ET
                     return false;
                 }
                 self.RoleTaskList_1.Remove(task);
-                if (self.TaskGather.TaskId == task.taskID)
-                {
-                    self.TaskGather = default;
-                }
                 // 放弃或主任务交付入口会推送最终列表，此处只重算被扣除物品影响的其他任务。
                 if (self.TaskItemsPending && self.TaskEventBatchDepth == 1)
                 {
@@ -227,35 +223,10 @@ namespace ET
             }
         }
 
-        /// <summary>开始时记录服务端最早完成时间。完成时复查目标、距离及任务，先消费采集 ID 再结算，防止重发。</summary>
+        /// <summary>客户端读条结束后发一次采集请求。服务端校验任务、目标、距离和剩余次数后立即结算公共掉落。</summary>
         public static int HandleTaskGather(this TaskComponentServer self, C2M_TaskGatherRequest request, M2C_TaskGatherResponse response)
         {
             int error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail);
-            var gather = self.TaskGather;
-            bool start = request.OperateType == TaskGatherOperate.Start;
-            if (start && request.GatherId != 0)
-            {
-                return error;
-            }
-            if (!start)
-            {
-                if (gather.Id == 0 || request.GatherId != gather.Id || request.TaskId != gather.TaskId
-                    || request.RequirementIndex != gather.RequirementIndex || request.UnitId != gather.UnitId)
-                {
-                    return error;
-                }
-                if (request.OperateType == TaskGatherOperate.Cancel)
-                {
-                    self.TaskGather = default;
-                    return ErrorCode.ERR_Success;
-                }
-                if (request.OperateType != TaskGatherOperate.Finish || TimeHelper.ServerNow() < gather.FinishTime)
-                {
-                    return error;
-                }
-                self.TaskGather = default;
-            }
-
             Unit player = self.GetParent<Unit>();
             Unit model = player.GetParent<UnitComponent>().Get(request.UnitId);
             LDTask_1_Requirement requirement = GetActiveRequirement(self, request.TaskId, request.RequirementIndex, out TaskPro task,
@@ -274,14 +245,6 @@ namespace ET
             if (!TaskHelper.CanGatherTaskItem(requirement, progress, model.ConfigId))
             {
                 return error;
-            }
-            if (start)
-            {
-                long finishTime = TimeHelper.ServerNow() + (long)Math.Ceiling(requirement.Interaction_Time * 1000);
-                response.GatherId = IdGenerater.Instance.GenerateId();
-                response.GatherNumber = info.GatherNumber;
-                self.TaskGather = (response.GatherId, request.TaskId, request.RequirementIndex, request.UnitId, finishTime);
-                return ErrorCode.ERR_Success;
             }
             int result = CreateInteractionDrops(model, requirement.Interaction_Reward, response.Drops);
             if (result != ErrorCode.ERR_Success)
