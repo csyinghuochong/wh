@@ -1,5 +1,7 @@
 buff技能相关：
 参数以 SkillEditor_v1/bin/Debug/DocEditor界面配置.xml 为准，下标从 0 开始。
+GET_BUFF_TIME：0变量名（默认 nBuffTime）、1BUFF拥有者、2BUFF_ID。返回剩余毫秒，剩余2.5秒为2500。
+查询沿用同 ID BUFF 的实例查找顺序（首个未结束实例）；不存在、已到期或无有限到期时间返回0，不触发延时、周期或移除技能。
 
 ADD_BUFF：0施法者、1目标、2BUFF_ID、3作用延迟ms、4作用间隔ms、5作用次数、6无视免疫、7BUFF等级。
 ADD_DEBUFF_NO_CONTROL / ADD_DEBUFF_CONTROL：前七项相同，7受属性影响持续时间、8BUFF等级。

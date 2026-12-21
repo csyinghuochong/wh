@@ -1,4 +1,3 @@
-using Alipay.AopSdk.Core.Domain;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -61,6 +60,7 @@ namespace ET
             SkillEditorFunctionRegistry.Register("GET_SKILL_LEVEL", GetSkillLevel);        //获取技能等级
             SkillEditorFunctionRegistry.Register("GET_BUFF_STACK", GetBuffLevel);        //获取BUFF层数
             SkillEditorFunctionRegistry.Register("GET_BUFF_LEVEL", GetBuffLevel);        //旧版获取BUFF层数
+            SkillEditorFunctionRegistry.Register("GET_BUFF_TIME", GetBuffTime);        //获取BUFF剩余时间（毫秒）
             SkillEditorFunctionRegistry.Register("GET_RANDOM_TARGET", GetRandomUnit);        //获取随机目标
             SkillEditorFunctionRegistry.Register("GET_RANDOM_UNIT", GetRandomUnit);        //旧版获取随机目标
             SkillEditorFunctionRegistry.Register("GET_POINT_DISTANCE", GetPointDistance);        //获取两点之间距离
@@ -1129,6 +1129,30 @@ namespace ET
             }
 
             ctx.SetVariable(varName, stack);
+        }
+
+        /// <summary>
+        /// 获取BUFF剩余时间（GET_BUFF_TIME）：0变量名（默认 nBuffTime）、1BUFF拥有者、2BUFF_ID。
+        /// 沿用同 ID 实例的查找顺序，返回剩余毫秒；不存在、已到期或无有限到期时间时返回0，不推进BUFF回调。
+        /// </summary>
+        private static void GetBuffTime(SkillEditorFunctionContext ctx)
+        {
+            string varName = ctx.ResolveVarName(ctx.GetParamRaw(0), "nBuffTime");
+            Unit owner = ctx.ResolveUnit(ctx.GetParamRaw(1));
+            int buffId = ctx.GetParamInt(2, 0);
+            ctx.SetVariable(varName, 0);
+            if (owner == null || owner.IsDisposed || buffId <= 0)
+            {
+                return;
+            }
+
+            Buff buff = owner.GetComponent<BuffManagerComponent>()?.FindSameIdBuff(buffId);
+            if (buff == null || buff.IsDisposed || buff.BuffEndTime <= 0)
+            {
+                return;
+            }
+
+            ctx.SetVariable(varName, Math.Max(0, buff.BuffEndTime - TimeHelper.ServerNow()));
         }
 
         /// <summary>
