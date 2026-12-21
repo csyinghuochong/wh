@@ -119,8 +119,8 @@ namespace ET
 					return;
 				}
 
-                // 上架费按金币配置，Item 4 的余额、扣款和退款都按铜币结算。
-                long serviceFee = ConsignHelper.GetConsignServiceFee(days) * ConsignHelper.WantBuyCopperPerGold;
+                // 各天数的上架费已按铜币配置，余额校验、扣款和失败退款直接使用配置值。
+                long serviceFee = ConsignHelper.GetConsignServiceFee(days);
                 long gold = serviceFee > 0 ? bagComponentServer.GetItemNumber(ItemBigType.Type_Item, ResourceItemId.Gold) : 0;
                 if (gold < serviceFee)
                 {

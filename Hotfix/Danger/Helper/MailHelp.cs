@@ -100,7 +100,8 @@ namespace ET
                 && ItemTradeStatus.CanGrant(item.ItemFlags);
         }
 
-        public static async ETTask SendWantBuyItemMail(long userId, BagInfo bagInfo)
+        /// <summary>求购成交后向买家发送求购成功通知，随信附上本次成交的道具。模板未配置时仍投递附件。</summary>
+        public static async ETTask SendWantBuyItemMail(long userId, BagInfo bagInfo, long totalGold, long sellerGold)
         {
             if (userId <= 0 || !CanMailConsignItem(bagInfo))
             {
@@ -108,6 +109,16 @@ namespace ET
             }
 
             MailInfo mailInfo = CreateConsignRewardMail(IdGenerater.Instance.GenerateId());
+            foreach (LDMail template in LDMailCategory.Instance.GetAll().Values)
+            {
+                if (template.Content == 89005)
+                {
+                    mailInfo.ConfigId = template.Id;
+                    AddConsignTradeParams(mailInfo, bagInfo, totalGold, sellerGold);
+                    break;
+                }
+            }
+
             bagInfo.GetWay = $"{ItemGetWay.PaiMaiBuy}_{mailInfo.SendTime}";
             mailInfo.ItemList.Add(bagInfo);
 
@@ -145,10 +156,34 @@ namespace ET
             return await SendUserMail(homeZone, userId, mailInfo, allowOverLimit: isConsign);
         }
 
-        /// <summary>
-        /// 上架商品成交后向卖家发送 Mail_Exchange_Success 通知，不带金币附件；收益发放待个人仓库接入。
-        /// 模板参数顺序：0 商品名字，1 成交总价，2 手续费，3 实收；后三项均按铜币填写并带单位。
-        /// </summary>
+        /// <summary>每 100 铜进 1 银，每 100 银进 1 金。省略为零的币种，总额为零时显示 0 铜币。</summary>
+        private static string FormatConsignMoney(long totalCopper)
+        {
+            long gold = totalCopper / ConsignHelper.WantBuyCopperPerGold;
+            long silver = totalCopper / 100 % 100;
+            long copper = totalCopper % 100;
+            string text = gold > 0 ? $"{gold}金币" : string.Empty;
+            if (silver > 0)
+            {
+                text += $"{silver}银币";
+            }
+            if (copper > 0 || totalCopper == 0)
+            {
+                text += $"{copper}铜币";
+            }
+            return text;
+        }
+
+        /// <summary>寄售和求购成交模板共用参数，依次为商品名称、成交总价、手续费、卖家实收。</summary>
+        private static void AddConsignTradeParams(MailInfo mailInfo, BagInfo bagInfo, long totalGold, long sellerGold)
+        {
+            mailInfo.ParamList.Add(ItemNewHelper.GetItemName(bagInfo, CommonHelper.GetVersionMode()));
+            mailInfo.ParamList.Add(FormatConsignMoney(totalGold));
+            mailInfo.ParamList.Add(FormatConsignMoney(totalGold - sellerGold));
+            mailInfo.ParamList.Add(FormatConsignMoney(sellerGold));
+        }
+
+        /// <summary>上架商品成交后向卖家发送 Mail_Exchange_Success 通知，不带金币附件；收益发放待个人仓库接入。</summary>
         /// <param name="paiMaiItemInfo">交易服返回的实际成交数据，包含卖家 ID、商品、成交单价及实际成交数量。</param>
         public static async ETTask SendPaiMaiEmail(ConsignItemInfo paiMaiItemInfo)
         {
@@ -163,16 +198,11 @@ namespace ET
                 return;
             }
 
-            long fee = ConsignHelper.GetConsignTradeFee(totalGold);
-            long goldNum = totalGold - fee;
             MailInfo mailInfo = new MailInfo();
             mailInfo.Status = 0;
             mailInfo.MailId = IdGenerater.Instance.GenerateId();
             mailInfo.ConfigId = LDMailCategory.Instance.GetMailByKey(MailKey.Mail_Exchange_Success);
-            mailInfo.ParamList.Add(ItemNewHelper.GetItemName(paiMaiItemInfo.BagInfo, CommonHelper.GetVersionMode()));
-            mailInfo.ParamList.Add($"{totalGold}铜币");
-            mailInfo.ParamList.Add($"{fee}铜币");
-            mailInfo.ParamList.Add($"{goldNum}铜币");
+            AddConsignTradeParams(mailInfo, paiMaiItemInfo.BagInfo, totalGold, ConsignHelper.GetConsignSellerGold(totalGold));
             await SendUserMail(UnitZoneHelper.GetHomeZone(paiMaiItemInfo.UserId), paiMaiItemInfo.UserId, mailInfo);
         }
 
