@@ -346,6 +346,8 @@ namespace ET
         /// 创角发放 Global_Initial_Resources，并按 Global_Initial_Mount、Global_Initial_Pet 的配置 ID 各发放一只。
         /// 初始坐骑、宠物未配置或 ID 为 0 时不发放；宠物只初始化入库，不出战，也不走登录后的推送和任务事件。
         /// 货币走 ExtraCurrencies（创角时 DataCollation 尚未挂上，不能走 UpdateRoleData）。
+        /// 创角初始奖励不支持日活跃（21）和周活跃（22）。此时 RoleDailyDataComponentServer 尚未创建，活跃点无法入账。
+        /// 即使提前创建该组件，首次登录时的日清也会清零日活跃点。
         /// </summary>
         public static void GrantCreateRoleInitialResources(this BagComponentServer self)
         {
