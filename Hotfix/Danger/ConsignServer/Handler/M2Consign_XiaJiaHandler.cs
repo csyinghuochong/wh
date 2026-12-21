@@ -19,13 +19,7 @@ namespace ET
             }
 
             DBConsignInfo db = consign.GetPaiMaiDBByBelongId(item.BelongId);
-            if (ConsignHelper.IsConsignExpired(item))
-            {
-                response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Item_NotExist);
-                reply();
-                return;
-            }
-
+            // 本人可通过同一下架入口取回在售和过期暂存商品。
             int index = items.IndexOf(item);
             items.RemoveAt(index);
             try

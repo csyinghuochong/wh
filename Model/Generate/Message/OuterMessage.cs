@@ -4097,6 +4097,7 @@ namespace ET
 
 	}
 
+// 客户端向交易服查询我的货架，一次返回本人在售和过期暂存的商品。
 	[ResponseType(nameof(Consign2C_SelfListResponse))]
 	[Message(OuterOpcode.C2Consign_SelfListRequest)]
 	[ProtoContract]
@@ -4113,6 +4114,7 @@ namespace ET
 
 	}
 
+// 交易服返回本人的货架，两组记录互斥，均保留原上架 ID 和道具实例。
 	[Message(OuterOpcode.Consign2C_SelfListResponse)]
 	[ProtoContract]
 	public partial class Consign2C_SelfListResponse: Object, IConsignmentResponse
@@ -4128,6 +4130,9 @@ namespace ET
 
 		[ProtoMember(1)]
 		public List<ConsignItemInfo> ConsignItemInfo = new List<ConsignItemInfo>();
+
+		[ProtoMember(2)]
+		public List<ConsignItemInfo> StorageItems = new List<ConsignItemInfo>();
 
 	}
 

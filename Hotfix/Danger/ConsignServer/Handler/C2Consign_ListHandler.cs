@@ -18,7 +18,6 @@ namespace ET
                     return;
                 }
 
-                await paiMaiComponent.CheckAllOverTime();
                 List<ConsignItemInfo> targetList = paiMaiComponent.GetTargetShangJiaItems(request.UserId);
                 paiMaiComponent.FillListPage(targetList, request.Page, response);
                 reply();
@@ -40,7 +39,6 @@ namespace ET
                 return;
             }
 
-            await paiMaiComponent.CheckOverTime(dBPaiMainInfo);
             List<ConsignItemInfo> publicList = paiMaiComponent.GetPublicShangJiaItems(dBPaiMainInfo.PaiMaiItemInfos);
             paiMaiComponent.FillListPage(publicList, request.Page, response);
             reply();

@@ -92,10 +92,12 @@ namespace ET
                 }
 
 				//对比出售数量和道具是否匹配
-				long bagInfoId = request.ConsignItemInfo.BagInfo.BagInfoID;
+				BagInfo requested = request.ConsignItemInfo.BagInfo;
+				long bagInfoId = requested.BagInfoID;
 				BagInfo bagInfo = bagComponentServer.GetItemByUId(bagInfoId);
 				if (bagInfo == null || !ItemNewHelper.IsValideBagLoc(bagInfo.Loc))
 				{
+					Console.WriteLine($"[寄售上架][道具不足] 原因={(bagInfo == null ? "找不到实例" : "背包位置无效")} UserId={unit.Id} BagInfoID={bagInfoId} ItemID={requested.ItemID} 请求Loc={requested.Loc} 实际Loc={bagInfo?.Loc}");
 					response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_NoItem);
                     reply();
 					return;
@@ -104,6 +106,7 @@ namespace ET
                     || bagInfo.ItemType != request.ConsignItemInfo.BagInfo.ItemType
                     || bagInfo.ItemID != request.ConsignItemInfo.BagInfo.ItemID)
 				{
+					Console.WriteLine($"[寄售上架][道具不足] 原因=数量不足或道具不匹配 UserId={unit.Id} BagInfoID={bagInfoId} Loc={bagInfo.Loc} 请求(Type,ID,Num)=({requested.ItemType},{requested.ItemID},{requested.ItemNum}) 实际(Type,ID,Num)=({bagInfo.ItemType},{bagInfo.ItemID},{bagInfo.ItemNum})");
 					response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_NoItem);
                     reply();
 					return;
@@ -116,11 +119,12 @@ namespace ET
 					return;
 				}
 
-				//上架需要需要的金币
-                int serviceFee = ConsignHelper.GetConsignServiceFee(days);
-                if (serviceFee > 0
-                    && bagComponentServer.GetItemNumber(ItemBigType.Type_Item, UserDataType.Gold) < serviceFee)
+                // 上架费按金币配置，Item 4 的余额、扣款和退款都按铜币结算。
+                long serviceFee = ConsignHelper.GetConsignServiceFee(days) * ConsignHelper.WantBuyCopperPerGold;
+                long gold = serviceFee > 0 ? bagComponentServer.GetItemNumber(ItemBigType.Type_Item, UserDataType.Gold) : 0;
+                if (gold < serviceFee)
                 {
+                    Console.WriteLine($"[寄售上架][道具不足] 原因=上架费不足 UserId={unit.Id} BagInfoID={bagInfoId} ItemID={bagInfo.ItemID} Days={days} 余额={gold}铜 上架费={serviceFee}铜");
                     response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_NoItem);
                     reply();
                     return;
@@ -132,6 +136,7 @@ namespace ET
 				int sellItemId = bagInfo.ItemID;
 				if (!bagComponentServer.OnCostItemData(bagInfoId, sellNum, (ItemLocType)bagInfo.Loc))
 				{
+					Console.WriteLine($"[寄售上架][道具不足] 原因=扣除失败 UserId={unit.Id} BagInfoID={bagInfoId} ItemID={bagInfo.ItemID} Loc={bagInfo.Loc} 请求数量={sellNum} 实际数量={bagInfo.ItemNum}");
 					response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_NoItem);
                     reply();
 					return;

@@ -20,7 +20,7 @@ namespace ET
                 return;
             }
 
-            // 与公开货架使用相同的可见范围和分页大小，跳过已过期但仍待退回的商品。
+            // 与公开货架使用相同的可见范围和分页大小，跳过暂存商品。
             List<ConsignItemInfo> visible = paiMaiComponent.GetPublicShangJiaItems(belongList);
             int index = visible.IndexOf(paiMaiItemInfo);
             response.Page = index < 0 ? 0 : index / ConsignHelper.ListPageSize + 1;

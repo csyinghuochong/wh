@@ -198,6 +198,10 @@ namespace ET
 						}
 						else if (actorRequest is IConsignmentRequest iPaiMaiRequest)
 						{
+							if (iPaiMaiRequest is C2Consign_SelfListRequest shelf)
+							{
+								shelf.UserId = player.UnitId;
+							}
 							long paimaiServer = player.PaiMaiServerID;
 							response = await ActorMessageSenderComponent.Instance.Call(paimaiServer, iPaiMaiRequest);
 						}

@@ -61,24 +61,22 @@ namespace ET
             return db;
         }
 
-        /// <summary>汇总玩家在所有上架分类中的寄售物</summary>
-        public static List<ConsignItemInfo> GetUserShangJiaItems(this ConsignSceneComponent self, long userId)
+        /// <summary>同一条上架记录按截止时间分入在售或暂存列表，商品留在原分类，直到本人取出。</summary>
+        public static void FillSelfShelf(this ConsignSceneComponent self, long userId, Consign2C_SelfListResponse response)
         {
-            List<ConsignItemInfo> result = new List<ConsignItemInfo>();
             foreach (DBConsignInfo db in self.ShangJiaByBelongId.Values)
             {
                 foreach (ConsignItemInfo item in db.PaiMaiItemInfos)
                 {
-                    if (item.UserId != userId || ConsignHelper.IsConsignExpired(item))
+                    if (item.UserId != userId)
                     {
                         continue;
                     }
 
-                    result.Add(item);
+                    List<ConsignItemInfo> target = ConsignHelper.IsConsignExpired(item) ? response.StorageItems : response.ConsignItemInfo;
+                    target.Add(item);
                 }
             }
-
-            return result;
         }
 
         public static List<ConsignItemInfo> GetPublicShangJiaItems(this ConsignSceneComponent self, List<ConsignItemInfo> source)
@@ -253,8 +251,6 @@ namespace ET
                 await self.InitPaiMaiShangJia(belongIds[i]);
             }
 
-            await self.CheckAllOverTime();
-
             await self.InitWantBuyData();
             await ConsignRecordHelper.InitIndexes(self);
 
@@ -292,7 +288,10 @@ namespace ET
         {
             foreach (DBConsignInfo db in new List<DBConsignInfo>(self.ShangJiaByBelongId.Values))
             {
-                await self.CheckOverTime(db, saveAlways: true);
+                using (await CoroutineLockComponent.Instance.Wait(CoroutineLockType.Consign, self.InstanceId))
+                {
+                    await self.SavePaiMaiData(db);
+                }
                 if (waitBetweenSaves)
                 {
                     await TimerComponent.Instance.WaitAsync(RandomHelper.RandomNumber(1000, 5000));
@@ -314,51 +313,18 @@ namespace ET
             await Game.Scene.GetComponent<DBComponent>().Save<DBConsignInfo>(self.DomainZone(), dBPaiMainInfo);
         }
 
-        public static async ETTask CheckAllOverTime(this ConsignSceneComponent self)
-        {
-            foreach (DBConsignInfo db in new List<DBConsignInfo>(self.ShangJiaByBelongId.Values))
-            {
-                await self.CheckOverTime(db);
-            }
-        }
-
-        /// <summary>启动、列表刷新和定时保存共用交易锁。邮件写入成功才移除货架记录，失败留待下次重试。</summary>
-        public static async ETTask CheckOverTime(this ConsignSceneComponent self, DBConsignInfo db, bool saveAlways = false)
-        {
-            using CoroutineLock consignLock = await CoroutineLockComponent.Instance.Wait(CoroutineLockType.Consign, self.InstanceId);
-            int before = db.PaiMaiItemInfos.Count;
-            for (int i = db.PaiMaiItemInfos.Count - 1; i >= 0; i--)
-            {
-                ConsignItemInfo item = db.PaiMaiItemInfos[i];
-                if (!ConsignHelper.IsConsignExpired(item))
-                {
-                    continue;
-                }
-
-                if (await TryDeliverReturn(item.Id, MailHelp.SendExpiredConsignMail(item)))
-                {
-                    db.PaiMaiItemInfos.RemoveAt(i);
-                }
-            }
-
-            if (saveAlways || db.PaiMaiItemInfos.Count != before)
-            {
-                await self.SavePaiMaiData(db);
-            }
-        }
-
-        /// <summary>单笔退回失败只保留该订单，继续处理同分类的其他订单。</summary>
-        private static async ETTask<bool> TryDeliverReturn(long orderId, ETTask<int> delivery)
+        /// <summary>单笔求购退款失败时保留原订单，继续处理同分类的其他订单。</summary>
+        private static async ETTask<bool> TryRefundWantBuy(ConsignWantBuyInfo info)
         {
             try
             {
-                int error = await delivery;
+                int error = await MailHelp.SendWantBuyRefundMail(info);
                 if (error == ErrorCode.ERR_Success)
                 {
                     return true;
                 }
 
-                Log.Warning($"交易行退回失败 orderId={orderId} error={error}");
+                Log.Warning($"求购退款失败 orderId={info.Id} error={error}");
             }
             catch (Exception e)
             {
@@ -422,7 +388,7 @@ namespace ET
                     continue;
                 }
 
-                if (await TryDeliverReturn(info.Id, MailHelp.SendWantBuyRefundMail(info)))
+                if (await TryRefundWantBuy(info))
                 {
                     db.WantBuyInfos.RemoveAt(i);
                 }

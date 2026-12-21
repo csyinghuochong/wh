@@ -174,10 +174,13 @@ namespace ET
             {
                 Other2A_ServerMessageRResponse response = await SendStopMessage(actorId, "save");
                 long nextProgressTime = 5000;
+                // 快速存档尽早确认，慢存档逐步降到每秒查询一次。
+                int pollIntervalMs = 10;
                 while (response.Message == "saving")
                 {
-                    await TimerComponent.Instance.WaitAsync(1000);
+                    await TimerComponent.Instance.WaitAsync(pollIntervalMs);
                     response = await SendStopMessage(actorId, "status");
+                    pollIntervalMs = Math.Min(pollIntervalMs * 2, 1000);
                     if (response.Message == "saving" && watch.ElapsedMilliseconds >= nextProgressTime)
                     {
                         Log.Console($"正在等待停服存档：{serverInfo} 已用 {watch.Elapsed.TotalSeconds:F1} 秒");
@@ -188,7 +191,7 @@ namespace ET
                 {
                     throw new Exception($"停服存档状态异常：{response.Message}");
                 }
-                Log.Console($"停服存档完成：{serverInfo} 耗时 {watch.Elapsed.TotalSeconds:F1} 秒");
+                Log.Console($"停服存档完成：{serverInfo} 耗时 {watch.ElapsedMilliseconds} 毫秒");
                 return true;
             }
             catch (Exception e)

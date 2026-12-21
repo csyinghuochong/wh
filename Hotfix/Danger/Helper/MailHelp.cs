@@ -100,23 +100,6 @@ namespace ET
                 && ItemTradeStatus.CanGrant(item.ItemFlags);
         }
 
-        /// <summary>过期商品以原上架 ID 作为邮件 ID，货架保存失败后重试时可识别已投递的邮件。</summary>
-        public static async ETTask<int> SendExpiredConsignMail(ConsignItemInfo item)
-        {
-            if (item.Id <= 0 || item.UserId <= 0 || !CanMailConsignItem(item.BagInfo))
-            {
-                return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Invalid_Data);
-            }
-
-            MailInfo mail = CreateConsignRewardMail(item.Id);
-            mail.ConfigId = LDMailCategory.Instance.GetMailByKey(MailKey.Mail_Exchange_Failure);
-            mail.ParamList.Add(ItemNewHelper.GetItemName(item.BagInfo, CommonHelper.GetVersionMode()));
-            BagInfo attachment = CloneHelper.DeepClone(item.BagInfo);
-            attachment.GetWay = $"{ItemGetWay.XiaJia}_{mail.SendTime}";
-            mail.ItemList.Add(attachment);
-            return await SendUserMail(UnitZoneHelper.GetHomeZone(item.UserId), item.UserId, mail, allowOverLimit: true);
-        }
-
         public static async ETTask SendWantBuyItemMail(long userId, BagInfo bagInfo)
         {
             if (userId <= 0 || !CanMailConsignItem(bagInfo))
