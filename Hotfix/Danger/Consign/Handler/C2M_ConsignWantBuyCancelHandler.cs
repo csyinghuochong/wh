@@ -38,7 +38,7 @@ namespace ET
                 long refund = (long)cancelResponse.Price * cancelResponse.RefundNum;
                 if (refund > 0)
                 {
-                    roleInfoComponentServer.UpdateRoleData(UserDataType.Gold, refund.ToString(), true, ItemGetWay.PaiMaiBuy);
+                    roleInfoComponentServer.UpdateRoleData(UserDataType.ItemResource, refund.ToString(), true, ItemGetWay.PaiMaiBuy, itemId: ResourceItemId.Gold);
                 }
 
                 reply();

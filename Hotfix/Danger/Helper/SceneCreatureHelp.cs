@@ -120,9 +120,9 @@ namespace ET
             }
             if (mtype == UnitType.Interaction)
             {
-                if (!LDInteractionCategory.Instance.Contain(monsterid))
+                if (!LDScenesModelCategory.Instance.Contain(monsterid))
                 {
-                    Console.WriteLine($"Interaction未配置 ID:{monsterid}");
+                    Console.WriteLine($"LDScenesModel未配置 ID:{monsterid}");
                     return;
                 }
 

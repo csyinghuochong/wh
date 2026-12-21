@@ -737,7 +737,7 @@ namespace ET
             if (exp > 0)
             {
                 // 统一入口先结算经验和升级，再推送经验余额供客户端刷新。
-                roleInfoComponent.UpdateRoleData(UserDataType.Exp, exp.ToString(), getWay: ItemGetWay.TaskReward);
+                roleInfoComponent.UpdateRoleData(UserDataType.Exp, exp.ToString(), getWay: ItemGetWay.TaskReward, itemId: ExpId.Role);
             }
 
             if (UnionHelper.IsUnionWorkTask(taskid))
@@ -793,11 +793,11 @@ namespace ET
             int fixedRewardIndex = rewardItems.Count - (ldTask.Gold_1 > 0 ? 1 : 0) - (ldTask.Gold_2 > 0 ? 1 : 0);
             if (ldTask.Gold_1 > 0)
             {
-                rewardItems[fixedRewardIndex++].ItemID = UserDataType.Gold;
+                rewardItems[fixedRewardIndex++].ItemID = ResourceItemId.Gold;
             }
             if (ldTask.Gold_2 > 0)
             {
-                rewardItems[fixedRewardIndex].ItemID = UserDataType.BindGold;
+                rewardItems[fixedRewardIndex].ItemID = ResourceItemId.BindGold;
             }
 
             // 技能点是固定奖励，按 Skill_Point_Param3 发放 Item 10，不参与任选奖励。
@@ -806,7 +806,7 @@ namespace ET
                 rewardItems.Add(new RewardItem()
                 {
                     ItemType = ItemBigType.Type_Item,
-                    ItemID = UserDataType.Sp,
+                    ItemID = ResourceItemId.Sp,
                     ItemNum = ldTask.Skill_Point_Param3,
                     ItemFlags = ItemTradeStatus.Tradable,
                 });
@@ -835,7 +835,7 @@ namespace ET
             if (exp > 0)
             {
                 // 统一入口先结算经验和升级，再推送经验余额供客户端刷新。
-                roleInfoComponent.UpdateRoleData(UserDataType.Exp, exp.ToString(), getWay: ItemGetWay.TaskReward);
+                roleInfoComponent.UpdateRoleData(UserDataType.Exp, exp.ToString(), getWay: ItemGetWay.TaskReward, itemId: ExpId.Role);
             }
 
             self.UnlockNextTasks_1(ldTask);
@@ -1097,7 +1097,7 @@ namespace ET
 
         public static void OnConsignBuy(this TaskComponentServer self, BagInfo bagInfo)
         {
-            if (bagInfo.ItemType == ItemBigType.Type_Item && bagInfo.ItemID == UserDataType.Gold)
+            if (bagInfo.ItemType == ItemBigType.Type_Item && bagInfo.ItemID == ResourceItemId.Gold)
             {
                 self.TriggerTaskEvent(TastConditionType.ConsignBuyCoinCount_841, bagInfo.ItemNum, 0);
             }

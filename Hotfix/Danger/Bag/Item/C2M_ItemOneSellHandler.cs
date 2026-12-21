@@ -46,7 +46,7 @@ namespace ET
                     sellValue = ldItem.SellMoneyValue * 20;
                 }
 
-                if (ldItem.SellMoneyType == UserDataType.Gold)
+                if (ldItem.SellMoneyType == ResourceItemId.Gold)
                 {
                     sellGold += (useBagInfo.ItemNum * sellValue);
                     unit.GetComponent<BagComponentServer>().OnCostItemData(useBagInfo, (ItemLocType)request.OperateType, useBagInfo.ItemNum);
@@ -67,7 +67,7 @@ namespace ET
             }
             if (sellGold > 0)
             {
-                roleInfoComponentServer.UpdateRoleData(UserDataType.Gold, sellGold.ToString(), true, 39);
+                roleInfoComponentServer.UpdateRoleData(UserDataType.ItemResource, sellGold.ToString(), true, 39, itemId: ResourceItemId.Gold);
             }
 
             MessageHelper.SendToClient(unit, m2c_bagUpdate);

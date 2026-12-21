@@ -21,7 +21,8 @@ namespace ET
             roleInfoComponent.UpdateRoleData(UserDataType.Level, "1");
 
             M2C_RoleDataUpdate expUpdate = new M2C_RoleDataUpdate();
-            expUpdate.UpdateType = (int)UserDataType.Exp;
+            expUpdate.UpdateType = UserDataType.Exp;
+            expUpdate.ItemId = ExpId.Role;
             expUpdate.UpdateTypeValue = "0";
             expUpdate.UpdateValueLong = roleInfo.Exp;
             MessageHelper.SendToClient(unit, expUpdate);

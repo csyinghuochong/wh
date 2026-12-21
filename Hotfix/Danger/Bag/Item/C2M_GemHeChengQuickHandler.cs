@@ -151,7 +151,7 @@ namespace ET
                 }
             }
            
-            unit.GetComponent<RoleInfoComponentServer>().UpdateRoleData(UserDataType.Gold, (costgold * -1).ToString(), true, ItemGetWay.SkillMake);
+            unit.GetComponent<RoleInfoComponentServer>().UpdateRoleData(UserDataType.ItemResource, (costgold * -1).ToString(), true, ItemGetWay.SkillMake, itemId: ResourceItemId.Gold);
 
             reply();
             await ETTask.CompletedTask;

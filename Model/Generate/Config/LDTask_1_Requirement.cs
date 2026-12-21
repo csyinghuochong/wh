@@ -82,21 +82,48 @@ namespace ET
 		/// <summary>Id</summary>
 		[ProtoMember(1)]
 		public int Id { get; set; }
-		/// <summary>条件</summary>
+		/// <summary>描述</summary>
 		[ProtoMember(2)]
+		public int Desc { get; set; }
+		/// <summary>条件</summary>
+		[ProtoMember(3)]
 		public int Condition_Type { get; set; }
 		/// <summary>主参数</summary>
-		[ProtoMember(3)]
+		[ProtoMember(4)]
 		public int Param1 { get; set; }
 		/// <summary>副参数</summary>
-		[ProtoMember(4)]
+		[ProtoMember(5)]
 		public int Param2 { get; set; }
 		/// <summary>副参数</summary>
-		[ProtoMember(5)]
+		[ProtoMember(6)]
 		public int Param3 { get; set; }
 		/// <summary>副参数</summary>
-		[ProtoMember(6)]
+		[ProtoMember(7)]
 		public int Param4 { get; set; }
+		/// <summary>交互类型 1：NPC 9：模型</summary>
+		[ProtoMember(8)]
+		public int Interaction_Type { get; set; }
+		/// <summary>交互 ID</summary>
+		[ProtoMember(9)]
+		public int Interaction_Id { get; set; }
+		/// <summary>交互 文本</summary>
+		[ProtoMember(10)]
+		public int Interaction_Word { get; set; }
+		/// <summary>交互 时长</summary>
+		[ProtoMember(11)]
+		public double Interaction_Time { get; set; }
+		/// <summary>是否 朝向</summary>
+		[ProtoMember(12)]
+		public int Interaction_Toward { get; set; }
+		/// <summary>交互 奖励</summary>
+		[ProtoMember(13)]
+		public string Interaction_Reward { get; set; }
+		/// <summary>放弃 销毁</summary>
+		[ProtoMember(14)]
+		public int Abandon_Destroy_Id { get; set; }
+		/// <summary>完成 销毁</summary>
+		[ProtoMember(15)]
+		public int Finish_Destroy_Id { get; set; }
 
 	}
 }

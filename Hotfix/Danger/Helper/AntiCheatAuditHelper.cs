@@ -43,7 +43,7 @@ namespace ET
                 Log.Warning($"增加货币[大额]:{type} {unit.Id} {getWay} {roleName} {gold}  {paramsifo}", true);
             }
 
-            if (type == UserDataType.Diamond)
+            if (type == ResourceItemId.Diamond)
             {
                 Log.Warning($"增加钻石: {type} {unit.Id} {getWay} {roleName} {gold}");
             }
@@ -70,7 +70,7 @@ namespace ET
                 Log.Warning($"扣除货币[大额]:{type} {unit.Id} {getWay} {roleName} {gold}");
             }
 
-            if (type == UserDataType.Diamond)
+            if (type == ResourceItemId.Diamond)
             {
                 Log.Warning($"扣除钻石: {type} {unit.Id} {getWay} {roleName} {gold}");
             }
@@ -93,7 +93,7 @@ namespace ET
                 return;
             }
             LogHelper.GongZuoShi($"神兽作弊: {unit.DomainZone()}   \t名称:{roleInfo.Name}  " +
-                $"\t等级:{roleInfo.Lv}" + $"\t钻石:{RoleCurrencyHelper.Get(roleInfo, UserDataType.Diamond)}" +
+                $"\t等级:{roleInfo.Lv}" + $"\t钻石:{RoleCurrencyHelper.Get(roleInfo, ResourceItemId.Diamond)}" +
                 $"\t充值:{rechargeNumber}");
         }
 

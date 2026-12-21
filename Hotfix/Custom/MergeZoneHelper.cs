@@ -360,7 +360,7 @@ namespace ET
             foreach (var entity in RoleInfoComponents)
             {
                 UserinfoComponetDict.Add(entity.Id, entity as RoleInfoComponentServer);
-                if ((RoleCurrencyHelper.Get(entity.RoleInfo, UserDataType.Gold) > 1000000 || RoleCurrencyHelper.Get(entity.RoleInfo, UserDataType.Diamond) > 10000) && entity.RoleInfo.RobotId == 0)
+                if ((RoleCurrencyHelper.Get(entity.RoleInfo, ResourceItemId.Gold) > 1000000 || RoleCurrencyHelper.Get(entity.RoleInfo, ResourceItemId.Diamond) > 10000) && entity.RoleInfo.RobotId == 0)
                 {
                    // Log.Warning($"Gold:{entity.RoleInfo.Gold}  Diamond:{entity.RoleInfo.Diamond}  ID:{entity.Id}  Account:{entity.Account} Name: {entity.RoleInfo.Name}  Level:{entity.RoleInfo.Level} ");
                 }
@@ -428,7 +428,7 @@ namespace ET
                 {
                     recharget = rechargeComponentServer.GetTotalRechargeNum();
                 }
-                long diamond = RoleCurrencyHelper.Get(userInfo.RoleInfo, UserDataType.Diamond);
+                long diamond = RoleCurrencyHelper.Get(userInfo.RoleInfo, ResourceItemId.Diamond);
 
                 Log.Warning($"{servername} 玩家:{userName}  等级: {userlv}  充值额度:{recharget}  当前钻石{diamond}  拥有神兽:{shenshou}");
             }

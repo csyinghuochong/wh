@@ -78,7 +78,7 @@ namespace ET
             SetCurrency(role, 4, (long)config.Gold_Num * 10000 + (long)config.Silver_Num * 100 + config.Copper_Num);
             SetCurrency(role, 5, (long)config.Tie_Gold_Num * 10000 + (long)config.Tie_Silver_Num * 100 + config.Tie_Copper_Num);
             // ItemType=3、ItemId=10 的技能点沿用模板覆盖规则，按差额同步并随角色存档。
-            SetCurrency(role, UserDataType.Sp, config.skill_point);
+            SetCurrency(role, ResourceItemId.Sp, config.skill_point);
             role.RoleInfo.Sign = config.Personal_Sign;
 
             ApplyEquipment(unit, equipment, replaced);
@@ -110,7 +110,7 @@ namespace ET
 
         private static void SetCurrency(RoleInfoComponentServer role, int itemId, long value)
         {
-            role.UpdateRoleData(itemId, (value - RoleCurrencyHelper.Get(role.RoleInfo, itemId)).ToString(), true, ItemGetWay.GM);
+            role.UpdateRoleData(UserDataType.ItemResource, (value - RoleCurrencyHelper.Get(role.RoleInfo, itemId)).ToString(), true, ItemGetWay.GM, itemId: itemId);
         }
 
         private static List<BagInfo> PrepareEquipment(LDTestAccount_GM config, int occupation)

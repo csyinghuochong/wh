@@ -66,7 +66,7 @@ namespace ET
 
             if (request.Gold < needGold)
             {
-                response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_NoItem);
+                WordHelper.SetShortageError(response, ItemBigType.Type_Item, ResourceItemId.Gold);
                 reply();
                 return;
             }

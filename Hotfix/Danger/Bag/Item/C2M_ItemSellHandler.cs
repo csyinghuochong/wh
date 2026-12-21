@@ -38,10 +38,11 @@ namespace ET
             }
 
             LDItem item = LDItemCategory.Instance.Get(useBagInfo.ItemID);
+            int sellDataType = ItemNewHelper.GetItemToUserDataType(ItemBigType.Type_Item, item.Sell_ID);
             if (!LDItemTypeCategory.Instance.Contain(item.ItemType)
                 || LDItemTypeCategory.Instance.Get(item.ItemType).Is_Sell != 1
                 || item.Sell_ID <= 0 || item.Sell_Num <= 0
-                || ItemNewHelper.GetItemToUserDataType(ItemBigType.Type_Item, item.Sell_ID) == UserDataType.None)
+                || sellDataType != UserDataType.ItemResource)
             {
                 response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Invalid_Data);
                 reply();
@@ -55,7 +56,7 @@ namespace ET
             if (RoleCurrencyHelper.IsDailyCurrency(item.Sell_ID))
             {
                 RoleDailyDataComponentServer daily = unit.GetComponent<RoleDailyDataComponentServer>();
-                current = item.Sell_ID == UserDataType.DailyActive ? daily.GetDailyActivePoint() : daily.GetWeeklyActivePoint();
+                current = item.Sell_ID == ResourceItemId.DailyActive ? daily.GetDailyActivePoint() : daily.GetWeeklyActivePoint();
                 maximum = int.MaxValue;
             }
             if (current > maximum - sellAmount)
@@ -83,7 +84,7 @@ namespace ET
             }
 
             MessageHelper.SendToClient(unit, m2c_bagUpdate);
-            role.UpdateRoleData(item.Sell_ID, sellAmount.ToString(), true, ItemGetWay.Sell);
+            role.UpdateRoleData(sellDataType, sellAmount.ToString(), true, ItemGetWay.Sell, itemId: item.Sell_ID);
             reply();
             await ETTask.CompletedTask;
         }

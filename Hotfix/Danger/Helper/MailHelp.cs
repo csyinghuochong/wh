@@ -123,7 +123,7 @@ namespace ET
                 return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Invalid_Data);
             }
 
-            return await SendResourceMail(info.UserId, UserDataType.Gold, (long)info.Price * info.ItemNum,
+            return await SendResourceMail(info.UserId, ResourceItemId.Gold, (long)info.Price * info.ItemNum,
                 BelongReddot.Belong_10202, info.Id);
         }
 
@@ -131,7 +131,7 @@ namespace ET
         public static async ETTask<int> SendResourceMail(long userId, int itemId, long number, int belongId, long mailId = 0)
         {
             int dataType = ItemNewHelper.GetItemToUserDataType(ItemBigType.Type_Item, itemId);
-            if (userId <= 0 || belongId <= 0 || number <= 0 || !RoleCurrencyHelper.IsItemCurrency(dataType))
+            if (userId <= 0 || belongId <= 0 || number <= 0 || !RoleCurrencyHelper.IsExtraCurrency(dataType, itemId))
             {
                 return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Invalid_Data);
             }
@@ -408,17 +408,17 @@ namespace ET
                 }
 
                 int dataType = ItemNewHelper.GetItemToUserDataType(ItemBigType.Type_Item, resource.KeyId);
-                if (!RoleCurrencyHelper.IsItemCurrency(dataType))
+                if (!RoleCurrencyHelper.IsExtraCurrency(dataType, resource.KeyId))
                 {
                     return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Invalid_Data);
                 }
 
-                resourceAmounts.TryGetValue(dataType, out long amount);
+                resourceAmounts.TryGetValue(resource.KeyId, out long amount);
                 if (resource.Value > long.MaxValue - amount)
                 {
                     return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Invalid_Data);
                 }
-                resourceAmounts[dataType] = amount + resource.Value;
+                resourceAmounts[resource.KeyId] = amount + resource.Value;
             }
 
             List<BagInfo> mailItems = mailInfo.ItemList;
@@ -431,15 +431,15 @@ namespace ET
                 }
 
                 int dataType = ItemNewHelper.GetItemToUserDataType(item.ItemType, item.ItemID);
-                if (RoleCurrencyHelper.IsItemCurrency(dataType))
+                if (RoleCurrencyHelper.IsExtraCurrency(dataType, item.ItemID))
                 {
                     // 原有资源附件仍走原发放入口，但溢出预检要与新列表合并计算。
-                    resourceAmounts.TryGetValue(dataType, out long amount);
+                    resourceAmounts.TryGetValue(item.ItemID, out long amount);
                     if (item.ItemNum <= 0 || item.ItemNum > long.MaxValue - amount)
                     {
                         return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Invalid_Data);
                     }
-                    resourceAmounts[dataType] = amount + item.ItemNum;
+                    resourceAmounts[item.ItemID] = amount + item.ItemNum;
                     continue;
                 }
 
@@ -507,7 +507,7 @@ namespace ET
 
             foreach (IntLongPair resource in mailInfo.ResourceList)
             {
-                role.UpdateRoleData(resource.KeyId, resource.Value.ToString(), true, ItemGetWay.ReceieMail);
+                role.UpdateRoleData(UserDataType.ItemResource, resource.Value.ToString(), true, ItemGetWay.ReceieMail, itemId: resource.KeyId);
             }
 
             mailInfo.RewardReceived = true;

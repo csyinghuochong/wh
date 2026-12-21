@@ -23,9 +23,9 @@ namespace ET
                 switch (request.OperateType)
                 {
                     case 1: //增加公会经验
-                        // Par = $"{playerName}_{getWay}_{dataType}_{dataValue}"
-                        // 玩家名可能含下划线，固定从尾部取 dataType / dataValue，不能按固定下标取。
-                        if (!TryParseOperationPar(request.Par, out int dataType, out int dataValue))
+                        // Par = $"{playerName}_{getWay}_{expId}_{dataValue}"
+                        // 玩家名可能含下划线，固定从尾部取 expId / dataValue，不能按固定下标取。
+                        if (!TryParseOperationPar(request.Par, out int expId, out int dataValue))
                         {
                             response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Invalid_Data);
                             reply();
@@ -38,7 +38,7 @@ namespace ET
                             unionInfo.Level = 1;
                         }
 
-                        if (dataType == UserDataType.UnionExp)
+                        if (expId == ExpId.Union)
                         {
                             unionInfo.Exp += dataValue;
                             // 一次加的经验可能跨多级；没有下一级配置时经验继续累计，不再升级。
@@ -59,7 +59,7 @@ namespace ET
                         }
                         else
                         {
-                            // 旧工会资金 dataType=35 已废弃；工会资源统一走 OperateType=6 / UnionInfo.ResourceList。
+                            // 旧工会资金编号 35 已废弃；工会资源统一走 OperateType=6 / UnionInfo.ResourceList。
                             response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Invalid_Data);
                             reply();
                             return;
@@ -102,12 +102,12 @@ namespace ET
         private const int MaxActiveRecord = 100;
 
         /// <summary>
-        /// 兼容 "{playerName}_{getWay}_{dataType}_{dataValue}"。玩家名可能带下划线，
+        /// 兼容 "{playerName}_{getWay}_{expId}_{dataValue}"。玩家名可能带下划线，
         /// 因此只解析尾部两个固定字段；非法 Par 直接拒绝，避免 handler 抛异常导致 RPC 不回包。
         /// </summary>
-        private static bool TryParseOperationPar(string par, out int dataType, out int dataValue)
+        private static bool TryParseOperationPar(string par, out int expId, out int dataValue)
         {
-            dataType = 0;
+            expId = 0;
             dataValue = 0;
             if (string.IsNullOrEmpty(par))
             {
@@ -116,7 +116,7 @@ namespace ET
 
             string[] parts = par.Split('_');
             return parts.Length >= 4
-                   && int.TryParse(parts[parts.Length - 2], out dataType)
+                   && int.TryParse(parts[parts.Length - 2], out expId)
                    && int.TryParse(parts[parts.Length - 1], out dataValue);
         }
     }

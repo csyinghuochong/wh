@@ -98,7 +98,7 @@ namespace ET
 				if (bagInfo == null || !ItemNewHelper.IsValideBagLoc(bagInfo.Loc))
 				{
 					Console.WriteLine($"[寄售上架][道具不足] 原因={(bagInfo == null ? "找不到实例" : "背包位置无效")} UserId={unit.Id} BagInfoID={bagInfoId} ItemID={requested.ItemID} 请求Loc={requested.Loc} 实际Loc={bagInfo?.Loc}");
-					response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_NoItem);
+					WordHelper.SetShortageError(response, requested.ItemType, requested.ItemID);
                     reply();
 					return;
 				}
@@ -107,7 +107,7 @@ namespace ET
                     || bagInfo.ItemID != request.ConsignItemInfo.BagInfo.ItemID)
 				{
 					Console.WriteLine($"[寄售上架][道具不足] 原因=数量不足或道具不匹配 UserId={unit.Id} BagInfoID={bagInfoId} Loc={bagInfo.Loc} 请求(Type,ID,Num)=({requested.ItemType},{requested.ItemID},{requested.ItemNum}) 实际(Type,ID,Num)=({bagInfo.ItemType},{bagInfo.ItemID},{bagInfo.ItemNum})");
-					response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_NoItem);
+					WordHelper.SetShortageError(response, requested.ItemType, requested.ItemID);
                     reply();
 					return;
 				}
@@ -121,11 +121,11 @@ namespace ET
 
                 // 上架费按金币配置，Item 4 的余额、扣款和退款都按铜币结算。
                 long serviceFee = ConsignHelper.GetConsignServiceFee(days) * ConsignHelper.WantBuyCopperPerGold;
-                long gold = serviceFee > 0 ? bagComponentServer.GetItemNumber(ItemBigType.Type_Item, UserDataType.Gold) : 0;
+                long gold = serviceFee > 0 ? bagComponentServer.GetItemNumber(ItemBigType.Type_Item, ResourceItemId.Gold) : 0;
                 if (gold < serviceFee)
                 {
                     Console.WriteLine($"[寄售上架][道具不足] 原因=上架费不足 UserId={unit.Id} BagInfoID={bagInfoId} ItemID={bagInfo.ItemID} Days={days} 余额={gold}铜 上架费={serviceFee}铜");
-                    response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_NoItem);
+                    WordHelper.SetShortageError(response, ItemBigType.Type_Item, ResourceItemId.Gold);
                     reply();
                     return;
                 }
@@ -137,14 +137,14 @@ namespace ET
 				if (!bagComponentServer.OnCostItemData(bagInfoId, sellNum, (ItemLocType)bagInfo.Loc))
 				{
 					Console.WriteLine($"[寄售上架][道具不足] 原因=扣除失败 UserId={unit.Id} BagInfoID={bagInfoId} ItemID={bagInfo.ItemID} Loc={bagInfo.Loc} 请求数量={sellNum} 实际数量={bagInfo.ItemNum}");
-					response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_NoItem);
+					WordHelper.SetShortageError(response, bagInfo.ItemType, bagInfo.ItemID);
                     reply();
 					return;
 				}
 
 				if (serviceFee > 0)
 				{
-					roleInfoComponentServer.UpdateRoleData(UserDataType.Gold, (-serviceFee).ToString(), true, ItemGetWay.PaiMaiSell);
+					roleInfoComponentServer.UpdateRoleData(UserDataType.ItemResource, (-serviceFee).ToString(), true, ItemGetWay.PaiMaiSell, itemId: ResourceItemId.Gold);
 				}
 
 				//发送对应拍卖行信息
@@ -176,7 +176,7 @@ namespace ET
 					MessageHelper.SendToClient(unit, bagUpdate);
 					if (serviceFee > 0)
 					{
-						roleInfoComponentServer.UpdateRoleData(UserDataType.Gold, serviceFee.ToString(), true, ItemGetWay.PaiMaiSell);
+						roleInfoComponentServer.UpdateRoleData(UserDataType.ItemResource, serviceFee.ToString(), true, ItemGetWay.PaiMaiSell, itemId: ResourceItemId.Gold);
 					}
 
 					response.Error = r_GameStatusResponse.Error;

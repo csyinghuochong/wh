@@ -44,14 +44,14 @@ namespace ET
                 return;
             }
 
-            if (vitalityCost > 0 && bag.GetItemNumber(ItemBigType.Type_Item, UserDataType.HuoLi) < vitalityCost)
+            if (vitalityCost > 0 && bag.GetItemNumber(ItemBigType.Type_Item, ResourceItemId.HuoLi) < vitalityCost)
             {
                 response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail);
                 reply();
                 return;
             }
 
-            if (bindGoldCost > 0 && bag.GetItemNumber(ItemBigType.Type_Item, UserDataType.BindGold) < bindGoldCost)
+            if (bindGoldCost > 0 && bag.GetItemNumber(ItemBigType.Type_Item, ResourceItemId.BindGold) < bindGoldCost)
             {
                 response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_NoItem);
                 reply();
@@ -77,12 +77,12 @@ namespace ET
 
             if (vitalityCost > 0)
             {
-                roleInfoComponent.UpdateRoleData(UserDataType.HuoLi, (-vitalityCost).ToString(), true, getWay);
+                roleInfoComponent.UpdateRoleData(UserDataType.ItemResource, (-vitalityCost).ToString(), true, getWay, itemId: ResourceItemId.HuoLi);
             }
 
             if (bindGoldCost > 0)
             {
-                roleInfoComponent.UpdateRoleData(UserDataType.BindGold, (-bindGoldCost).ToString(), true, getWay);
+                roleInfoComponent.UpdateRoleData(UserDataType.ItemResource, (-bindGoldCost).ToString(), true, getWay, itemId: ResourceItemId.BindGold);
             }
 
             bag.OnAddItemData(new List<RewardItem> { reward }, new AddItemArg($"{getWay}_{makeTime}")

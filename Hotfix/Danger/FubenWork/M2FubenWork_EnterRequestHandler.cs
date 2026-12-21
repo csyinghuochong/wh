@@ -29,7 +29,7 @@ namespace ET
                     break;
                 case MapTypeEnum.Battle:
                     if (request.SceneId != BattleHelper.BattleSceneId || !LDSceneCategory.Instance.Contain(request.SceneId)
-                        || !LDInteractionCategory.Instance.Contain(BattleHelper.InteractionQiZiId))
+                        || !LDScenesModelCategory.Instance.Contain(BattleHelper.InteractionQiZiId))
                     {
                         response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail);
                         break;

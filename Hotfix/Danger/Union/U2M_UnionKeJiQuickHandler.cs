@@ -8,7 +8,7 @@ namespace ET
         protected override async ETTask Run(Unit unit, U2M_UnionKeJiQuickRequest request, M2U_UnionKeJiQuickResponse response, Action reply)
         {
             RoleInfoComponentServer roleInfo = unit.GetComponent<RoleInfoComponentServer>();
-            if (unit.GetComponent<BagComponentServer>().GetItemNumber(ItemBigType.Type_Item, UserDataType.Diamond) <= request.Cost)
+            if (unit.GetComponent<BagComponentServer>().GetItemNumber(ItemBigType.Type_Item, ResourceItemId.Diamond) <= request.Cost)
             {
                 int code = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_NoItem);
                 response.Error = code;
@@ -16,7 +16,7 @@ namespace ET
                 return;
             }
 
-            roleInfo.UpdateRoleData(UserDataType.Diamond, $"-{request.Cost}", true, ItemGetWay.UnionXiuLian);
+            roleInfo.UpdateRoleData(UserDataType.ItemResource, $"-{request.Cost}", true, ItemGetWay.UnionXiuLian, itemId: ResourceItemId.Diamond);
 
             reply();
             await ETTask.CompletedTask;

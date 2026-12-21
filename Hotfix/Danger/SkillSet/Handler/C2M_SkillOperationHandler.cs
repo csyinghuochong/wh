@@ -15,20 +15,20 @@ namespace ET
             NumericComponent numeric = unit.GetComponent<NumericComponent>();
             RoleInfo roleInfo = roleInfoComponentServer.RoleInfo;
             int level = roleInfo.Lv;
-			int sp = (int)unit.GetComponent<BagComponentServer>().GetItemNumber(ItemBigType.Type_Item, UserDataType.Sp);
+			int sp = (int)unit.GetComponent<BagComponentServer>().GetItemNumber(ItemBigType.Type_Item, ResourceItemId.Sp);
 			switch (request.OperationType)
 			{
 				case 1:
                     int needGold = int.Parse(LDGlobalValueCategory.Instance.Get(20).Value);
-                    if (unit.GetComponent<BagComponentServer>().GetItemNumber(ItemBigType.Type_Item, UserDataType.Gold) < needGold)
+                    if (unit.GetComponent<BagComponentServer>().GetItemNumber(ItemBigType.Type_Item, ResourceItemId.Gold) < needGold)
                     {
                         response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_NoItem);
                         reply();
                         return;
                     }
 
-                    roleInfoComponentServer.UpdateRoleData(UserDataType.Gold, (needGold * -1).ToString());
-					roleInfoComponentServer.UpdateRoleData(UserDataType.Sp, (level - sp).ToString());
+                    roleInfoComponentServer.UpdateRoleData(UserDataType.ItemResource, (needGold * -1).ToString(), itemId: ResourceItemId.Gold);
+					roleInfoComponentServer.UpdateRoleData(UserDataType.ItemResource, (level - sp).ToString(), itemId: ResourceItemId.Sp);
 					skillSetComponentServer.OnSkillReset(true);
 					break;
 				case 2:

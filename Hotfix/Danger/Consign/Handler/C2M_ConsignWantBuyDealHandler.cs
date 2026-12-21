@@ -23,7 +23,7 @@ namespace ET
                 BagInfo bagInfo = bagComponentServer.GetItemByUId(request.BagInfoID);
                 if (bagInfo == null || !ItemNewHelper.IsValideBagLoc(bagInfo.Loc))
                 {
-                    response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_NoItem);
+                    WordHelper.SetShortageError(response, request.ItemType, request.ItemId);
                     reply();
                     return;
                 }
@@ -44,7 +44,7 @@ namespace ET
 
                 if (bagInfo.ItemNum < request.SellNum)
                 {
-                    response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_NoItem);
+                    WordHelper.SetShortageError(response, bagInfo.ItemType, bagInfo.ItemID);
                     reply();
                     return;
                 }
@@ -85,7 +85,7 @@ namespace ET
                 long gold = ConsignHelper.GetConsignSellerGold((long)dealResponse.Price * dealResponse.DealNum);
                 if (gold > 0)
                 {
-                    roleInfoComponentServer.UpdateRoleData(UserDataType.Gold, gold.ToString(), true, ItemGetWay.PaiMaiSell);
+                    roleInfoComponentServer.UpdateRoleData(UserDataType.ItemResource, gold.ToString(), true, ItemGetWay.PaiMaiSell, itemId: ResourceItemId.Gold);
                 }
 
                 // 成交成功后写本次数量的快照；求购方记购买，供货方记出售。

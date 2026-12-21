@@ -426,7 +426,7 @@ namespace ET
 
                     //获取充值的数值组件
                     List<RechargeComponentServer> rechargeComponent = await Game.Scene.GetComponent<DBComponent>().Query<RechargeComponentServer>(pyzone, d => d.Id > 0 && d.Id == unitID);
-                    string showStr = $"{RoleInfoComponentSing[0].RoleInfo.Name} 战力:{RoleInfoComponentSing[0].RoleInfo.Combat}金币:{RoleCurrencyHelper.Get(RoleInfoComponentSing[0].RoleInfo, UserDataType.Gold)} 钻石:{RoleCurrencyHelper.Get(RoleInfoComponentSing[0].RoleInfo, UserDataType.Diamond)} 职业{RoleInfoComponentSing[0].RoleInfo.Occ}-{RoleInfoComponentSing[0].RoleInfo.OccTwo} 充值:{rechargeComponent[0].GetTotalRechargeNum()}";
+                    string showStr = $"{RoleInfoComponentSing[0].RoleInfo.Name} 战力:{RoleInfoComponentSing[0].RoleInfo.Combat}金币:{RoleCurrencyHelper.Get(RoleInfoComponentSing[0].RoleInfo, ResourceItemId.Gold)} 钻石:{RoleCurrencyHelper.Get(RoleInfoComponentSing[0].RoleInfo, ResourceItemId.Diamond)} 职业{RoleInfoComponentSing[0].RoleInfo.Occ}-{RoleInfoComponentSing[0].RoleInfo.OccTwo} 充值:{rechargeComponent[0].GetTotalRechargeNum()}";
                     Log.Debug($"{showStr}");
                 }
             }
@@ -712,7 +712,7 @@ namespace ET
                         return;
                     }
                     RoleInfoComponentServer roleInfoComponentServer = RoleInfoComponentlist[0]; 
-                    levelInfo += $"{roleInfoComponentServer.RoleInfo.Name}   \t拍卖获得金币:{pairLong.Value}   \t账号:{roleInfoComponentServer.Account}   \t钻石:{RoleCurrencyHelper.Get(roleInfoComponentServer.RoleInfo, UserDataType.Diamond)}  \t金币:{RoleCurrencyHelper.Get(roleInfoComponentServer.RoleInfo, UserDataType.Gold)} \n";
+                    levelInfo += $"{roleInfoComponentServer.RoleInfo.Name}   \t拍卖获得金币:{pairLong.Value}   \t账号:{roleInfoComponentServer.Account}   \t钻石:{RoleCurrencyHelper.Get(roleInfoComponentServer.RoleInfo, ResourceItemId.Diamond)}  \t金币:{RoleCurrencyHelper.Get(roleInfoComponentServer.RoleInfo, ResourceItemId.Gold)} \n";
                 }
 
                 LogHelper.GongZuoShi(levelInfo);
@@ -794,7 +794,7 @@ namespace ET
                         return;
                     }
                     RoleInfoComponentServer roleInfoComponentServer = RoleInfoComponentlist[0];
-                    levelInfo += $"{roleInfoComponentServer.RoleInfo.Name}   \t拍卖获得金币:{pairLong.Value}   \t账号:{roleInfoComponentServer.Account}   \t钻石:{RoleCurrencyHelper.Get(roleInfoComponentServer.RoleInfo, UserDataType.Diamond)}  \t金币:{RoleCurrencyHelper.Get(roleInfoComponentServer.RoleInfo, UserDataType.Gold)} \n";
+                    levelInfo += $"{roleInfoComponentServer.RoleInfo.Name}   \t拍卖获得金币:{pairLong.Value}   \t账号:{roleInfoComponentServer.Account}   \t钻石:{RoleCurrencyHelper.Get(roleInfoComponentServer.RoleInfo, ResourceItemId.Diamond)}  \t金币:{RoleCurrencyHelper.Get(roleInfoComponentServer.RoleInfo, ResourceItemId.Gold)} \n";
                 }
             }
             LogHelper.PaiMai2Info(levelInfo);
@@ -1371,7 +1371,7 @@ namespace ET
 
                       
                         //服务器名称  角色名称 等级  充值积分总数 充值记录总数  当前金币
-                        gongzuoshiInfo += $"区:{pyzoneid}  \t角色名称:{RoleInfoComponents[0].UserName}  \t等级:{RoleInfoComponents[0].RoleInfo.Lv}   \t充值积分总数:{maoxianTotal} \t充值记录总数:{rechargetNumber}  当前金币：{RoleCurrencyHelper.Get(RoleInfoComponents[0].RoleInfo, UserDataType.Gold)}  \n";
+                        gongzuoshiInfo += $"区:{pyzoneid}  \t角色名称:{RoleInfoComponents[0].UserName}  \t等级:{RoleInfoComponents[0].RoleInfo.Lv}   \t充值积分总数:{maoxianTotal} \t充值记录总数:{rechargetNumber}  当前金币：{RoleCurrencyHelper.Get(RoleInfoComponents[0].RoleInfo, ResourceItemId.Gold)}  \n";
                     }
                 }
             }
@@ -1549,7 +1549,7 @@ namespace ET
                     }
                     int recharge = (int)rechargeComponentlist[0].GetTotalRechargeNum();
 
-                    levelInfo = levelInfo + $"区:{pyzone}   \t账号：{roleInfoComponentServer.Account}  \t玩家:{roleInfoComponentServer.RoleInfo.Name}  \t神兽数量:{shenshouNumber}   \t等级:{roleInfoComponentServer.RoleInfo.Lv} \t钻石:{RoleCurrencyHelper.Get(roleInfoComponentServer.RoleInfo, UserDataType.Diamond)}  \t充值:{recharge} \n";
+                    levelInfo = levelInfo + $"区:{pyzone}   \t账号：{roleInfoComponentServer.Account}  \t玩家:{roleInfoComponentServer.RoleInfo.Name}  \t神兽数量:{shenshouNumber}   \t等级:{roleInfoComponentServer.RoleInfo.Lv} \t钻石:{RoleCurrencyHelper.Get(roleInfoComponentServer.RoleInfo, ResourceItemId.Diamond)}  \t充值:{recharge} \n";
 
                 }
 
@@ -1617,7 +1617,7 @@ namespace ET
 
                     if (chaxun == "gold")
                     {
-                        long baggold = RoleCurrencyHelper.Get(roleInfoComponentServer.RoleInfo, UserDataType.Gold);
+                        long baggold = RoleCurrencyHelper.Get(roleInfoComponentServer.RoleInfo, ResourceItemId.Gold);
                         long mailgold = 0;
                         List<DBMailInfo> dBMailInfolist = await Game.Scene.GetComponent<DBComponent>().Query<DBMailInfo>(pyzone, d => d.Id == roleInfoComponentServer.Id);
                         if (dBMailInfolist == null || dBMailInfolist.Count == 0)
@@ -1670,7 +1670,7 @@ namespace ET
                     }
                     if (chaxun == "diamond")
                     {
-                        if (RoleCurrencyHelper.Get(roleInfoComponentServer.RoleInfo, UserDataType.Diamond) < maxGold)
+                        if (RoleCurrencyHelper.Get(roleInfoComponentServer.RoleInfo, ResourceItemId.Diamond) < maxGold)
                         {
                             continue;
                         }
@@ -1692,7 +1692,7 @@ namespace ET
                         }
                         int recharge = (int)rechargeComponentlist[0].GetTotalRechargeNum();
 
-                        levelInfo = levelInfo + $"区:{pyzone}   账号：{roleInfoComponentServer.Account} 玩家:{roleInfoComponentServer.RoleInfo.Name} 等级:{roleInfoComponentServer.RoleInfo.Lv} 钻石:{RoleCurrencyHelper.Get(roleInfoComponentServer.RoleInfo, UserDataType.Diamond)} 充值:{recharge} \n";
+                        levelInfo = levelInfo + $"区:{pyzone}   账号：{roleInfoComponentServer.Account} 玩家:{roleInfoComponentServer.RoleInfo.Name} 等级:{roleInfoComponentServer.RoleInfo.Lv} 钻石:{RoleCurrencyHelper.Get(roleInfoComponentServer.RoleInfo, ResourceItemId.Diamond)} 充值:{recharge} \n";
                     }
                 }
 

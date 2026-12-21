@@ -41,9 +41,9 @@ namespace ET
             roleInfo.AccInfoID =accountId;
             roleInfo.Name = createRoleInfo.PlayerName;
             roleInfo.ServerMailIdCur = -1;
-            RoleCurrencyHelper.Set(roleInfo, UserDataType.Sp, 1);
-            RoleCurrencyHelper.Set(roleInfo, UserDataType.TiLi, 120);     //初始化体力
-            RoleCurrencyHelper.Set(roleInfo, UserDataType.HuoLi, 120);     //初始化活力
+            RoleCurrencyHelper.Set(roleInfo, ResourceItemId.Sp, 1);
+            RoleCurrencyHelper.Set(roleInfo, ResourceItemId.TiLi, 120);     //初始化体力
+            RoleCurrencyHelper.Set(roleInfo, ResourceItemId.HuoLi, 120);     //初始化活力
             //roleInfo.MakeList.AddRange(CommonHelper.StringArrToIntList(LDGlobalValueCategory.Instance.Get(18).Value.Split(';')));
             roleInfo.CreateTime = TimeHelper.ServerNow();
             roleInfo.Occ = createRoleInfo.PlayerOcc;
@@ -59,14 +59,14 @@ namespace ET
                 int robotId = int.Parse(account.Split('_')[0]);
                 // 机器人同普通新角色从 1 级初始化，不依赖尚未配置的机器人属性模板。
                 roleInfo.Lv = 1;
-                RoleCurrencyHelper.Set(roleInfo, UserDataType.Gold, 100000);
+                RoleCurrencyHelper.Set(roleInfo, ResourceItemId.Gold, 100000);
                 roleInfo.RobotId = robotId;
                 //roleInfo.OccTwo = robotConfig.OccTwo;
             }
             else
             {
                 roleInfo.Lv = 1;
-                RoleCurrencyHelper.Set(roleInfo, UserDataType.Gold, 0);
+                RoleCurrencyHelper.Set(roleInfo, ResourceItemId.Gold, 0);
                 //roleInfo.SeasonLevel = 1;
             }
         }
@@ -336,7 +336,7 @@ namespace ET
                 return;
             }
             long addExp = ldMonster.Lv * 50L;
-            self.UpdateRoleData(UserDataType.Exp, addExp.ToString(), applyExpBonus: false);
+            self.UpdateRoleData(UserDataType.Exp, addExp.ToString(), applyExpBonus: false, itemId: ExpId.Role);
         }
 
         public static void UpdateRoleDataBroadcast(this RoleInfoComponentServer self, int Type, string value)
@@ -379,9 +379,9 @@ namespace ET
 
         /// <summary>
         /// 公会经验等公会数据不落在角色身上，转到公会服累加。无公会 / 公会服未配置时静默丢弃。
-        /// Par 保持旧格式 {playerName}_{getWay}_{dataType}_{dataValue}，公会服按尾部两个字段解析。
+        /// Par 格式 {playerName}_{getWay}_{expId}_{dataValue}，公会服按尾部两个字段解析。
         /// </summary>
-        public static async ETTask SendUnionOperate(this RoleInfoComponentServer self, int getWay, int dataType, long dataValue)
+        public static async ETTask SendUnionOperate(this RoleInfoComponentServer self, int getWay, int expId, long dataValue)
         {
             Unit unit = self.GetParent<Unit>();
             if (unit == null || unit.IsDisposed || dataValue == 0)
@@ -398,7 +398,7 @@ namespace ET
             long unionServerId = DBHelper.GetUnionServerId(unit);
             if (unionServerId == 0)
             {
-                Log.Warning($"[公会数据] 找不到公会服,丢弃本次变更: unionId={unionId} dataType={dataType} value={dataValue}");
+                Log.Warning($"[公会数据] 找不到公会服,丢弃本次变更: unionId={unionId} expId={expId} value={dataValue}");
                 return;
             }
 
@@ -410,12 +410,12 @@ namespace ET
                     OperateType = 1,
                     UnionId = unionId,
                     UnitId = unit.Id,
-                    Par = $"{playerName}_{getWay}_{dataType}_{dataValue}",
+                    Par = $"{playerName}_{getWay}_{expId}_{dataValue}",
                 });
 
             if (response != null && response.Error != ErrorCode.ERR_Success)
             {
-                Log.Warning($"[公会数据] 公会服处理失败: unionId={unionId} dataType={dataType} value={dataValue} error={response.Error}");
+                Log.Warning($"[公会数据] 公会服处理失败: unionId={unionId} expId={expId} value={dataValue} error={response.Error}");
             }
         }
 
@@ -485,41 +485,75 @@ namespace ET
             }
         }
 
-        //需要通知客户端
-        public static void UpdateRoleData(this RoleInfoComponentServer self, int Type, string value, bool notice = true, int getWay = ItemGetWay.System, string paramsifo = "", bool applyExpBonus = true)
+        /// <summary>先按业务类型分派，再根据原始 ID 处理资源和经验。角色属性更新不传 ID。</summary>
+        public static void UpdateRoleData(this RoleInfoComponentServer self, int Type, string value, bool notice = true, int getWay = ItemGetWay.System, string paramsifo = "", bool applyExpBonus = true, int itemId = 0)
         {
             Unit unit = self.GetParent<Unit>();
-            if (Type == UserDataType.Gold
-                || Type == UserDataType.BindGold
-                || Type == UserDataType.Diamond
-                || Type == UserDataType.BindDiamond)
-            {
-                long gold = long.Parse(value);
-                if (gold >= 0)
-                {
-                    AntiCheatAuditHelper.LogMoneyAdd(unit, Type, gold, getWay, self.RoleInfo.Name, paramsifo);
-                    PlayerEconomyHelper.NotifyAfterMoneyAdd(unit, gold, getWay);
-                    PlayerEconomyHelper.RecordMoneyGetWay(self.RoleInfo, Type, getWay);
-                    unit.GetComponent<DataCollationComponent>().UpdateRoleMoneyAdd(Type, getWay, gold);
-                }
-                else
-                {
-                    AntiCheatAuditHelper.LogMoneySub(unit, Type, gold, getWay, self.RoleInfo.Name);
-                    unit.GetComponent<DataCollationComponent>().UpdateRoleMoneySub(Type, getWay, gold);
-                }
-            }
-
             NumericComponent numericComponent = null;
             string saveValue = "";
             long longValue = 0;
             switch (Type)
             {
-                
-                case UserDataType.DailyActive:
-                case UserDataType.WeeklyActive:
-                    ActivePointHelper.Add(unit, Type, int.Parse(value), notice);
-                    return;
-              
+                case UserDataType.ItemResource:
+                    if (ItemNewHelper.GetItemToUserDataType(ItemBigType.Type_Item, itemId) != UserDataType.ItemResource)
+                    {
+                        return;
+                    }
+                    if (RoleCurrencyHelper.IsDailyCurrency(itemId))
+                    {
+                        ActivePointHelper.Add(unit, itemId, int.Parse(value), notice);
+                        return;
+                    }
+
+                    long delta = long.Parse(value);
+                    long current = RoleCurrencyHelper.Get(self.RoleInfo, itemId);
+                    if (delta > long.MaxValue - current)
+                    {
+                        return;
+                    }
+                    long next = System.Math.Max(0, current + delta);
+                    if (itemId == ResourceItemId.TiLi || itemId == ResourceItemId.HuoLi)
+                    {
+                        next = System.Math.Min(next, 120);
+                    }
+                    if (itemId == ResourceItemId.Gold || itemId == ResourceItemId.BindGold
+                        || itemId == ResourceItemId.Diamond || itemId == ResourceItemId.BindDiamond)
+                    {
+                        if (delta >= 0)
+                        {
+                            AntiCheatAuditHelper.LogMoneyAdd(unit, itemId, delta, getWay, self.RoleInfo.Name, paramsifo);
+                            PlayerEconomyHelper.NotifyAfterMoneyAdd(unit, delta, getWay);
+                            PlayerEconomyHelper.RecordMoneyGetWay(self.RoleInfo, itemId, getWay);
+                            unit.GetComponent<DataCollationComponent>().UpdateRoleMoneyAdd(itemId, getWay, delta);
+                        }
+                        else
+                        {
+                            AntiCheatAuditHelper.LogMoneySub(unit, itemId, delta, getWay, self.RoleInfo.Name);
+                            unit.GetComponent<DataCollationComponent>().UpdateRoleMoneySub(itemId, getWay, delta);
+                        }
+                    }
+                    saveValue = RoleCurrencyHelper.Set(self.RoleInfo, itemId, next).ToString();
+                    PlayerEconomyHelper.NotifyRoleDataProgression(unit, Type, self.RoleInfo, delta, itemId);
+                    break;
+
+                case UserDataType.Exp:
+                    if (itemId == ExpId.Union)
+                    {
+                        if (long.TryParse(value, out long unionExp))
+                        {
+                            self.SendUnionOperate(getWay, itemId, unionExp).Coroutine();
+                        }
+                        return;
+                    }
+                    if (itemId != ExpId.Role)
+                    {
+                        return;
+                    }
+                    self.Role_AddExp(long.Parse(value), notice, applyExpBonus);
+                    longValue = self.RoleInfo.Exp;
+                    saveValue = value;
+                    break;
+
                 case UserDataType.HomeLv:
                     unit.GetComponent<HomeComponentServer>()?.AddHomeLv(int.Parse(value));
                     return;
@@ -529,29 +563,16 @@ namespace ET
                     self.RoleInfo.Name = value;
                     saveValue = self.RoleInfo.Name;
                     break;
-                case UserDataType.Exp:
-                    self.Role_AddExp(long.Parse(value), notice, applyExpBonus);
-                    longValue = self.RoleInfo.Exp;
-                    saveValue = value;
-                    break;
-                case UserDataType.UnionExp:
-                    // 公会经验属于公会数据，不在角色身上。道具发放(OnAddItemData -> TryAddCurrency)最终也走到这里，
-                    // 统一转交公会服累加；避免以前那样只给客户端推一条没有实际加值的通知。
-                    if (long.TryParse(value, out long unionExpValue) && unionExpValue != 0)
-                    {
-                        self.SendUnionOperate(getWay, Type, unionExpValue).Coroutine();
-                    }
-                    return;
                 case UserDataType.Level:
                     int addLevel = int.Parse(value);
                     int oldLevel = self.RoleInfo.Lv;
                     self.RoleInfo.Lv += addLevel;
                     saveValue = self.RoleInfo.Lv.ToString();
                     RoleAddPointHelper.AddPointsForLevelRange(unit, oldLevel, self.RoleInfo.Lv);
-                    // 技能点不随升级发放。这里加的是潜能点（力敏魂念体疾），不是 UserDataType.Sp。
+                    // 技能点不随升级发放。这里加的是潜能点（力敏魂念体疾），不是 ResourceItemId.Sp。
                     // if (addLevel > 0)
                     // {
-                    //     self.UpdateRoleData(UserDataType.Sp, addLevel.ToString(), notice);
+                    //     self.UpdateRoleData(UserDataType.ItemResource, addLevel.ToString(), notice, itemId: ResourceItemId.Sp);
                     // }
                     numericComponent ??= unit.GetComponent<NumericComponent>();
                     PlayerEconomyHelper.NotifyRoleDataProgression(unit, Type, self.RoleInfo);
@@ -593,26 +614,7 @@ namespace ET
                     break;
 
                 default:
-                    if (RoleCurrencyHelper.IsItemCurrency(Type))
-                    {
-                        long delta = long.Parse(value);
-                        long next = RoleCurrencyHelper.Get(self.RoleInfo, Type) + delta;
-                        if (Type == UserDataType.TiLi || Type == UserDataType.HuoLi)
-                        {
-                            next = System.Math.Min(System.Math.Max(0, next), 120);
-                        }
-                        else if (next < 0)
-                        {
-                            next = 0;
-                        }
-
-                        saveValue = RoleCurrencyHelper.Set(self.RoleInfo, Type, next).ToString();
-                        PlayerEconomyHelper.NotifyRoleDataProgression(unit, Type, self.RoleInfo, delta);
-                    }
-                    else
-                    {
-                        saveValue = value;
-                    }
+                    saveValue = value;
                     break;
             }
 
@@ -620,7 +622,8 @@ namespace ET
             if (notice)
             {
                 M2C_RoleDataUpdate m2C_RoleDataUpdate1 = self.m2C_RoleDataUpdate;
-                m2C_RoleDataUpdate1.UpdateType = (int)Type;
+                m2C_RoleDataUpdate1.UpdateType = Type;
+                m2C_RoleDataUpdate1.ItemId = Type == UserDataType.ItemResource || Type == UserDataType.Exp ? itemId : 0;
                 m2C_RoleDataUpdate1.UpdateTypeValue = saveValue;
                 m2C_RoleDataUpdate1.UpdateValueLong = longValue;
                 MessageHelper.SendToClient(unit, m2C_RoleDataUpdate1);

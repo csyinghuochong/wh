@@ -103,7 +103,7 @@ namespace ET
                     changed = true;
                 }
 
-                double distance = LDInteractionCategory.Instance.Get(flag.ConfigId).Distance;
+                double distance = TaskHelper.NpcSpeakDistance;
                 if (double.IsNaN(distance) || double.IsInfinity(distance) || distance <= 0)
                 {
                     continue;

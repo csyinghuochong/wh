@@ -24,7 +24,7 @@ namespace ET
         /// <summary>
         /// RoleData 数值落库后的任务/成就推进（金币、家园等级、等级、战力）。
         /// </summary>
-        public static void NotifyRoleDataProgression(Unit unit, int type, RoleInfo roleInfo, long delta = 0)
+        public static void NotifyRoleDataProgression(Unit unit, int type, RoleInfo roleInfo, long delta = 0, int itemId = 0)
         {
             if (unit == null || unit.IsDisposed || roleInfo == null)
             {
@@ -47,9 +47,14 @@ namespace ET
  
                     break;
 
-                case UserDataType.Gold:
-                    task = unit.GetComponent<TaskComponentServer>();
-                    task?.OnCostCoin((int)delta);
+                case UserDataType.ItemResource:
+                    if (itemId == ResourceItemId.Gold)
+                    {
+                        task = unit.GetComponent<TaskComponentServer>();
+                        task?.OnCostCoin((int)delta);
+                        break;
+                    }
+                    ExtraCurrencyHelper.OnChanged(unit, itemId, delta);
                     break;
 
                 case UserDataType.Combat:
@@ -64,12 +69,6 @@ namespace ET
                     task?.OnCombatToValue(maxCombat, (int)delta);
                     break;
 
-                default:
-                    if (RoleCurrencyHelper.IsExtraCurrency(type))
-                    {
-                        ExtraCurrencyHelper.OnChanged(unit, type, delta);
-                    }
-                    break;
             }
         }
 

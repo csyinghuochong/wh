@@ -63,11 +63,11 @@ namespace ET
                 return;
             }
             value *= -1;
-            if (Type == UserDataType.Gold)
+            if (Type == ResourceItemId.Gold)
             {
                 self.OnAddCostList(self.GoldCostList, getWay, value);
             }
-            if (Type == UserDataType.Diamond)
+            if (Type == ResourceItemId.Diamond)
             {
                 self.OnAddCostList(self.DiamondCostList, getWay, value);
             }
@@ -80,11 +80,11 @@ namespace ET
                 Log.Warning($"UpdateRoleMoneyAdd<0 : {Type}  {value}");
                 return;
             }
-            if (Type == UserDataType.Gold)
+            if (Type == ResourceItemId.Gold)
             {
                 self.OnAddCostList(self.GoldGetList, getWay, value);
             }
-            if (Type == UserDataType.Diamond)
+            if (Type == ResourceItemId.Diamond)
             {
                 self.OnAddCostList(self.DiamondGetList, getWay, value);
             }
@@ -394,9 +394,9 @@ namespace ET
 
             self.Combat = roleInfoComponentServer.RoleInfo.Combat;
 
-            self.Gold = RoleCurrencyHelper.Get(roleInfoComponentServer.RoleInfo, UserDataType.Gold);    
+            self.Gold = RoleCurrencyHelper.Get(roleInfoComponentServer.RoleInfo, ResourceItemId.Gold);    
 
-            self.Diamond = RoleCurrencyHelper.Get(roleInfoComponentServer.RoleInfo, UserDataType.Diamond);
+            self.Diamond = RoleCurrencyHelper.Get(roleInfoComponentServer.RoleInfo, ResourceItemId.Diamond);
 
             self.Recharge = unit.GetTotalRechargeNum();
 

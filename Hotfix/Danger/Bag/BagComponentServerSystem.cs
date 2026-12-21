@@ -413,9 +413,9 @@ namespace ET
                 }
 
                 int dataType = ItemNewHelper.GetItemToUserDataType(item);
-                if (dataType != UserDataType.None)
+                if (RoleCurrencyHelper.IsExtraCurrency(dataType, item.ItemID))
                 {
-                    RoleCurrencyHelper.Add(roleInfoComponent.RoleInfo, dataType, item.ItemNum);
+                    RoleCurrencyHelper.Add(roleInfoComponent.RoleInfo, item.ItemID, item.ItemNum);
                     continue;
                 }
 
@@ -592,17 +592,17 @@ namespace ET
                     }
                 }
             }
-            else if (RoleCurrencyHelper.IsDailyCurrency(userDataType))
+            else if (userDataType == UserDataType.ItemResource && RoleCurrencyHelper.IsDailyCurrency(itemId))
             {
                 RoleDailyDataComponentServer dailyData = self.GetParent<Unit>()?.GetComponent<RoleDailyDataComponentServer>();
-                number = userDataType == UserDataType.WeeklyActive
+                number = itemId == ResourceItemId.WeeklyActive
                         ? dailyData?.GetWeeklyActivePoint() ?? 0
                         : dailyData?.GetDailyActivePoint() ?? 0;
             }
-            else if (RoleCurrencyHelper.IsItemCurrency(userDataType))
+            else if (userDataType == UserDataType.ItemResource)
             {
                 RoleInfo roleInfo = self.GetParent<Unit>().GetComponent<RoleInfoComponentServer>().RoleInfo;
-                number = RoleCurrencyHelper.Get(roleInfo, userDataType);
+                number = RoleCurrencyHelper.Get(roleInfo, itemId);
             }
 
             return number;
@@ -893,7 +893,8 @@ namespace ET
                 return false;
             }
             int maxPileSum = ItemNewHelper.GetNewItemPileSum(bagInfo);
-            if (maxPileSum > 1 || bagInfo.BagInfoID == 0)
+            if (maxPileSum > 1 || bagInfo.BagInfoID == 0
+                || ItemNewHelper.GetItemToUserDataType(bagInfo.ItemType, bagInfo.ItemID) == UserDataType.ItemResource)
             {
                 string getWay = string.IsNullOrEmpty(bagInfo.GetWay) ? getType : bagInfo.GetWay;
                 RewardItem rewardItem = new RewardItem
@@ -1010,6 +1011,7 @@ namespace ET
             List<RewardItem> otherItems = new List<RewardItem>();
             Dictionary<int, int> leftCellByLoc = new Dictionary<int, int>();
 
+            Dictionary<int, long> virtualTotals = null;
             foreach (RewardItem item in ItemNewHelper.MergeRewardItems(rewardItems).Values)
             {
                 if (UnionHelper.IsUnionResourceItem(item))
@@ -1018,11 +1020,30 @@ namespace ET
                     continue;
                 }
 
-                if (ItemNewHelper.GetItemToUserDataType(item) != UserDataType.None
-                        || item.ItemType == ItemBigType.Type_Exp || item.ItemType == ItemBigType.Type_Mount)
+                int dataType = ItemNewHelper.GetItemToUserDataType(item);
+                // 同一资源的不同交易状态共用一个余额，发放前合并校验，避免溢出后清零。
+                if (RoleCurrencyHelper.IsExtraCurrency(dataType, item.ItemID))
+                {
+                    virtualTotals ??= new Dictionary<int, long>();
+                    if (!virtualTotals.TryGetValue(item.ItemID, out long total))
+                    {
+                        total = RoleCurrencyHelper.Get(unit.GetComponent<RoleInfoComponentServer>().RoleInfo, item.ItemID);
+                    }
+                    if (total > long.MaxValue - item.ItemNum)
+                    {
+                        return false;
+                    }
+                    virtualTotals[item.ItemID] = total + item.ItemNum;
+                }
+
+                if (dataType != UserDataType.None || item.ItemType == ItemBigType.Type_Mount)
                 {
                     otherItems.Add(item);
                     continue;
+                }
+                if (item.ItemType == ItemBigType.Type_Exp)
+                {
+                    return false;
                 }
                 if (item.ItemType == ItemBigType.Type_Item)
                 {
@@ -1049,7 +1070,10 @@ namespace ET
             // 所有目标页先通过预检，再发放货币、自动使用道具和公会资源。
             foreach (RewardItem item in otherItems)
             {
-                if (!TryAddCurrency(unit, item, getType, arg.Notice)) TrySkipBag(unit, item, getType, arg);
+                if (!TryAddCurrency(unit, item, getType, arg.Notice))
+                {
+                    TrySkipBag(unit, item, getType, arg);
+                }
             }
 
             if (unionItems.Count > 0)
@@ -1083,18 +1107,18 @@ namespace ET
                 return false;
             }
 
-            // 公会经验(UserDataType.UnionExp)不是角色数据，由 UpdateRoleData 统一转交 SendUnionOperate 到公会服累加。
-            unit.GetComponent<RoleInfoComponentServer>().UpdateRoleData(dataType, item.ItemNum.ToString(), true, getType);
+            // 保留奖励原始 ID，角色经验与公会经验由 UpdateRoleData 分发。
+            unit.GetComponent<RoleInfoComponentServer>().UpdateRoleData(dataType, item.ItemNum.ToString(), true, getType, itemId: item.ItemID);
+            if (notice && RoleCurrencyHelper.IsExtraCurrency(dataType, item.ItemID))
+            {
+                ItemAddHelper.OnGetItem(unit, getType, item);
+            }
             return true;
         }
 
         private static bool TrySkipBag(Unit unit, RewardItem item, int getType, AddItemArg arg)
         {
             bool notice = arg.Notice;
-            if (item.ItemType == ItemBigType.Type_Exp)
-            {
-                return true;
-            }
 
             if (item.ItemType == ItemBigType.Type_Mount)
             {
@@ -1504,7 +1528,7 @@ namespace ET
                     return itemNum;
                 }
 
-                roleInfo.UpdateRoleData(userDataType, (-costThis).ToString(), true, itemGetWay);
+                roleInfo.UpdateRoleData(userDataType, (-costThis).ToString(), true, itemGetWay, itemId: itemId);
                 return itemNum - costThis;
             }
 

@@ -79,10 +79,10 @@ namespace ET
                 return;
             }
 
-            int conditionType = userDataType == UserDataType.WeeklyActive
+            int conditionType = userDataType == ResourceItemId.WeeklyActive
                     ? TastConditionType.WeekActivityNumber_132
                     : TastConditionType.DayActivityNumber_131;
-            int cur = userDataType == UserDataType.WeeklyActive
+            int cur = userDataType == ResourceItemId.WeeklyActive
                     ? dailyData.GetWeeklyActivePoint()
                     : dailyData.GetDailyActivePoint();
             unit.GetComponent<TaskComponentServer>()?.NotifyCondition(conditionType, cur, add);

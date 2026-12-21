@@ -300,14 +300,14 @@ namespace ET
 
         public static Unit CreateInteraction(Scene scene, int createid, int interactionId, Vector3 vector3, float rotation)
         {
-            LDInteraction ldInteraction = LDInteractionCategory.Instance.Get(interactionId);
+            LDScenesModel sceneModel = LDScenesModelCategory.Instance.Get(interactionId);
 
             Unit unit = scene.GetComponent<UnitComponent>().AddChildWithId<Unit, int>(IdGenerater.Instance.GenerateId(), interactionId);
             scene.GetComponent<UnitComponent>().Add(unit);
 
             UnitInfoComponent unitInfoComponent = unit.AddComponent<UnitInfoComponent>();
             unitInfoComponent.Scene_Creature = createid;
-            unitInfoComponent.UnitName = ldInteraction.Name.ToString();
+            unitInfoComponent.UnitName = sceneModel.Name.ToString();
             unit.ConfigId = interactionId;
             unit.Position = vector3;
             unit.Rotation = Quaternion.Euler(0, rotation, 0);

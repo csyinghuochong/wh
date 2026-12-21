@@ -58,16 +58,16 @@ namespace ET
                     return;
                 }
 
-                if (bag.GetItemNumber(ItemBigType.Type_Item, UserDataType.Gold) < request.ItemNum)
+                if (bag.GetItemNumber(ItemBigType.Type_Item, ResourceItemId.Gold) < request.ItemNum)
                 {
                     response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_NoItem);
                     reply();
                     return;
                 }
 
-                innerRequest.ItemID = UserDataType.Gold;
+                innerRequest.ItemID = ResourceItemId.Gold;
                 innerRequest.ItemNum = request.ItemNum;
-                role.UpdateRoleData(UserDataType.Gold, (-request.ItemNum).ToString(), true, ItemGetWay.UnionWarehouse);
+                role.UpdateRoleData(UserDataType.ItemResource, (-request.ItemNum).ToString(), true, ItemGetWay.UnionWarehouse, itemId: ResourceItemId.Gold);
             }
 
             U2M_UnionWarehousePutResponse inner = (U2M_UnionWarehousePutResponse)await ActorMessageSenderComponent.Instance.Call(
@@ -86,7 +86,7 @@ namespace ET
                 }
                 else
                 {
-                    role.UpdateRoleData(UserDataType.Gold, request.ItemNum.ToString(), true, ItemGetWay.UnionWarehouse);
+                    role.UpdateRoleData(UserDataType.ItemResource, request.ItemNum.ToString(), true, ItemGetWay.UnionWarehouse, itemId: ResourceItemId.Gold);
                 }
                 reply();
                 return;

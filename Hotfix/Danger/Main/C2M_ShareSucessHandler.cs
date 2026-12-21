@@ -64,12 +64,12 @@ namespace ET
             if (request.ShareType == 8)
             {
                 //给金币
-                roleInfoComponentServer.UpdateRoleData(UserDataType.Gold, "1", true, ItemGetWay.Share);
+                roleInfoComponentServer.UpdateRoleData(UserDataType.ItemResource, "1", true, ItemGetWay.Share, itemId: ResourceItemId.Gold);
             }
             else
             {
                 //给钻石
-                roleInfoComponentServer.UpdateRoleData(UserDataType.Diamond, "120", true, ItemGetWay.Share);
+                roleInfoComponentServer.UpdateRoleData(UserDataType.ItemResource, "120", true, ItemGetWay.Share, itemId: ResourceItemId.Diamond);
             }
 
             reply();

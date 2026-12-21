@@ -55,7 +55,7 @@ namespace ET
             if (clearType == RoleDailyClearType.Week)
             {
                 data.WeeklyActivePoint = 0;
-                SetCount(data.Currencies, UserDataType.WeeklyActive, 0);
+                SetCount(data.Currencies, ResourceItemId.WeeklyActive, 0);
                 data.WeekFubenTimes.Clear();
                 return;
             }
@@ -66,7 +66,7 @@ namespace ET
             data.DayItemUseTimes ??= new List<IntLongPair>();
             data.DayItemUseTimes.Clear();
             data.DailyActivePoint = 0;
-            SetCount(data.Currencies, UserDataType.DailyActive, 0);
+            SetCount(data.Currencies, ResourceItemId.DailyActive, 0);
             data.VipDailyClaimed = 0;
         }
 
@@ -80,15 +80,15 @@ namespace ET
 
             RoleDailyData data = self.GetDailyData();
 
-            if (userDataType == UserDataType.DailyActive)
+            if (userDataType == ResourceItemId.DailyActive)
             {
                 data.DailyActivePoint += add;
-                AddCount(data.Currencies, UserDataType.DailyActive, add);
+                AddCount(data.Currencies, ResourceItemId.DailyActive, add);
             }
-            else if (userDataType == UserDataType.WeeklyActive)
+            else if (userDataType == ResourceItemId.WeeklyActive)
             {
                 data.WeeklyActivePoint += add;
-                AddCount(data.Currencies, UserDataType.WeeklyActive, add);
+                AddCount(data.Currencies, ResourceItemId.WeeklyActive, add);
             }
             else
             {
@@ -104,8 +104,8 @@ namespace ET
         public static int GetDailyActivePoint(this RoleDailyDataComponentServer self)
         {
             RoleDailyData data = self.GetDailyData();
-            int fromDict = GetCount(data.Currencies, UserDataType.DailyActive);
-            return fromDict != 0 || HasCount(data.Currencies, UserDataType.DailyActive)
+            int fromDict = GetCount(data.Currencies, ResourceItemId.DailyActive);
+            return fromDict != 0 || HasCount(data.Currencies, ResourceItemId.DailyActive)
                     ? fromDict
                     : data.DailyActivePoint;
         }
@@ -113,8 +113,8 @@ namespace ET
         public static int GetWeeklyActivePoint(this RoleDailyDataComponentServer self)
         {
             RoleDailyData data = self.GetDailyData();
-            int fromDict = GetCount(data.Currencies, UserDataType.WeeklyActive);
-            return fromDict != 0 || HasCount(data.Currencies, UserDataType.WeeklyActive)
+            int fromDict = GetCount(data.Currencies, ResourceItemId.WeeklyActive);
+            return fromDict != 0 || HasCount(data.Currencies, ResourceItemId.WeeklyActive)
                     ? fromDict
                     : data.WeeklyActivePoint;
         }

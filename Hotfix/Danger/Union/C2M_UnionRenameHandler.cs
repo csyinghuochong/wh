@@ -77,9 +77,9 @@ namespace ET
                 }
                 original.BagInfoID = IdGenerater.Instance.GenerateId();
             }
-            foreach (int dataType in new List<int>(refundCurrency.Keys))
+            foreach (int itemId in new List<int>(refundCurrency.Keys))
             {
-                refundCurrency[dataType] -= bag.GetItemNumber(ItemBigType.Type_Item, dataType);
+                refundCurrency[itemId] -= bag.GetItemNumber(ItemBigType.Type_Item, itemId);
             }
 
             innerRequest.Preview = false;
@@ -92,7 +92,7 @@ namespace ET
                 {
                     if (currency.Value > 0)
                     {
-                        unit.GetComponent<RoleInfoComponentServer>().UpdateRoleData(currency.Key, currency.Value.ToString(), true, ItemGetWay.UnionWarehouse);
+                        unit.GetComponent<RoleInfoComponentServer>().UpdateRoleData(UserDataType.ItemResource, currency.Value.ToString(), true, ItemGetWay.UnionWarehouse, itemId: currency.Key);
                     }
                 }
                 foreach (BagInfo item in refundItems)
@@ -111,9 +111,9 @@ namespace ET
         private static void SnapshotCurrency(BagComponentServer bag, Dictionary<int, long> snapshot, int itemType, int itemId)
         {
             int dataType = ItemNewHelper.GetItemToUserDataType(itemType, itemId);
-            if (dataType != UserDataType.None && !snapshot.ContainsKey(dataType))
+            if (dataType == UserDataType.ItemResource && !snapshot.ContainsKey(itemId))
             {
-                snapshot.Add(dataType, bag.GetItemNumber(itemType, itemId));
+                snapshot.Add(itemId, bag.GetItemNumber(itemType, itemId));
             }
         }
     }

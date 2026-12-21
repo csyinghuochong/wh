@@ -58,7 +58,7 @@ namespace ET
                 innerRequest.Preview = false;
             }
             else if (request.BagInfoID != 0 || !UnionWarehouseHelper.IsUnbindGold(request.ItemID) || request.ItemNum <= 0
-                || request.ItemNum > long.MaxValue - unit.GetComponent<BagComponentServer>().GetItemNumber(ItemBigType.Type_Item, UserDataType.Gold))
+                || request.ItemNum > long.MaxValue - unit.GetComponent<BagComponentServer>().GetItemNumber(ItemBigType.Type_Item, ResourceItemId.Gold))
             {
                 response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail);
                 reply();
@@ -81,7 +81,7 @@ namespace ET
             }
             else
             {
-                role.UpdateRoleData(UserDataType.Gold, request.ItemNum.ToString(), true, ItemGetWay.UnionWarehouse);
+                role.UpdateRoleData(UserDataType.ItemResource, request.ItemNum.ToString(), true, ItemGetWay.UnionWarehouse, itemId: ResourceItemId.Gold);
             }
 
             response.WarehouseList = inner.WarehouseList;

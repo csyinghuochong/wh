@@ -37,14 +37,14 @@ namespace ET
 
                 RoleInfoComponentServer roleInfoComponentServer = unit.GetComponent<RoleInfoComponentServer>();
                 BagComponentServer bagComponentServer = unit.GetComponent<BagComponentServer>();
-                if (bagComponentServer.GetItemNumber(ItemBigType.Type_Item, UserDataType.Gold) < allPrice)
+                if (bagComponentServer.GetItemNumber(ItemBigType.Type_Item, ResourceItemId.Gold) < allPrice)
                 {
-                    response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_NoItem);
+                    WordHelper.SetShortageError(response, ItemBigType.Type_Item, ResourceItemId.Gold);
                     reply();
                     return;
                 }
 
-                roleInfoComponentServer.UpdateRoleData(UserDataType.Gold, (allPrice * -1).ToString(), true, ItemGetWay.PaiMaiBuy);
+                roleInfoComponentServer.UpdateRoleData(UserDataType.ItemResource, (allPrice * -1).ToString(), true, ItemGetWay.PaiMaiBuy, itemId: ResourceItemId.Gold);
 
                 ConsignWantBuyInfo wantBuy = new ConsignWantBuyInfo();
                 wantBuy.Id = IdGenerater.Instance.GenerateId();
@@ -66,7 +66,7 @@ namespace ET
 
                 if (addResponse.Error != ErrorCode.ERR_Success)
                 {
-                    roleInfoComponentServer.UpdateRoleData(UserDataType.Gold, allPrice.ToString(), true, ItemGetWay.PaiMaiBuy);
+                    roleInfoComponentServer.UpdateRoleData(UserDataType.ItemResource, allPrice.ToString(), true, ItemGetWay.PaiMaiBuy, itemId: ResourceItemId.Gold);
                     response.Error = addResponse.Error;
                     reply();
                     return;

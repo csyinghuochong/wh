@@ -739,7 +739,7 @@ namespace ET
 		[ProtoMember(68)]
 		public List<IntLongPair> BuyStoreItemsForever = new List<IntLongPair>();
 
-// 不进背包的货币 Key=LDItem.Id（灵玉/金币/体力/成就点等）
+// 不进背包的持久个人资源（含虚拟道具），KeyId 为原始正数 LDItem.Id，Value 为持有数量。
 		[ProtoMember(69)]
 		public List<IntLongPair> ExtraCurrencies = new List<IntLongPair>();
 
@@ -12219,6 +12219,7 @@ namespace ET
 
 	}
 
+// 地图服向本人推送角色数据变化，客户端按 UpdateType 更新属性或资源余额。
 	[Message(OuterOpcode.M2C_RoleDataUpdate)]
 	[ProtoContract]
 	public partial class M2C_RoleDataUpdate: Object, IActorMessage
@@ -12240,6 +12241,9 @@ namespace ET
 
 		[ProtoMember(3)]
 		public long UpdateValueLong { get; set; }
+
+		[ProtoMember(4)]
+		public int ItemId { get; set; }
 
 	}
 

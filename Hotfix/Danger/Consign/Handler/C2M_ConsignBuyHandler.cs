@@ -56,15 +56,15 @@ namespace ET
             long needGold = (long)paiMaiItemInfo.Price * buyNum;
             if (paiMaiItemInfo.BagInfo.ItemNum < 0 || needGold < 0)
             {
-                response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_NoItem);
+                WordHelper.SetShortageError(response, item.ItemType, item.ItemID);
                 reply();
                 return;
             }
 
             //钱是否足够
-            if (unit.GetComponent<BagComponentServer>().GetItemNumber(ItemBigType.Type_Item, UserDataType.Gold) < needGold)
+            if (unit.GetComponent<BagComponentServer>().GetItemNumber(ItemBigType.Type_Item, ResourceItemId.Gold) < needGold)
             {
-                response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_NoItem);
+                WordHelper.SetShortageError(response, ItemBigType.Type_Item, ResourceItemId.Gold);
                 reply();
                 return;
             }
@@ -77,13 +77,14 @@ namespace ET
                     (paimaiServerId, new M2Consign_BuyRequest()
                     {
                         ConsignItemInfo = request.ConsignItemInfo,
-                        Gold = unit.GetComponent<BagComponentServer>().GetItemNumber(ItemBigType.Type_Item, UserDataType.Gold),
+                        Gold = unit.GetComponent<BagComponentServer>().GetItemNumber(ItemBigType.Type_Item, ResourceItemId.Gold),
                         BuyNum = buyNum,
                         UnitId = unit.Id,
                     });
                 if (r_GameStatusResponse.Error != ErrorCode.ERR_Success)
                 {
                     response.Error = r_GameStatusResponse.Error;
+                    response.Message = r_GameStatusResponse.Message;
                     reply();
                     return;
                 }
@@ -92,7 +93,7 @@ namespace ET
                
                 // 入包会修改实例，先保存本次成交快照；扣款和入包完成后再写历史。
                 BagInfo recordBag = CloneHelper.DeepClone(r_GameStatusResponse.ConsignItemInfo.BagInfo);
-                roleInfoComponentServer.UpdateRoleData(UserDataType.Gold, (needGold * -1).ToString(), true, ItemGetWay.PaiMaiBuy);
+                roleInfoComponentServer.UpdateRoleData(UserDataType.ItemResource, (needGold * -1).ToString(), true, ItemGetWay.PaiMaiBuy, itemId: ResourceItemId.Gold);
                 bool ret = bag.OnAddItemData(r_GameStatusResponse.ConsignItemInfo.BagInfo, $"{ItemGetWay.PaiMaiBuy}_{TimeHelper.ServerNow()}");
                 if (!ret)
                 {
