@@ -4114,7 +4114,7 @@ namespace ET
 
 	}
 
-// 交易服返回本人的货架，两组记录互斥，均保留原上架 ID 和道具实例。
+// 交易服返回本人全部货架商品，客户端按截止时间区分在售和过期。
 	[Message(OuterOpcode.Consign2C_SelfListResponse)]
 	[ProtoContract]
 	public partial class Consign2C_SelfListResponse: Object, IConsignmentResponse
