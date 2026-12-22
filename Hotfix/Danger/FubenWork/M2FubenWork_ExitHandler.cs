@@ -9,7 +9,7 @@ namespace ET
         private async ETTask CloseBattleFubenScene(Scene fubenscene, M2FubenWork_ExitRequest request)
         {
             //Console.WriteLine($"M2LocalDungeon_Exit:  {fubenscene.Name}  {request.Camp1Player.Count}  {request.Camp2Player.Count}   {fubenscene.DomainZone()} ");
-            fubenscene.GetComponent<BattleDungeonComponent>().OnBattleOver(request.Camp1Player, request.Camp2Player);
+            fubenscene.GetComponent<BattleDungeonComponent>().OnBattleOver();
             await fubenscene.GetComponent<BattleDungeonComponent>().KickOutPlayer();
             await TimerComponent.Instance.WaitAsync(60000 + RandomHelper.RandomNumber(0, 1000));
             TransferHelper.NoticeFubenCenter(fubenscene, 2).Coroutine();

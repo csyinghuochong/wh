@@ -16,6 +16,14 @@ namespace ET
             else
             { 
                 fubenCenterComponent.FubenInstanceList.Remove(request.FubenInstanceId);
+                if (request.SceneType == MapTypeEnum.Battle)
+                {
+                    BattleInfo battle = fubenCenterComponent.BattleInfos.Find(info => info.FubenInstanceId == request.FubenInstanceId);
+                    if (battle != null)
+                    {
+                        battle.IsOver = true;
+                    }
+                }
             }
 
             //Log.Debug($"FubenCenterOperate {scene.DomainZone()} {request.OperateType} {request.SceneType} {fubenCenterComponent.FubenInstanceList.Count}");

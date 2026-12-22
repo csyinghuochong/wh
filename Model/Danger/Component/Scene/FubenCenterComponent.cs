@@ -10,6 +10,8 @@ namespace ET
         public int PlayerNumber = 0;
         public long ProgressId = 0;
         public long FubenInstanceId = 0;
+        // Completed instances remain available for closure, but receive no further player assignments.
+        public bool IsOver;
 
         public List<long> Camp1Player = new List<long>();
         public List<long> Camp2Player = new List<long>();

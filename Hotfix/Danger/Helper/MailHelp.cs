@@ -109,15 +109,8 @@ namespace ET
             }
 
             MailInfo mailInfo = CreateConsignRewardMail(IdGenerater.Instance.GenerateId());
-            foreach (LDMail template in LDMailCategory.Instance.GetAll().Values)
-            {
-                if (template.Content == 89005)
-                {
-                    mailInfo.ConfigId = template.Id;
-                    AddConsignTradeParams(mailInfo, bagInfo, totalGold, sellerGold);
-                    break;
-                }
-            }
+            mailInfo.ConfigId = LDMailCategory.Instance.GetMailByKey(MailKey.Mail_Exchange_Purchase_Success);
+            AddConsignTradeParams(mailInfo, bagInfo, totalGold, sellerGold);
 
             bagInfo.GetWay = $"{ItemGetWay.PaiMaiBuy}_{mailInfo.SendTime}";
             mailInfo.ItemList.Add(bagInfo);

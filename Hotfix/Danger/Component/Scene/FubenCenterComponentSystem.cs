@@ -257,6 +257,10 @@ namespace ET
                 {
                     continue;
                 }
+                if (battleInfo.IsOver)
+                {
+                    return new IntLongPair() { KeyId = 0, Value = 0 };
+                }
                 if (battleInfo.Camp1Player.Contains(unitid))
                 {
                     return new IntLongPair() { KeyId = 1, Value = battleInfo.FubenInstanceId };

@@ -67,7 +67,7 @@ namespace ET
             self.FlagTimerId = TimerComponent.Instance.NewRepeatedTimer(BattleHelper.FlagProgressInterval, TimerType.BattleSceneTimer, self);
         }
 
-        /// <summary>每 5 秒先清理失效旗点，再按存活玩家人数推进；反推到 0 中立，到 ±10 占领；随后按当前归属结算到期积分，最后统一广播完整快照。</summary>
+        /// <summary>每 5 秒先清理失效旗点并推进占领，再按归属结算到期积分；广播最终积分后判断胜利，同轮双方达标时阵营 1 优先。</summary>
         public static void TickFlags(this BattleDungeonComponent self)
         {
             if (self.SendReward)
@@ -178,6 +178,7 @@ namespace ET
             {
                 self.BroadcastBattleInfo();
             }
+            self.CheckBattleWin();
         }
 
         /// <summary>每旗从占领成功起独立等待 10 秒加 5 分；反推到 0 时停止并清除计时，重新占领重新计时，平人数或已推满仍持续计分。</summary>
@@ -353,31 +354,48 @@ namespace ET
             self.BroadcastBattleInfo();
         }
 
-        public static void SendReward(this BattleDungeonComponent self, List<long> Camp1Player, List<long> Camp2Player)
+        /// <summary>每轮积分结算后判胜：达到临时阈值即结束，同轮双方达标阵营 1 胜；停止驱动后发送一次结算，金币仅作为客户端展示。</summary>
+        public static void CheckBattleWin(this BattleDungeonComponent self)
         {
             if (self.SendReward)
             {
                 return;
             }
-            self.SendReward = true;
-            TimerComponent.Instance.Remove(ref self.FlagTimerId);
-            int winCamp = 1;
-            if (self.CampKillNumber_1 > self.CampKillNumber_2)
+
+            int winCamp;
+            if (self.CampScore_1 >= BattleHelper.WinScore)
             {
                 winCamp = CampEnum.CampPlayer_1;
             }
-            if (self.CampKillNumber_2 > self.CampKillNumber_1)
+            else if (self.CampScore_2 >= BattleHelper.WinScore)
             {
                 winCamp = CampEnum.CampPlayer_2;
             }
-            LDGlobalValue ldGlobalValue = LDGlobalValueCategory.Instance.Get(56);
-            List<long> winPlayers = winCamp == 1 ? Camp1Player: Camp2Player;
-        
-            long serverTime = TimeHelper.ServerNow();
-            for (int i = 0; i < winPlayers.Count; i++)
+            else
             {
-                MailInfo mailInfo = new MailInfo();
-                mailInfo.Status = 0;
+                return;
+            }
+
+            self.OnBattleOver();
+            Scene scene = self.DomainScene();
+            // 沿用关闭通知，中心对已结束战场返回实例 ID 0，由现有入场流程拦截。
+            TransferHelper.NoticeFubenCenter(scene, 2).Coroutine();
+            UnitComponent units = scene.GetComponent<UnitComponent>();
+            foreach (Unit player in units.GetAll())
+            {
+                if (player.IsDisposed || player.Type != UnitType.Player || units.UnitComponents.ContainsKey(player.Id)
+                    || !self.Players.TryGetValue(player.Id, out BattlePlayerInfo info) || !BattleHelper.IsPlayerCamp(info.Camp))
+                {
+                    continue;
+                }
+
+                bool won = info.Camp == winCamp;
+                M2C_FubenSettlement message = new M2C_FubenSettlement()
+                {
+                    BattleResult = won ? 1 : 0,
+                    RewardGold = won ? BattleHelper.WinRewardGold : 0,
+                };
+                MessageHelper.SendToClient(player, message);
             }
         }
 
@@ -404,9 +422,11 @@ namespace ET
             await ETTask.CompletedTask;
         }
 
-        public static  void OnBattleOver(this BattleDungeonComponent self, List<long> Camp1Player, List<long> Camp2Player)
+        /// <summary>判胜或活动关闭时停止驱动；活动提前关闭不按击杀数推断胜负，重复调用不再发送结算。</summary>
+        public static void OnBattleOver(this BattleDungeonComponent self)
         {
-            self.SendReward(Camp1Player, Camp2Player);
+            self.SendReward = true;
+            TimerComponent.Instance.Remove(ref self.FlagTimerId);
         }
     }
 }

@@ -2551,6 +2551,9 @@ namespace ET
 		[ProtoMember(8)]
 		public int CampScore_2 { get; set; }
 
+		[ProtoMember(9)]
+		public long LeftTimeMs { get; set; }
+
 	}
 
 //试炼副本结束
@@ -8775,6 +8778,7 @@ namespace ET
 
 	}
 
+// 地图服 -> 客户端：副本结算；战场达到积分胜利阈值后向本场玩家发送各自胜负及临时金币展示，不实际发放奖励。
 	[Message(OuterOpcode.M2C_FubenSettlement)]
 	[ProtoContract]
 	public partial class M2C_FubenSettlement: Object, IActorMessage
