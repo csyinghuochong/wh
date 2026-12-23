@@ -29,8 +29,11 @@ namespace ET
         /// <summary>Task_1 已交付。</summary>
         public List<int> RoleComoleteTaskList_1 = new List<int>();
 
-        /// <summary>Commit 时随机写入的下一个 Task_1。0=尚未交付过，按链头可接。</summary>
-        public int NextTask1_Id;
+        /// <summary>
+        /// 每个前置任务最终选中了哪个后继。例如记录 (100, 102)，表示前置 100 的后继选中了 102。
+        /// 随机在前置交付时记录，任选在后继接取成功时记录；放弃和重登保留，全开不记录。
+        /// </summary>
+        public List<TaskBranchPro> TaskBranches = new List<TaskBranchPro>();
 
         /// <summary>已随机的下一条公会打工。0=今日打工次数已用完。</summary>
         public int NextUnionWorkTaskId;

@@ -22,7 +22,7 @@ namespace ET
                 if (task == null || task.taskStatus == TaskStatuEnum.UnActive)
                 {
                     RoleInfo role = unit.GetComponent<RoleInfoComponentServer>().RoleInfo;
-                    if (!TaskHelper.GetOpenTask1Ids(0, tasks.NextTask1_Id, tasks.RoleTaskList_1,
+                    if (!TaskHelper.GetOpenTask1Ids(0, tasks.TaskBranches, tasks.RoleTaskList_1,
                         tasks.RoleComoleteTaskList_1, role.Lv, role.Occ).Contains(request.TaskId))
                     {
                         return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail);

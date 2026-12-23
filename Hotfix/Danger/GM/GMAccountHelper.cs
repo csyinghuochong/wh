@@ -429,7 +429,8 @@ namespace ET
             tasks.RoleComoleteTaskList_1.RemoveAll(id => mainTasks.ContainsKey(id));
             tasks.RoleComoleteTaskList_1.AddRange(completed);
             tasks.RoleTaskList_1.RemoveAll(task => mainTasks.ContainsKey(task.taskID));
-            tasks.NextTask1_Id = config.Main_Task_Id > 0 ? config.Main_Task_Id : 0;
+            // GM 覆盖主线进度时一并移除这些前置的分支选择，避免保留已被覆盖的锁定结果。
+            tasks.TaskBranches.RemoveAll(branch => mainTasks.ContainsKey(branch.ParentTaskId));
             if (config.Main_Task_Id > 0)
             {
                 TaskPro current = tasks.CreateTask_1(config.Main_Task_Id);

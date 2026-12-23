@@ -328,7 +328,7 @@ namespace ET
             }
         }
 
-        /// <summary>死亡事件先增加死者次数；有效敌方玩家击杀再增加个人及阵营击杀，不推断贡献或奖励。</summary>
+        /// <summary>死亡事件先增加死者次数；有效敌方玩家击杀增加个人及阵营击杀，并为击杀方阵营加 1 分，广播后立即判胜；宠物沿用主人，不增加个人贡献。</summary>
         public static void OnKillEvent(this BattleDungeonComponent self, Unit defend, Unit attack)
         {
             if (self.SendReward || defend.Type != UnitType.Player || !self.Players.TryGetValue(defend.Id, out BattlePlayerInfo deadInfo))
@@ -346,15 +346,18 @@ namespace ET
             if (player.GetBattleCamp() == CampEnum.CampPlayer_1)
             {
                 self.CampKillNumber_1++;
+                self.CampScore_1 = (int)Math.Min(int.MaxValue, (long)self.CampScore_1 + 1);
             }
             else
             {
                 self.CampKillNumber_2++;
+                self.CampScore_2 = (int)Math.Min(int.MaxValue, (long)self.CampScore_2 + 1);
             }
             self.BroadcastBattleInfo();
+            self.CheckBattleWin();
         }
 
-        /// <summary>每轮积分结算后判胜：达到临时阈值即结束，同轮双方达标阵营 1 胜；停止驱动后发送一次结算，金币仅作为客户端展示。</summary>
+        /// <summary>占旗或击杀加分后判胜：达到临时阈值即结束，同轮双方达标阵营 1 胜；停止驱动后发送一次结算，金币仅作为客户端展示。</summary>
         public static void CheckBattleWin(this BattleDungeonComponent self)
         {
             if (self.SendReward)

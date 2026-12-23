@@ -85,7 +85,7 @@ namespace ET
 		/// <summary>下一 任务</summary>
 		[ProtoMember(2)]
 		public int[] Next_Id { get; set; }
-		/// <summary>关联 类型 0-全开 1-随机</summary>
+		/// <summary>关联 类型 0-全开 1-随机 2-任选</summary>
 		[ProtoMember(3)]
 		public int Next_Id_Type { get; set; }
 		/// <summary>类型 1-主线 2-支线 3-功能 9-循环</summary>

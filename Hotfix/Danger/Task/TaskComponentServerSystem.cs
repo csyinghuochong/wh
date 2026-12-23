@@ -92,6 +92,10 @@ namespace ET
             {
                 self.RoleComoleteTaskList_1 = new List<int>();
             }
+            if (self.TaskBranches == null)
+            {
+                self.TaskBranches = new List<TaskBranchPro>();
+            }
         }
 
         public static int GetMainTaskNumber(this TaskComponentServer self)
@@ -179,7 +183,7 @@ namespace ET
         }
 
         /// <summary>
-        /// 放弃后从列表移除；NextTask1_Id 仍指向该任务，可再接。
+        /// 放弃后从列表移除，保留随机结果和任选记录，只能按原解锁结果重接。
         /// </summary>
         public static int GiveUpTask_1(this TaskComponentServer self, int taskId)
         {
@@ -357,44 +361,70 @@ namespace ET
                 return (null, LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail));
             }
 
-            if (self.NextTask1_Id <= 0)
-            {
-                self.NextTask1_Id = taskId;
-            }
-
             TaskPro taskPro = self.CreateTask_1(taskId);
+            // 创建成功后才确认任选分支，参数或接取条件失败时不关闭其他选项。
+            self.SelectTaskBranch_1(taskId);
             return (taskPro, ErrorCode.ERR_Success);
         }
 
         /// <summary>
-        /// 可接：NextTask1_Id，或链头 / 前置已交且 Next_Id_Type=0 全开。
+        /// 复用共享规则，按每个前置任务的分支记录校验，关闭的任选分支无法通过直接发包接取。
         /// </summary>
         public static bool CanAcceptTask_1(this TaskComponentServer self, LDTask_1 ldTask, TaskPro exist)
         {
-            return TaskHelper.CanAcceptTask_1(ldTask, exist, self.RoleComoleteTaskList_1, self.NextTask1_Id);
+            return TaskHelper.CanAcceptTask_1(ldTask, exist, self.RoleComoleteTaskList_1, self.TaskBranches);
         }
 
         /// <summary>
-        /// 无NPC任务自动接取：已交付前置解锁的后继，或配置Is_Auto_Accept=1且有接取等级下限的独立任务。
-        /// Global_Initial_Task仍由客户端主城入口接取，不参与自动补接。
-        /// 复用接取入口校验等级、职业和任务链；仅为本次新接取的任务开启追踪，不改变已有任务的追踪选择。
-        /// 返回是否新接取了任务，调用方负责通过初始化回包或任务更新消息同步客户端。
+        /// 无 NPC 后继沿用自动接取流程。任选后继还须 Is_Auto_Accept=1，按前置 Next_Id 顺序逐个尝试，成功一条即锁定同组分支。
+        /// 等级独立任务仍须配置自动接取和等级下限；初始任务由客户端入口接取。
+        /// 仅为本次新接的任务开启追踪，调用方通过初始化、交付回包或任务更新同步结果。
         /// </summary>
         public static bool AutoAcceptTasks_1(this TaskComponentServer self)
         {
-            bool accepted = false;
-            int initialTaskId = LDGlobalValueCategory.Instance.GetInt(GlobalValueKey.Global_Initial_Task);
-            foreach (LDTask_1 config in LDTask_1Category.Instance.GetAll().Values)
+            List<int> candidates = new List<int>();
+            foreach (int completedId in self.RoleComoleteTaskList_1)
             {
-                if (config.NPC_Accept != 0 || config.Id == initialTaskId || self.IsHaveTask_1(config.Id))
+                if (!LDTask_1Category.Instance.Contain(completedId))
                 {
                     continue;
                 }
+                LDTask_1 parent = LDTask_1Category.Instance.Get(completedId);
+                if (parent.Next_Id == null)
+                {
+                    continue;
+                }
+                foreach (int nextId in parent.Next_Id)
+                {
+                    if (!LDTask_1Category.Instance.Contain(nextId))
+                    {
+                        continue;
+                    }
+                    LDTask_1 next = LDTask_1Category.Instance.Get(nextId);
+                    if (parent.Next_Id_Type == TaskNextType.Choose && next.Is_Auto_Accept != 1)
+                    {
+                        continue;
+                    }
+                    if (!candidates.Contains(nextId))
+                    {
+                        candidates.Add(nextId);
+                    }
+                }
+            }
+            foreach (LDTask_1 config in LDTask_1Category.Instance.GetAll().Values)
+            {
+                if (config.Is_Auto_Accept == 1 && config.Accept_Lv_Min > 0 && !candidates.Contains(config.Id))
+                {
+                    candidates.Add(config.Id);
+                }
+            }
 
-                // 等级任务必须显式开启自动接取；已交付前置解锁的后继沿用原任务链接取规则。
-                // 后续仍通过接取入口校验全开/随机后继，不能只看NextTask1_Id就绕过前置交付。
-                if (!self.HasCompletedPredecessor_1(config.Id)
-                    && (config.Is_Auto_Accept != 1 || config.Accept_Lv_Min <= 0))
+            bool accepted = false;
+            int initialTaskId = LDGlobalValueCategory.Instance.GetInt(GlobalValueKey.Global_Initial_Task);
+            foreach (int taskId in candidates)
+            {
+                LDTask_1 config = LDTask_1Category.Instance.Get(taskId);
+                if (config.NPC_Accept != 0 || config.Id == initialTaskId || self.IsHaveTask_1(config.Id))
                 {
                     continue;
                 }
@@ -404,65 +434,64 @@ namespace ET
                 {
                     continue;
                 }
-
                 task.TrackStatus = 1;
                 accepted = true;
             }
-
             return accepted;
         }
 
-        /// <summary>仅检查已交付任务的Next_Id，不把链头、已接取或完成待交付视为已解锁后继。</summary>
-        private static bool HasCompletedPredecessor_1(this TaskComponentServer self, int taskId)
+        /// <summary>手动或自动接取成功时，保存所有已交付任选前置的选择。放弃任务不删除记录，重登后继续关闭其他分支。</summary>
+        private static void SelectTaskBranch_1(this TaskComponentServer self, int taskId)
         {
             foreach (int completedId in self.RoleComoleteTaskList_1)
             {
-                if (LDTask_1Category.Instance.Contain(completedId)
-                    && TaskHelper.Task1PointsTo(LDTask_1Category.Instance.Get(completedId), taskId))
+                if (!LDTask_1Category.Instance.Contain(completedId))
                 {
-                    return true;
+                    continue;
                 }
+                LDTask_1 parent = LDTask_1Category.Instance.Get(completedId);
+                if (parent.Next_Id_Type != TaskNextType.Choose || !TaskHelper.Task1PointsTo(parent, taskId)
+                    || TaskHelper.GetTask1Branch(self.TaskBranches, completedId) != null)
+                {
+                    continue;
+                }
+                self.TaskBranches.Add(new TaskBranchPro { ParentTaskId = completedId, SelectedTaskId = taskId });
             }
-
-            return false;
         }
 
         /// <summary>
-        /// 交付后从 Next_Id 随机一条写入 NextTask1_Id。已交付/已接的不选。
+        /// 前置任务交付成功后解锁后继。0 全开、2 任选均由已交付记录解锁；任选等接取成功后再确认选择。
+        /// 1 随机只在此处抽一次，并按前置任务保存结果，另一条链推进、查询、放弃或重登都不重抽。
+        /// 随机候选仅排除无效、重复、已接和已领奖的任务，不按玩家当前等级或职业改变随机结果。
         /// </summary>
         public static void UnlockNextTasks_1(this TaskComponentServer self, LDTask_1 ldTask)
         {
-            self.NextTask1_Id = 0;
-            if (ldTask == null || ldTask.Next_Id == null || ldTask.Next_Id.Length == 0)
+            if (ldTask == null || ldTask.Next_Id == null || ldTask.Next_Id_Type != TaskNextType.Random
+                || TaskHelper.GetTask1Branch(self.TaskBranches, ldTask.Id) != null)
             {
                 return;
             }
 
             List<int> nextIds = new List<int>();
-            for (int i = 0; i < ldTask.Next_Id.Length; i++)
+            foreach (int nextId in ldTask.Next_Id)
             {
-                int nextId = ldTask.Next_Id[i];
-                if (nextId <= 0)
+                if (nextId <= 0 || !LDTask_1Category.Instance.Contain(nextId) || self.IsHaveTask_1(nextId)
+                    || self.RoleComoleteTaskList_1.Contains(nextId) || nextIds.Contains(nextId))
                 {
                     continue;
                 }
-
-                if (nextId <= 0
-                    || !LDTask_1Category.Instance.Contain(nextId)
-                    || self.IsHaveTask_1(nextId))
-                {
-                    continue;
-                }
-
                 nextIds.Add(nextId);
             }
-
             if (nextIds.Count == 0)
             {
                 return;
             }
 
-            self.NextTask1_Id = nextIds[RandomHelper.RandomNumber(0, nextIds.Count)];
+            self.TaskBranches.Add(new TaskBranchPro
+            {
+                ParentTaskId = ldTask.Id,
+                SelectedTaskId = nextIds[RandomHelper.RandomNumber(0, nextIds.Count)],
+            });
         }
 
         public static TaskPro OnGetDailyTask(this TaskComponentServer self, int taskId)
@@ -1803,7 +1832,7 @@ namespace ET
             Unit unit = self.GetParent<Unit>();
             M2C_TaskUpdate m2C_TaskUpdate = self.M2C_TaskUpdate;
             m2C_TaskUpdate.GroupIds.Clear();
-            m2C_TaskUpdate.NextTask1_Id = self.NextTask1_Id;
+            m2C_TaskUpdate.TaskBranches = new List<TaskBranchPro>(self.TaskBranches);
             m2C_TaskUpdate.NextUnionWorkTaskId = self.NextUnionWorkTaskId;
             m2C_TaskUpdate.RoleComoleteTaskList_1 = new List<int>(self.RoleComoleteTaskList_1);
 

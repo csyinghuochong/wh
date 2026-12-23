@@ -8975,7 +8975,7 @@ namespace ET
 
 //FuBen  end####################################################
 //Task begin####################################################
-//任务列表
+// 客户端向地图服请求任务列表和完整分支记录，登录或重连后恢复同一份随机结果与任选结果。
 	[ResponseType(nameof(M2C_TaskInitResponse))]
 	[Message(OuterOpcode.C2M_TaskInitRequest)]
 	[ProtoContract]
@@ -9011,15 +9011,15 @@ namespace ET
 		[ProtoMember(4)]
 		public List<int> RoleComoleteTaskList_1 = new List<int>();
 
-		[ProtoMember(5)]
-		public int NextTask1_Id { get; set; }
-
 		[ProtoMember(6)]
 		public int NextUnionWorkTaskId { get; set; }
 
+		[ProtoMember(7)]
+		public List<TaskBranchPro> TaskBranches = new List<TaskBranchPro>();
+
 	}
 
-//接取任务
+// 客户端向地图服接取指定任务。任选分支复用本请求，接取成功后服务器记录选择并关闭同组其他分支。
 	[ResponseType(nameof(M2C_TaskGetResponse))]
 	[Message(OuterOpcode.C2M_TaskGetRequest)]
 	[ProtoContract]
@@ -9060,6 +9060,9 @@ namespace ET
 
 		[ProtoMember(2)]
 		public int TaskTable { get; set; }
+
+		[ProtoMember(3)]
+		public List<TaskBranchPro> TaskBranches = new List<TaskBranchPro>();
 
 	}
 
@@ -9368,14 +9371,14 @@ namespace ET
 		[ProtoMember(2)]
 		public List<int> RoleComoleteTaskList_1 = new List<int>();
 
-		[ProtoMember(3)]
-		public int NextTask1_Id { get; set; }
-
 		[ProtoMember(4)]
 		public int NextUnionWorkTaskId { get; set; }
 
 		[ProtoMember(5)]
 		public List<RewardItem> RewardList = new List<RewardItem>();
+
+		[ProtoMember(6)]
+		public List<TaskBranchPro> TaskBranches = new List<TaskBranchPro>();
 
 	}
 
@@ -9402,14 +9405,27 @@ namespace ET
 		[ProtoMember(4)]
 		public List<TaskPro> RoleTaskList_1 = new List<TaskPro>();
 
-		[ProtoMember(6)]
-		public int NextTask1_Id { get; set; }
-
 		[ProtoMember(7)]
 		public int NextUnionWorkTaskId { get; set; }
 
 		[ProtoMember(8)]
 		public List<int> RoleComoleteTaskList_1 = new List<int>();
+
+		[ProtoMember(9)]
+		public List<TaskBranchPro> TaskBranches = new List<TaskBranchPro>();
+
+	}
+
+// Task_1 分支记录，按前置任务分别保存。全开无需记录；随机在前置交付时记录，任选在后继接取成功时记录。
+	[Message(OuterOpcode.TaskBranchPro)]
+	[ProtoContract]
+	public partial class TaskBranchPro: Object
+	{
+		[ProtoMember(1)]
+		public int ParentTaskId { get; set; }
+
+		[ProtoMember(2)]
+		public int SelectedTaskId { get; set; }
 
 	}
 

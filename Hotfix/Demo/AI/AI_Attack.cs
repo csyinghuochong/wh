@@ -38,6 +38,7 @@ namespace ET
             return true;
         }
 
+        /// <summary>切入攻击先停追击；之后每200ms校验目标、站位、技能和施法权限，只有全部满足才出手。</summary>
         public override async ETTask Execute(AIComponent aiComponent, LDAI ldai, ETCancellationToken cancellationToken)
         {
             Unit unit = aiComponent.GetParent<Unit>();
@@ -47,6 +48,15 @@ namespace ET
 
             for (int i = 0; i < 100000; ++i)
             {
+                if (i > 0 && !await TimerComponent.Instance.WaitAsync(200, cancellationToken))
+                {
+                    return;
+                }
+                if (unit.IsDisposed || cancellationToken.IsCancel())
+                {
+                    return;
+                }
+
                 Unit target = aiComponent.UnitComponent.Get(aiComponent.TargetID);
                 if (target == null || target.IsDisposed || !target.IsCanBeAttack())
                 {
@@ -57,43 +67,34 @@ namespace ET
                 }
 
                 int skillId = aiComponent.GetCastSkillId();
-                if (skillId != 0 && AIChaseStandHelper.IsInAttackPosition(aiComponent, target)
-                    && skillManagerComponent.IsCanUseSkill(skillId) == ErrorCode.ERR_Success)
+                if (skillId == 0 || !AIChaseStandHelper.IsInAttackPosition(aiComponent, target)
+                    || skillManagerComponent.IsCanUseSkill(skillId) != ErrorCode.ERR_Success)
                 {
-                    LDSkill_Battle ldSkill = LDSkill_BattleCategory.Instance.Get(skillId);
-                    Vector3 direction = target.Position - unit.Position;
-                    
-                    C2M_SkillCmd cmd = aiComponent.c2M_SkillCmd;
-                    //触发技能
-                    cmd.TargetID = target.Id;
-                    cmd.SkillID = skillId;
-
-                    if (ldSkill.NeedTarget == SkillNeedTargetType.NoTarget_0)  //自身点
-                    {
-                        cmd.TargetAngle = 0;
-                        cmd.TargetDistance = 0;
-                    }
-                    else
-                    {
-                        float ange = Mathf.Rad2Deg(Mathf.Atan2(direction.x, direction.z));
-                        cmd.TargetAngle = Mathf.FloorToInt(ange);
-                        cmd.TargetDistance = PositionHelper.Distance2D(unit.Position, target.Position);
-                    }
-
-                    long serverNow = TimeHelper.ServerNow();
-                    aiComponent.LastAttackTime = serverNow;
-                    // true=已起条/正在读条，到点由 OnMonsterSingComplete 出手；false=瞬发，立刻 OnUseSkill
-                    if (!skillManagerComponent.TryBeginMonsterSing(cmd))
-                    {
-                        skillManagerComponent.OnUseSkill(cmd, true);
-                    }
+                    continue;
                 }
 
-                // 因为协程可能被中断，任何协程都要传入cancellationToken，判断如果是中断则要返回
-                bool timeRet = await TimerComponent.Instance.WaitAsync(200, cancellationToken);
-                if (!timeRet)
+                LDSkill_Battle ldSkill = LDSkill_BattleCategory.Instance.Get(skillId);
+                Vector3 direction = target.Position - unit.Position;
+                C2M_SkillCmd cmd = aiComponent.c2M_SkillCmd;
+                cmd.TargetID = target.Id;
+                cmd.SkillID = skillId;
+                if (ldSkill.NeedTarget == SkillNeedTargetType.NoTarget_0)
                 {
-                    return;
+                    cmd.TargetAngle = 0;
+                    cmd.TargetDistance = 0;
+                }
+                else
+                {
+                    float angle = Mathf.Rad2Deg(Mathf.Atan2(direction.x, direction.z));
+                    cmd.TargetAngle = Mathf.FloorToInt(angle);
+                    cmd.TargetDistance = PositionHelper.Distance2D(unit.Position, target.Position);
+                }
+
+                aiComponent.LastAttackTime = TimeHelper.ServerNow();
+                // 已开始吟唱时由吟唱完成流程出手，瞬发技能在此直接执行。
+                if (!skillManagerComponent.TryBeginMonsterSing(cmd))
+                {
+                    skillManagerComponent.OnUseSkill(cmd, true);
                 }
             }
         }

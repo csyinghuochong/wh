@@ -8,6 +8,8 @@ namespace ET
     public class AI_ZhuiJi : AAIHandler
     {
         private const float RepathDistance = 0.5f;
+        private const float EndpointUpdateDistance = 0.05f;
+        private const int CheckIntervalMs = 100;
 
         public override bool Check(AIComponent aiComponent, LDAI ldai)
         {
@@ -32,15 +34,26 @@ namespace ET
                 && !AIChaseStandHelper.IsInAttackPosition(aiComponent, target);
         }
 
+        /// <summary>每100ms先检查攻击接管和停步条件，再更新站位；目标移动或旧路径即将结束时接续新路径。</summary>
         public override async ETTask Execute(AIComponent aiComponent, LDAI ldai, ETCancellationToken cancellationToken)
         {
             Unit unit = aiComponent.GetParent<Unit>();
             MoveComponent moveComponent = unit.GetComponent<MoveComponent>();
 
-            long checktime = 100;
+            long pathTargetId = 0;
+            Vector3 pathTargetPosition = Vector3.zero;
 
             for (int i = 0; i < 10000; i++)
             {
+                if (i > 0 && !await TimerComponent.Instance.WaitAsync(CheckIntervalMs, cancellationToken))
+                {
+                    return;
+                }
+                if (unit.IsDisposed || cancellationToken.IsCancel())
+                {
+                    return;
+                }
+
                 Unit target = aiComponent.UnitComponent.Get(aiComponent.TargetID);
                 if (target == null || target.IsDisposed || !target.IsCanBeAttack())
                 {
@@ -50,32 +63,47 @@ namespace ET
                     return;
                 }
 
-                Vector3 standPos = AIChaseStandHelper.GetStandPosition(aiComponent, target);
-                bool inAttackRange = AIChaseStandHelper.IsInAttackPosition(aiComponent, target);
+                bool inAttackPosition = AIChaseStandHelper.IsInAttackPosition(aiComponent, target);
                 bool canMove = aiComponent.IsCanZhuiJi() == ErrorCode.ERR_Success;
                 bool moving = !moveComponent.IsArrived();
 
-                if (!canMove || inAttackRange)
+                // 到达攻击站位就由原 AI 调度接管并停步，避免先停追击、等500ms检查时目标已跑出范围。
+                // AIDelay按原定时器扣减，此处不额外消耗等待时间；控制导致的停步仍走下面的原分支。
+                if (unit.Type == UnitType.Monster && canMove && inAttackPosition && aiComponent.AIDelay <= 0)
                 {
-                    if (moving)
+                    aiComponent.Check();
+                    if (unit.IsDisposed || cancellationToken.IsCancel())
                     {
-                        unit.Stop(canMove ? MoveStopType.Normal : MoveStopType.SyncPosition);
+                        return;
                     }
                 }
-                else
+
+                bool shouldStop = !canMove || inAttackPosition;
+                if (moving && shouldStop)
                 {
-                    float destMoved = PositionHelper.Distance2D(standPos, aiComponent.TargetZhuiJi);
-                    if (!moving || destMoved > RepathDistance)
-                    {
-                        aiComponent.TargetZhuiJi = standPos;
-                        unit.FindPathMoveToAsync(standPos, cancellationToken, false).Coroutine();
-                    }
+                    unit.Stop(canMove ? MoveStopType.Normal : MoveStopType.SyncPosition);
                 }
-                bool timeRet = await TimerComponent.Instance.WaitAsync(checktime, cancellationToken);
-                if (!timeRet)
+                if (shouldStop)
                 {
-                    return;
+                    continue;
                 }
+
+                Vector3 standPos = AIChaseStandHelper.GetStandPosition(aiComponent, target,
+                    pathTargetId == target.Id ? pathTargetPosition : (Vector3?)null);
+                float destMoved = PositionHelper.Distance2D(standPos, aiComponent.TargetZhuiJi);
+                // 保留常规0.5米更新阈值；快到终点时只要落点有实质变化，就提前两个检查周期接续。
+                bool nearEnd = unit.Type == UnitType.Monster && moving && PositionHelper.Distance2D(unit.Position, moveComponent.FinalTarget)
+                    <= unit.GetSpeedNow() * (CheckIntervalMs * 2 * 0.001f);
+                float updateDistance = nearEnd ? EndpointUpdateDistance : RepathDistance;
+                if (moving && pathTargetId == target.Id && destMoved <= updateDistance)
+                {
+                    continue;
+                }
+
+                aiComponent.TargetZhuiJi = standPos;
+                pathTargetId = target.Id;
+                pathTargetPosition = target.Position;
+                unit.FindPathMoveToAsync(standPos, cancellationToken, false).Coroutine();
             }
         }
     }

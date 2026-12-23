@@ -18,6 +18,7 @@ namespace ET
                 (TaskPro taskPro, int error) = taskComponentServer.OnAcceptedTask_1(request.TaskId, request.NpcId);
                 response.Error = error;
                 response.TaskPro = taskPro;
+                response.TaskBranches = new System.Collections.Generic.List<TaskBranchPro>(taskComponentServer.TaskBranches);
                 reply();
                 await ETTask.CompletedTask;
                 return;

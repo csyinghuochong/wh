@@ -31,7 +31,8 @@ namespace ET
                 && !IsOccupied(unit, unit.Position, true);
         }
 
-        public static Vector3 GetStandPosition(AIComponent ai, Unit target)
+        /// <summary>追击更新时将已选站位随目标平移，空位仍可用就保留方向；避免反复跑到旧点或换边。</summary>
+        public static Vector3 GetStandPosition(AIComponent ai, Unit target, Vector3? pathTargetPosition = null)
         {
             Unit unit = ai.GetParent<Unit>();
             bool inRange = PositionHelper.Distance2D(unit.Position, target.Position) <= ai.ActDistance;
@@ -59,11 +60,24 @@ namespace ET
             }
 
             MoveComponent move = unit.GetComponent<MoveComponent>();
-            float reservedDistance = PositionHelper.Distance2D(ai.TargetZhuiJi, target.Position);
-            if (!move.IsArrived() && reservedDistance >= minimumDistance + ArrivalDistance && reservedDistance <= ai.ActDistance
-                && !IsOccupied(unit, ai.TargetZhuiJi, false))
+            Vector3 reserved = ai.TargetZhuiJi;
+            if (pathTargetPosition.HasValue)
             {
-                return ai.TargetZhuiJi;
+                reserved += target.Position - pathTargetPosition.Value;
+            }
+            float reservedDistance = PositionHelper.Distance2D(reserved, target.Position);
+            if (pathTargetPosition.HasValue && !move.IsArrived()
+                && reservedDistance >= minimumDistance + ArrivalDistance && reservedDistance <= ai.ActDistance)
+            {
+                if (!IsOccupied(unit, reserved, false))
+                {
+                    return reserved;
+                }
+
+                // 原方向被占用时从原站位向两侧找，避免每次从角色到怪物的连线重新选边。
+                offset = reserved - target.Position;
+                offset.y = 0f;
+                offset = offset.normalized * standDistance;
             }
 
             for (int i = 0; i < CandidateCount; ++i)

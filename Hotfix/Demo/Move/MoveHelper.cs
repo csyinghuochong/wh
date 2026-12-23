@@ -12,7 +12,8 @@ namespace ET
         public static async ETTask<int> FindPathMoveToAsync(this Unit unit, Vector3 target, ETCancellationToken cancellationToken = null, bool yaogan = false, int speedrate = 100, int moveFlags = 0, long faceTargetId = 0, bool isSkillMove = false)
         {
             ///以防止怪物再引力波的作用下不移动
-            if (unit.GetComponent<StateComponent>().ServerCanMove(isSkillMove)!= ErrorCode.ERR_Success)
+            int moveError = unit.GetComponent<StateComponent>().ServerCanMove(isSkillMove);
+            if (moveError != ErrorCode.ERR_Success)
             {
                 return -1;
             }
@@ -47,7 +48,7 @@ namespace ET
                     unit.SendStop(MoveStopType.Interrupted);
                     return -1;
                 }
-                
+
                 // 广播寻路路径
                 M2C_PathfindingRequest m2CPathfindingResult = new M2C_PathfindingRequest();
                 m2CPathfindingResult.Id = unit.Id;

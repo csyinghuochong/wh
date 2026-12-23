@@ -17,7 +17,7 @@ namespace ET
                 response.Error = taskComponentServer.OnCommitTask_1(request, response.RewardList);
                 response.RoleComoleteTaskList_2 = taskComponentServer.RoleComoleteTaskList_2;
                 response.RoleComoleteTaskList_1 = taskComponentServer.RoleComoleteTaskList_1;
-                response.NextTask1_Id = taskComponentServer.NextTask1_Id;
+                response.TaskBranches = new System.Collections.Generic.List<TaskBranchPro>(taskComponentServer.TaskBranches);
                 response.NextUnionWorkTaskId = taskComponentServer.NextUnionWorkTaskId;
                 reply();
                 await ETTask.CompletedTask;
@@ -41,7 +41,7 @@ namespace ET
             response.Error = taskComponentServer.OnCommitTask_2(request, response.RewardList);
             response.RoleComoleteTaskList_2 = taskComponentServer.RoleComoleteTaskList_2;
             response.RoleComoleteTaskList_1 = taskComponentServer.RoleComoleteTaskList_1;
-            response.NextTask1_Id = taskComponentServer.NextTask1_Id;
+            response.TaskBranches = new System.Collections.Generic.List<TaskBranchPro>(taskComponentServer.TaskBranches);
             response.NextUnionWorkTaskId = taskComponentServer.NextUnionWorkTaskId;
             reply();
             await ETTask.CompletedTask;
