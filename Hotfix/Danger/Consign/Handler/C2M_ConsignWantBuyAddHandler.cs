@@ -19,8 +19,7 @@ namespace ET
                     return;
                 }
 
-                long allPrice = (long)request.Price * request.ItemNum;
-                if (allPrice > ConsignHelper.WantBuyMaxCopper)
+                if (!ConsignHelper.TryGetTradeTotalPrice(request.Price, request.ItemNum, out long allPrice))
                 {
                     response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Invalid_Data);
                     reply();

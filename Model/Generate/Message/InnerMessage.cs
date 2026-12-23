@@ -2221,6 +2221,7 @@ namespace ET
 
 	}
 
+// 交易服 → 角色逻辑服：取消求购的剩余数量与单价，角色逻辑服按二者乘积退还预扣款。
 	[Message(InnerOpcode.Consign2M_WantBuyCancelResponse)]
 	[ProtoContract]
 	public partial class Consign2M_WantBuyCancelResponse: Object, IActorResponse
@@ -2238,7 +2239,7 @@ namespace ET
 		public int RefundNum { get; set; }
 
 		[ProtoMember(2)]
-		public int Price { get; set; }
+		public long Price { get; set; }
 
 	}
 
@@ -2291,7 +2292,7 @@ namespace ET
 		public int DealNum { get; set; }
 
 		[ProtoMember(3)]
-		public int Price { get; set; }
+		public long Price { get; set; }
 
 		[ProtoMember(4)]
 		public string BuyerPlayerName { get; set; }

@@ -152,9 +152,9 @@ namespace ET
         /// <summary>每 100 铜进 1 银，每 100 银进 1 金。省略为零的币种，总额为零时显示 0 铜币。</summary>
         private static string FormatConsignMoney(long totalCopper)
         {
-            long gold = totalCopper / ConsignHelper.WantBuyCopperPerGold;
-            long silver = totalCopper / 100 % 100;
-            long copper = totalCopper % 100;
+            long gold = totalCopper / ConsignHelper.CopperPerGold;
+            long silver = totalCopper / ConsignHelper.CopperPerSilver % ConsignHelper.CopperPerSilver;
+            long copper = totalCopper % ConsignHelper.CopperPerSilver;
             string text = gold > 0 ? $"{gold}金币" : string.Empty;
             if (silver > 0)
             {

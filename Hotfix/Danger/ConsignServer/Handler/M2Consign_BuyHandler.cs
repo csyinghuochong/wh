@@ -56,8 +56,7 @@ namespace ET
                 return;
             }
             
-            long needGold = (long)paiMaiItemInfo.Price * request.BuyNum;
-            if (paiMaiItemInfo.Price < 0 || needGold > int.MaxValue)
+            if (!ConsignHelper.TryGetTradeTotalPrice(paiMaiItemInfo.Price, request.BuyNum, out long needGold))
             {
                 response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail);
                 reply();

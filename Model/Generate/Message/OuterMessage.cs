@@ -3836,6 +3836,7 @@ namespace ET
 	}
 
 //寄售begin####################################################
+// 寄售商品快照，由角色逻辑服提交给交易服保存，交易服返回给客户端展示及购买。
 	[Message(OuterOpcode.ConsignItemInfo)]
 	[ProtoContract]
 	public partial class ConsignItemInfo: Object
@@ -3850,7 +3851,7 @@ namespace ET
 		public BagInfo BagInfo { get; set; }
 
 		[ProtoMember(4)]
-		public int Price { get; set; }
+		public long Price { get; set; }
 
 		[ProtoMember(5)]
 		public string PlayerName { get; set; }
@@ -4145,6 +4146,7 @@ namespace ET
 
 	}
 
+// 求购记录快照，由角色逻辑服提交给交易服保存，并返回给客户端展示；发布时预扣总价。
 	[Message(OuterOpcode.ConsignWantBuyInfo)]
 	[ProtoContract]
 	public partial class ConsignWantBuyInfo: Object
@@ -4171,7 +4173,7 @@ namespace ET
 		public int ItemNum { get; set; }
 
 		[ProtoMember(8)]
-		public int Price { get; set; }
+		public long Price { get; set; }
 
 		[ProtoMember(9)]
 		public long Time { get; set; }
@@ -4255,6 +4257,7 @@ namespace ET
 
 	}
 
+// 客户端 → 角色逻辑服：发布求购，校验并预扣总价后交由交易服保存，响应返回发布结果。
 	[ResponseType(nameof(M2C_ConsignWantBuyAddResponse))]
 	[Message(OuterOpcode.C2M_ConsignWantBuyAddRequest)]
 	[ProtoContract]
@@ -4276,7 +4279,7 @@ namespace ET
 		public int ItemNum { get; set; }
 
 		[ProtoMember(4)]
-		public int Price { get; set; }
+		public long Price { get; set; }
 
 		[ProtoMember(5)]
 		public int Day { get; set; }

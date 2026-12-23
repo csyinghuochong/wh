@@ -8,7 +8,8 @@ namespace ET
         protected override async ETTask Run(Scene scene, M2Consign_WantBuyAddRequest request, Consign2M_WantBuyAddResponse response, Action reply)
         {
             ConsignWantBuyInfo wantBuy = request.WantBuyInfo;
-            if (wantBuy == null || wantBuy.ItemId <= 0 || wantBuy.ItemNum <= 0 || wantBuy.Price <= 0)
+            if (wantBuy == null || wantBuy.ItemId <= 0 || wantBuy.ItemNum <= 0 || wantBuy.ItemNum > ConsignHelper.WantBuyMaxAmount
+                || wantBuy.Price <= 0 || !ConsignHelper.TryGetTradeTotalPrice(wantBuy.Price, wantBuy.ItemNum, out _))
             {
                 response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail);
                 reply();

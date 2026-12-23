@@ -22,8 +22,8 @@ namespace ET
                     reply();
 					return;
 				}
-				long allprice = (long)request.ConsignItemInfo.BagInfo.ItemNum * request.ConsignItemInfo.Price;
-                if (allprice < 0)
+                if (!ConsignHelper.TryGetTradeTotalPrice(request.ConsignItemInfo.Price, request.ConsignItemInfo.BagInfo.ItemNum, out long allprice)
+                    || request.ConsignItemInfo.Price <= 0)
                 {
                     response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Invalid_Data);
                     Console.WriteLine($"[寄售上架][拒绝] 原因=总价无效 {logContext} TotalPrice={allprice} Error={response.Error}");

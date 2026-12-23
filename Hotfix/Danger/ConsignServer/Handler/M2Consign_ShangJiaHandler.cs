@@ -44,6 +44,14 @@ namespace ET
             }
 
             ConsignItemInfo consignItem = request.ConsignItemInfo;
+            if (consignItem.Price <= 0 || consignItem.BagInfo.ItemNum <= 0
+                || !ConsignHelper.TryGetTradeTotalPrice(consignItem.Price, consignItem.BagInfo.ItemNum, out _))
+            {
+                response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Invalid_Data);
+                reply();
+                return;
+            }
+
             if (consignItem.BelongId <= 0 && consignItem.BagInfo != null)
             {
                 consignItem.BelongId = ConsignHelper.GetConsignBelongId(consignItem.BagInfo);

@@ -53,8 +53,7 @@ namespace ET
                 return;
             }
 
-            long needGold = (long)paiMaiItemInfo.Price * buyNum;
-            if (paiMaiItemInfo.BagInfo.ItemNum < 0 || needGold < 0)
+            if (!ConsignHelper.TryGetTradeTotalPrice(paiMaiItemInfo.Price, buyNum, out long needGold) || buyNum <= 0)
             {
                 WordHelper.SetShortageError(response, item.ItemType, item.ItemID);
                 reply();

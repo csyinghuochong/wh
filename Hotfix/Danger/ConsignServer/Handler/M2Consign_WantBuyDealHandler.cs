@@ -43,7 +43,7 @@ namespace ET
                     return;
                 }
 
-                if (request.SellNum > info.ItemNum)
+                if (request.SellNum > info.ItemNum || !ConsignHelper.TryGetTradeTotalPrice(info.Price, request.SellNum, out _))
                 {
                     response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail);
                     reply();
