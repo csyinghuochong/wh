@@ -235,18 +235,18 @@ namespace ET
 		 public const ushort M2C_RoleBagUpdate = 10232;
 		 public const ushort C2M_EquipWearRequest = 10233;
 		 public const ushort M2C_EquipWearResponse = 10234;
-		 public const ushort C2M_EquipAppraiseRequest = 10235;
-		 public const ushort M2C_EquipAppraiseResponse = 10236;
-		 public const ushort C2M_EquipDecomposeRequest = 10237;
-		 public const ushort M2C_EquipDecomposeResponse = 10238;
-		 public const ushort C2M_ItemMeltingRequest = 10239;
-		 public const ushort M2C_ItemMeltingResponse = 10240;
-		 public const ushort C2M_ItemQiangHuaRequest = 10241;
-		 public const ushort M2C_ItemQiangHuaResponse = 10242;
-		 public const ushort C2M_ItemProtectRequest = 10243;
-		 public const ushort M2C_ItemProtectResponse = 10244;
-		 public const ushort C2M_ItemOperateRequest = 10245;
-		 public const ushort M2C_ItemOperateResponse = 10246;
+		 public const ushort C2M_EquipDecomposeRequest = 10235;
+		 public const ushort M2C_EquipDecomposeResponse = 10236;
+		 public const ushort C2M_ItemMeltingRequest = 10237;
+		 public const ushort M2C_ItemMeltingResponse = 10238;
+		 public const ushort C2M_ItemQiangHuaRequest = 10239;
+		 public const ushort M2C_ItemQiangHuaResponse = 10240;
+		 public const ushort C2M_ItemProtectRequest = 10241;
+		 public const ushort M2C_ItemProtectResponse = 10242;
+		 public const ushort C2M_ItemOperateRequest = 10243;
+		 public const ushort M2C_ItemOperateResponse = 10244;
+		 public const ushort C2M_EquipAppraiseRequest = 10245;
+		 public const ushort M2C_EquipAppraiseResponse = 10246;
 		 public const ushort C2M_ItemUseRequest = 10247;
 		 public const ushort M2C_ItemUseResponse = 10248;
 		 public const ushort ItemUseInfo = 10249;
@@ -663,6 +663,6 @@ namespace ET
 	/// <summary>当前编译代码的外部协议结构指纹，由协议导出工具生成。</summary>
 	public static class ProtocolVersion
 	{
-		public const string Hash = "8bd19db4cad3aef6776361d00f05d1cd205ddc66c9efe530b3fb40085cba8d99";
+		public const string Hash = "562ceffb17b218d91f725219530f0d314aa7b35a0542740a431bf6fb24016bf0";
 	}
 }

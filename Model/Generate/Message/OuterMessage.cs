@@ -4872,41 +4872,6 @@ namespace ET
 
 	}
 
-//装备鉴定
-	[ResponseType(nameof(M2C_EquipAppraiseResponse))]
-	[Message(OuterOpcode.C2M_EquipAppraiseRequest)]
-	[ProtoContract]
-	public partial class C2M_EquipAppraiseRequest: Object, IActorLocationRequest
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(2)]
-		public long OperateItemID { get; set; }
-
-		[ProtoMember(3)]
-		public long CostItemId { get; set; }
-
-	}
-
-	[Message(OuterOpcode.M2C_EquipAppraiseResponse)]
-	[ProtoContract]
-	public partial class M2C_EquipAppraiseResponse: Object, IActorLocationResponse
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(91)]
-		public string Message { get; set; }
-
-		[ProtoMember(92)]
-		public int Error { get; set; }
-
-		[ProtoMember(1)]
-		public string OperatePar { get; set; }
-
-	}
-
 	[ResponseType(nameof(M2C_EquipDecomposeResponse))]
 // 客户端 -> 地图服：分解本人背包中的装备，已穿戴装备不能分解。
 	[Message(OuterOpcode.C2M_EquipDecomposeRequest)]
@@ -5071,6 +5036,45 @@ namespace ET
 
 		[ProtoMember(1)]
 		public string OperatePar { get; set; }
+
+	}
+
+	[ResponseType(nameof(M2C_EquipAppraiseResponse))]
+// 客户端 -> 地图服：鉴定本人背包中或已穿戴的装备；首次消耗鉴定符，再次鉴定按 Global_Equip_Appraise_Consume 消耗。
+	[Message(OuterOpcode.C2M_EquipAppraiseRequest)]
+	[ProtoContract]
+	public partial class C2M_EquipAppraiseRequest: Object, IActorLocationRequest
+	{
+		[ProtoMember(90)]
+		public int RpcId { get; set; }
+
+		[ProtoMember(2)]
+		public long OperateItemID { get; set; }
+
+		[ProtoMember(3)]
+		public long CostItemId { get; set; }
+
+	}
+
+// 地图服 -> 客户端：Error=0 表示鉴定成功；失败不扣费、不修改装备，背包和货币变化沿用现有同步协议。
+	[Message(OuterOpcode.M2C_EquipAppraiseResponse)]
+	[ProtoContract]
+	public partial class M2C_EquipAppraiseResponse: Object, IActorLocationResponse
+	{
+		[ProtoMember(90)]
+		public int RpcId { get; set; }
+
+		[ProtoMember(91)]
+		public string Message { get; set; }
+
+		[ProtoMember(92)]
+		public int Error { get; set; }
+
+		[ProtoMember(1)]
+		public string OperatePar { get; set; }
+
+		[ProtoMember(2)]
+		public BagInfo EquipInfo { get; set; }
 
 	}
 
