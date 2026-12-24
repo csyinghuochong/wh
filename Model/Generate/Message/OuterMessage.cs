@@ -3468,18 +3468,42 @@ namespace ET
 
 	}
 
-	[Message(OuterOpcode.M2C_UnitNumericListUpdate)]
+// 静态属性重算后发生变化的一级属性；作为 M2C_RoleAttributeChangeNotice 的列表项，不单独发送。
+	[Message(OuterOpcode.RoleAttributeChangeInfo)]
 	[ProtoContract]
-	public partial class M2C_UnitNumericListUpdate: Object, IActorMessage
+	public partial class RoleAttributeChangeInfo: Object
 	{
 		[ProtoMember(1)]
-		public long UnitID { get; set; }
+		public int AttributeId { get; set; }
 
 		[ProtoMember(2)]
-		public List<int> Ks = new List<int>();
+		public long OldValue { get; set; }
 
 		[ProtoMember(3)]
-		public List<long> Vs = new List<long>();
+		public long NewValue { get; set; }
+
+	}
+
+// 地图服 -> 角色自己的客户端：静态属性重算后，一包完成一级属性、装备六维加成和战力同步，不再单独发送战力 M2C_RoleDataUpdate。
+// 一级属性、战力或装备六维加成任一变化即推送；客户端仅在一级属性或战力变化时抛出 View 提示事件，全部不变不推送。
+	[Message(OuterOpcode.M2C_RoleAttributeChangeNotice)]
+	[ProtoContract]
+	public partial class M2C_RoleAttributeChangeNotice: Object, IActorMessage
+	{
+		[ProtoMember(1)]
+		public long UnitId { get; set; }
+
+		[ProtoMember(2)]
+		public int OldCombat { get; set; }
+
+		[ProtoMember(3)]
+		public int NewCombat { get; set; }
+
+		[ProtoMember(4)]
+		public List<RoleAttributeChangeInfo> Attributes = new List<RoleAttributeChangeInfo>();
+
+		[ProtoMember(5)]
+		public List<long> EquipPointValues = new List<long>();
 
 	}
 

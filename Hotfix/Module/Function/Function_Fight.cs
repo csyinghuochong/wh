@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace ET
 {
-    //[MessageHandler(AppType.Gate)]
+
     public static class Function_Fight
     {
 
@@ -18,8 +18,9 @@ namespace ET
             RoleInfo roleInfo = roleInfoComponent.RoleInfo;
             NumericComponent numeric = unit.GetComponent<NumericComponent>();
 
-            // notice 时先快照一级属性，Reset 后再对比，避免无变化也推客户端
+            // notice 时先快照一级属性与旧战力，重算完成后统一对比新旧值。
             Dictionary<int, long> beforeBaseAttrs = notice ? SnapshotBaseAttrs(numeric) : null;
+            int beforeCombat = roleInfo.Combat;
 
             // 1. 清静态分项/一级结果（保留加点、运行时状态、战斗 Buff）
             numeric.ResetProperty();
@@ -40,16 +41,14 @@ namespace ET
             // 5. 写入汇总分项，统一重算生命、攻防、速度等最终属性
             numeric.ApplyAttributeDictionary(staticAttrs, false);
 
-            // 6. 只推有变化的一级属性
+            // 6. 先更新角色战力及任务、排行数据，再统一通知本次属性和战力变化。
+            int zhanliValue = CalcCombat(unit);
+            roleInfoComponent.UpdateRoleData(UserDataType.Combat, zhanliValue.ToString(), false);
+
             if (notice)
             {
-                SendChangedBaseAttributeListUpdate(unit, numeric, beforeBaseAttrs);
+                SendChangedBaseAttributeListUpdate(unit, numeric, beforeBaseAttrs, beforeCombat, zhanliValue);
             }
-
-            // 7. 单独计算战力并同步角色数据
-            int zhanliValue = CalcCombat(unit);
-            roleInfoComponent.UpdateRoleData(UserDataType.Combat, zhanliValue.ToString(), notice);
-
         }
 
         /// <summary>快照一级属性与装备六维加成（Reset 前调用）。</summary>
@@ -71,49 +70,66 @@ namespace ET
         }
 
         /// <summary>
-        /// 对比快照，只同步有变化的一级属性与装备六维加成；全无变化则不发包。
+        /// 对比快照，一包同步一级属性、装备六维加成与战力；提示列表仅包含一级属性新旧值。
+        /// 一级属性或战力任一变化即触发客户端提示；仅装备六维存储值变化时只同步数据。
         /// 必须发 GetStoredValue（NumericDic 原值：固定原样、千分比已是 ×1000），客户端 SetValueNoSync 直接写入。
         /// </summary>
-        private static void SendChangedBaseAttributeListUpdate(Unit unit, NumericComponent numeric, Dictionary<int, long> before)
+        private static void SendChangedBaseAttributeListUpdate(Unit unit, NumericComponent numeric, Dictionary<int, long> before,
+            int beforeCombat, int combat)
         {
-            List<int> ks = new List<int>();
-            List<long> vs = new List<long>();
+            M2C_RoleAttributeChangeNotice message = new M2C_RoleAttributeChangeNotice
+            {
+                UnitId = unit.Id,
+                OldCombat = beforeCombat,
+                NewCombat = combat,
+            };
             foreach (int baseAttr in AttrConfigManager.ForwardMap.Keys)
             {
                 long now = numeric.GetStoredValue(baseAttr);
-                if (before == null || !before.TryGetValue(baseAttr, out long old) || old != now)
+                long old = before[baseAttr];
+                if (old == now)
                 {
-                    ks.Add(baseAttr);
-                    vs.Add(now);
+                    continue;
                 }
+
+                message.Attributes.Add(new RoleAttributeChangeInfo
+                {
+                    AttributeId = baseAttr,
+                    OldValue = old,
+                    NewValue = now,
+                });
             }
 
-            // 装备六维独立同步，包含卸装后的 0；客户端不重新汇总装备，也不覆盖自由点。
+            // 装备六维有任一变化时同步完整六项，包含卸装后的 0；不混入一级属性提示列表。
+            bool equipPointsChanged = false;
             foreach (int pointType in RoleAddPointHelper.PointNumericTypes)
             {
                 int numericType = NumericType.EquipPointBase + pointType;
                 long now = numeric.GetStoredValue(numericType);
-                if (before == null || !before.TryGetValue(numericType, out long old) || old != now)
+                long old = before[numericType];
+                if (old != now)
                 {
-                    ks.Add(numericType);
-                    vs.Add(now);
+                    equipPointsChanged = true;
+                    break;
                 }
             }
 
-            if (ks.Count == 0)
+            if (equipPointsChanged)
+            {
+                foreach (int pointType in RoleAddPointHelper.PointNumericTypes)
+                {
+                    message.EquipPointValues.Add(numeric.GetStoredValue(NumericType.EquipPointBase + pointType));
+                }
+            }
+
+            if (message.Attributes.Count == 0 && combat == beforeCombat && !equipPointsChanged)
             {
                 return;
             }
 
-            MessageHelper.SendToClient(unit, new M2C_UnitNumericListUpdate
-            {
-                UnitID = unit.Id,
-                Ks = ks,
-                Vs = vs,
-            });
+            MessageHelper.SendToClient(unit, message);
         }
         
- 
 
         /// <summary>
         /// 当前战力 = 当前等级 Exp_Lv.CP_Role（取该级一行，不按等级累加）
