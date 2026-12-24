@@ -78,7 +78,8 @@ namespace ET
             }
         }
 
-        public static List<ConsignItemInfo> GetPublicShangJiaItems(this ConsignSceneComponent self, List<ConsignItemInfo> source)
+        /// <summary>公开购买列表在分页前排除本人上架、指定出售、已过期和无物品数据的记录，页数与商品定位共用此结果。</summary>
+        public static List<ConsignItemInfo> GetPublicShangJiaItems(this ConsignSceneComponent self, List<ConsignItemInfo> source, long userId)
         {
             List<ConsignItemInfo> result = new List<ConsignItemInfo>();
             if (source == null)
@@ -89,7 +90,8 @@ namespace ET
             for (int i = 0; i < source.Count; i++)
             {
                 ConsignItemInfo item = source[i];
-                if (item == null || ConsignHelper.IsDesignatedShangJia(item) || ConsignHelper.IsConsignExpired(item))
+                if (item == null || item.BagInfo == null || item.UserId == userId
+                    || ConsignHelper.IsDesignatedShangJia(item) || ConsignHelper.IsConsignExpired(item))
                 {
                     continue;
                 }
@@ -144,6 +146,7 @@ namespace ET
             items.AddRange(designated);
         }
 
+        /// <summary>按已过滤的可见列表分页，每页最多 10 条，总页数和下一页也按过滤后数量计算。</summary>
         public static void FillListPage(this ConsignSceneComponent self, List<ConsignItemInfo> paimaiListShow, int page, Consign2C_ListResponse response)
         {
             if (paimaiListShow == null)

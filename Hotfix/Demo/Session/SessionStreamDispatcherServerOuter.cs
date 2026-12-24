@@ -202,6 +202,15 @@ namespace ET
 							{
 								shelf.UserId = player.UnitId;
 							}
+                            // 购买列表及商品页码按登录角色过滤本人上架，不能使用客户端传入的其他玩家 ID。
+                            if (iPaiMaiRequest is C2Consign_ListRequest list)
+                            {
+                                list.UserId = player.UnitId;
+                            }
+                            if (iPaiMaiRequest is C2Consign_FindRequest find)
+                            {
+                                find.UserId = player.UnitId;
+                            }
 							long paimaiServer = player.PaiMaiServerID;
 							response = await ActorMessageSenderComponent.Instance.Call(paimaiServer, iPaiMaiRequest);
 						}

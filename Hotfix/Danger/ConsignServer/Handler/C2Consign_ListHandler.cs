@@ -8,16 +8,16 @@ namespace ET
     {
         protected override async ETTask Run(Scene scene, C2Consign_ListRequest request, Consign2C_ListResponse response, Action reply)
         {
+            if (request.UserId <= 0)
+            {
+                response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Invalid_Data);
+                reply();
+                return;
+            }
+
             ConsignSceneComponent paiMaiComponent = scene.GetComponent<ConsignSceneComponent>();
             if (request.ListType == ConsignHelper.ListTypeTarget)
             {
-                if (request.UserId <= 0)
-                {
-                    response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail);
-                    reply();
-                    return;
-                }
-
                 List<ConsignItemInfo> targetList = paiMaiComponent.GetTargetShangJiaItems(request.UserId);
                 paiMaiComponent.FillListPage(targetList, request.Page, response);
                 reply();
@@ -35,11 +35,12 @@ namespace ET
             DBConsignInfo dBPaiMainInfo = paiMaiComponent.GetPaiMaiDBByBelongId(belongId);
             if (dBPaiMainInfo == null)
             {
+                paiMaiComponent.FillListPage(new List<ConsignItemInfo>(), request.Page, response);
                 reply();
                 return;
             }
 
-            List<ConsignItemInfo> publicList = paiMaiComponent.GetPublicShangJiaItems(dBPaiMainInfo.PaiMaiItemInfos);
+            List<ConsignItemInfo> publicList = paiMaiComponent.GetPublicShangJiaItems(dBPaiMainInfo.PaiMaiItemInfos, request.UserId);
             paiMaiComponent.FillListPage(publicList, request.Page, response);
             reply();
             await ETTask.CompletedTask;

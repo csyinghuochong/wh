@@ -3971,6 +3971,7 @@ namespace ET
 
 	}
 
+// 客户端向寄售服查询购买列表，网关写入当前角色 ID。服务端先过滤不可见商品再分页，每页最多 10 条。
 	[ResponseType(nameof(Consign2C_ListResponse))]
 	[Message(OuterOpcode.C2Consign_ListRequest)]
 	[ProtoContract]
@@ -4054,6 +4055,7 @@ namespace ET
 
 	}
 
+// 客户端向寄售服定位公开商品，过滤范围与当前角色的购买列表一致。
 	[ResponseType(nameof(Consign2C_FindResponse))]
 	[Message(OuterOpcode.C2Consign_FindRequest)]
 	[ProtoContract]
@@ -4070,6 +4072,9 @@ namespace ET
 
 		[ProtoMember(2)]
 		public long ConsignItemInfoId { get; set; }
+
+		[ProtoMember(3)]
+		public long UserId { get; set; }
 
 	}
 
