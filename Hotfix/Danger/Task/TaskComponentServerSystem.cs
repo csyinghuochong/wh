@@ -326,7 +326,9 @@ namespace ET
         }
 
         /// <summary>
-        /// Task_1 手动接取。NpcId 必须对上表里的 NPC_Accept（表填 0 则不校验 NPC）。
+        /// Task_1 手动与自动接取共用。先校验接取条件，再汇总子任务 Accept_Reward，一批入包成功后创建进度并确认任选分支。
+        /// 接取奖励沿用普通奖励格式和 Item.BagType 分页，任务物品 IfBag=1、BagType=2 时进入任务背包。
+        /// NpcId 必须对上表里的 NPC_Accept（表填 0 则不校验 NPC）。已接取请求不重复发奖，登录恢复进度也不发奖。
         /// </summary>
         public static (TaskPro, int) OnAcceptedTask_1(this TaskComponentServer self, int taskId, int npcId)
         {
@@ -359,6 +361,30 @@ namespace ET
             if (!self.CanAcceptTask_1(ldTask, exist))
             {
                 return (null, LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail));
+            }
+
+            // 同时接取所有子任务，先汇总整批奖励，避免后一个子任务背包不足时前面已经发放。
+            List<RewardItem> acceptRewards = new List<RewardItem>();
+            for (int index = 1; index <= TaskHelper.Task1RequirementCount; index++)
+            {
+                LDTask_1_Requirement requirement = TaskHelper.GetTask1Requirement(ldTask, index);
+                if (requirement == null || string.IsNullOrEmpty(requirement.Accept_Reward))
+                {
+                    continue;
+                }
+                acceptRewards.AddRange(ItemNewHelper.GetRewardItems(requirement.Accept_Reward));
+            }
+            foreach (RewardItem reward in acceptRewards)
+            {
+                if (!ItemNewHelper.CheckValiedItem(reward) || reward.ItemNum <= 0 || !ItemTradeStatus.CanGrant(reward.ItemFlags))
+                {
+                    return (null, LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Invalid_Data));
+                }
+            }
+            if (acceptRewards.Count > 0
+                && !unit.GetComponent<BagComponentServer>().OnAddItemData(acceptRewards, $"{ItemGetWay.TaskReward}_{taskId}"))
+            {
+                return (null, LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Bag_Full));
             }
 
             TaskPro taskPro = self.CreateTask_1(taskId);
