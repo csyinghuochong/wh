@@ -1601,14 +1601,8 @@ namespace ET
 
                 equipAttribute.AddRange( equipList[i].BaseAttrList );
 
-                // 装备六维包含基础、鉴定和强化；其余鉴定、强化属性沿用现有汇总规则。
-                foreach (AttributeItem attribute in equipList[i].AppraiseAttrList)
-                {
-                    if (RolePointConvertHelper.IsPointType(attribute.AttributeID))
-                    {
-                        equipAttribute.Add(attribute);
-                    }
-                }
+                // 鉴定属性完整参与计算；六维由 UnitStaticAttrBuilder 单独换算，其余属性并入静态分项。
+                equipAttribute.AddRange(equipList[i].AppraiseAttrList);
 
                 foreach (KeyValuePair<int, long> attribute in ItemNewHelper.GetEnhance_Attribute(equipList[i]))
                 {

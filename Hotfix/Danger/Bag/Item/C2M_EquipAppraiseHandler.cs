@@ -29,7 +29,7 @@ namespace ET
                 return;
             }
 
-            // 先生成完整结果，配置缺失或区间错误时不扣费，也不清空原鉴定属性。
+            // 先生成完整结果，无法生成或区间错误时不扣费，也不清空原鉴定属性。
             LDEquip config = LDEquipCategory.Instance.Get(equip.ItemID);
             if (!TryGenerateAttributes(config, out List<AttributeItem> attributes))
             {
@@ -107,34 +107,55 @@ namespace ET
         private static bool TryGenerateAttributes(LDEquip equip, out List<AttributeItem> attributes)
         {
             attributes = new List<AttributeItem>();
-            if (equip.Appraise_Lv <= 0 || equip.Appraise_Attribute == null || equip.Appraise_Attribute.Length == 0)
+            if (equip.Appraise_Lv < 0)
             {
                 return false;
             }
 
-            int attributeId = equip.Appraise_Attribute[RandomHelper.RandomNumber(0, equip.Appraise_Attribute.Length)];
-            foreach (LDEquip_Appraise config in LDEquip_AppraiseCategory.Instance.GetAll().Values)
+            LDEquip_Appraise appraiseConfig = null;
+            if (equip.Appraise_Attribute == null || equip.Appraise_Attribute.Length == 0)
             {
-                if (config.Attribute_Type != attributeId || config.Appraise_Lv != equip.Appraise_Lv)
-                {
-                    continue;
-                }
-
-                if (config.Attribute_Min > config.Attribute_Max)
+                // 仅内网测试：未配置鉴定属性时使用 Equip_Appraise 的 2510 行，不修改装备配置。
+                const int defaultAppraiseId = 2510;
+                if (!CommonHelper.IsInnerNet() || !LDEquip_AppraiseCategory.Instance.Contain(defaultAppraiseId))
                 {
                     return false;
                 }
 
-                attributes.Add(new AttributeItem
+                appraiseConfig = LDEquip_AppraiseCategory.Instance.Get(defaultAppraiseId);
+            }
+            else
+            {
+                if (equip.Appraise_Lv == 0)
                 {
-                    AttributeID = attributeId,
-                    // 随机接口上界不包含在内，先转 long 再加 1，保证最大配置值可取且不会溢出。
-                    AttributeValue = RandomHelper.NextLong(config.Attribute_Min, (long)config.Attribute_Max + 1)
-                });
-                return true;
+                    return false;
+                }
+
+                int attributeId = equip.Appraise_Attribute[RandomHelper.RandomNumber(0, equip.Appraise_Attribute.Length)];
+                foreach (LDEquip_Appraise config in LDEquip_AppraiseCategory.Instance.GetAll().Values)
+                {
+                    if (config.Attribute_Type != attributeId || config.Appraise_Lv != equip.Appraise_Lv)
+                    {
+                        continue;
+                    }
+
+                    appraiseConfig = config;
+                    break;
+                }
             }
 
-            return false;
+            if (appraiseConfig == null || appraiseConfig.Attribute_Min > appraiseConfig.Attribute_Max)
+            {
+                return false;
+            }
+
+            attributes.Add(new AttributeItem
+            {
+                AttributeID = appraiseConfig.Attribute_Type,
+                // 随机接口上界不包含在内，先转 long 再加 1，保证最大配置值可取且不会溢出。
+                AttributeValue = RandomHelper.NextLong(appraiseConfig.Attribute_Min, (long)appraiseConfig.Attribute_Max + 1)
+            });
+            return true;
         }
 
         private static bool TryGetReappraiseCosts(out List<RewardItem> costs)
