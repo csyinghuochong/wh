@@ -107,41 +107,23 @@ namespace ET
         private static bool TryGenerateAttributes(LDEquip equip, out List<AttributeItem> attributes)
         {
             attributes = new List<AttributeItem>();
-            if (equip.Appraise_Lv < 0)
+            // 只有 Appraise_Lv=2 且已配置属性类型时才可鉴定；首次、再次鉴定使用相同规则。
+            if (equip.Appraise_Lv != 2 || equip.Appraise_Attribute == null || equip.Appraise_Attribute.Length == 0)
             {
                 return false;
             }
 
             LDEquip_Appraise appraiseConfig = null;
-            if (equip.Appraise_Attribute == null || equip.Appraise_Attribute.Length == 0)
+            int attributeId = equip.Appraise_Attribute[RandomHelper.RandomNumber(0, equip.Appraise_Attribute.Length)];
+            foreach (LDEquip_Appraise config in LDEquip_AppraiseCategory.Instance.GetAll().Values)
             {
-                // 仅内网测试：未配置鉴定属性时使用 Equip_Appraise 的 2510 行，不修改装备配置。
-                const int defaultAppraiseId = 2510;
-                if (!CommonHelper.IsInnerNet() || !LDEquip_AppraiseCategory.Instance.Contain(defaultAppraiseId))
+                if (config.Attribute_Type != attributeId || config.Appraise_Lv != equip.Appraise_Lv)
                 {
-                    return false;
+                    continue;
                 }
 
-                appraiseConfig = LDEquip_AppraiseCategory.Instance.Get(defaultAppraiseId);
-            }
-            else
-            {
-                if (equip.Appraise_Lv == 0)
-                {
-                    return false;
-                }
-
-                int attributeId = equip.Appraise_Attribute[RandomHelper.RandomNumber(0, equip.Appraise_Attribute.Length)];
-                foreach (LDEquip_Appraise config in LDEquip_AppraiseCategory.Instance.GetAll().Values)
-                {
-                    if (config.Attribute_Type != attributeId || config.Appraise_Lv != equip.Appraise_Lv)
-                    {
-                        continue;
-                    }
-
-                    appraiseConfig = config;
-                    break;
-                }
+                appraiseConfig = config;
+                break;
             }
 
             if (appraiseConfig == null || appraiseConfig.Attribute_Min > appraiseConfig.Attribute_Max)
