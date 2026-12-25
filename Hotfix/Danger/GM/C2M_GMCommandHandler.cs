@@ -758,7 +758,7 @@ namespace ET
                             for (int i = 0; i < long.Parse(commands[1]); i++)
                             {
                                 BuffData buffData_2 = new BuffData();
-                                buffData_2.SkillId = 67000278;
+                                buffData_2.SkillId = 1;
                                 buffData_2.BuffId = int.Parse(commands[2]);
                                 buffManager.BuffFactory(buffData_2, unit, null);
                             }
@@ -778,7 +778,7 @@ namespace ET
                             for (int i = 0; i < buffCount; i++)
                             {
                                 BuffData buffData_2 = new BuffData();
-                                buffData_2.SkillId = 67000278;
+                                buffData_2.SkillId = 1;
                                 buffData_2.BuffId = buffId;
                                 buffMgr.BuffFactory(buffData_2, unit, null);
                             }
