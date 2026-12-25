@@ -8,7 +8,7 @@ namespace ET
     {
         /// <summary>
         /// gmaccount#TestAccount_GM.Id：先校验整行、生成装备和宠物，再覆盖角色数据并同步、存档。
-        /// 保留当前职业；旧装备按槽位退包，宠物按配置 ID 更新；任务只推进状态，不执行领奖。
+        /// 保留当前职业；旧装备按槽位退包，宠物按配置 ID 更新；无效主线目标跳过，其他初始化继续，任务不执行领奖。
         /// </summary>
         public static async ETTask Apply(Unit unit, int configId)
         {
@@ -44,8 +44,6 @@ namespace ET
                 || config.Gold_Num < 0 || config.Silver_Num < 0 || config.Copper_Num < 0
                 || config.Tie_Gold_Num < 0 || config.Tie_Silver_Num < 0 || config.Tie_Copper_Num < 0
                 || config.skill_point < 0 || config.Skill < 0 || config.Skill > 2
-                || (config.Main_Task_Id > 0 && (!LDTask_1Category.Instance.Contain(config.Main_Task_Id)
-                    || LDTask_1Category.Instance.Get(config.Main_Task_Id).Type != 1))
                 || (config.Is_All_Mount == 1 && (config.Mount_Level <= 0 || !LDExp_LvCategory.Instance.Contain(config.Mount_Level))))
             {
                 Log.Warning($"gmaccount 等级、货币或技能配置无效：{configId}");
@@ -381,14 +379,20 @@ namespace ET
             MessageHelper.SendToClient(unit, update);
         }
 
-        /// <summary>主线仅前置记已交付，目标接取并追踪；未配置目标时主线全清。支线全清；日常、周常任务全部完成待领取；成就前置记已领取，最后一档完成待领取，不执行发奖。</summary>
+        /// <summary>主线仅前置记已交付，目标接取并追踪；未配置目标时主线全清，无效目标保留原主线。支线全清；日常、周常任务全部完成待领取；成就前置记已领取，最后一档完成待领取，不执行发奖。</summary>
         private static void CompleteTasks(Unit unit, LDTestAccount_GM config)
         {
             TaskComponentServer tasks = unit.GetComponent<TaskComponentServer>();
             Dictionary<int, LDTask_1> mainTasks = LDTask_1Category.Instance.GetAll().Values
                 .Where(task => task.Type == 1).ToDictionary(task => task.Id);
             HashSet<int> completed = new HashSet<int>();
-            if (config.Main_Task_Id > 0)
+            bool updateMainTasks = config.Main_Task_Id <= 0 || mainTasks.ContainsKey(config.Main_Task_Id);
+            if (!updateMainTasks)
+            {
+                // 缺失或非主线目标不清进度、不创建任务，其他模板内容和支线仍继续应用。
+                Log.Warning($"gmaccount 主线任务不存在或不是主线，保留原进度：ConfigId={config.Id} Main_Task_Id={config.Main_Task_Id}");
+            }
+            else if (config.Main_Task_Id > 0)
             {
                 // 按Next_Id反向查前置，不按ID大小猜顺序；任务链分支和空后继都按配置处理。
                 Dictionary<int, List<int>> predecessors = new Dictionary<int, List<int>>();
@@ -435,16 +439,19 @@ namespace ET
                 completed.UnionWith(mainTasks.Keys);
             }
 
-            // 覆盖主线进度，同时修正旧GM逻辑误完成的目标及后续；支线由 Is_All_Other_Task 单独处理。
-            tasks.RoleComoleteTaskList_1.RemoveAll(id => mainTasks.ContainsKey(id));
-            tasks.RoleComoleteTaskList_1.AddRange(completed);
-            tasks.RoleTaskList_1.RemoveAll(task => mainTasks.ContainsKey(task.taskID));
-            // GM 覆盖主线进度时一并移除这些前置的分支选择，避免保留已被覆盖的锁定结果。
-            tasks.TaskBranches.RemoveAll(branch => mainTasks.ContainsKey(branch.ParentTaskId));
-            if (config.Main_Task_Id > 0)
+            if (updateMainTasks)
             {
-                TaskPro current = tasks.CreateTask_1(config.Main_Task_Id);
-                current.TrackStatus = 1;
+                // 覆盖主线进度，同时修正旧GM逻辑误完成的目标及后续；支线由 Is_All_Other_Task 单独处理。
+                tasks.RoleComoleteTaskList_1.RemoveAll(id => mainTasks.ContainsKey(id));
+                tasks.RoleComoleteTaskList_1.AddRange(completed);
+                tasks.RoleTaskList_1.RemoveAll(task => mainTasks.ContainsKey(task.taskID));
+                // GM 覆盖主线进度时一并移除这些前置的分支选择，避免保留已被覆盖的锁定结果。
+                tasks.TaskBranches.RemoveAll(branch => mainTasks.ContainsKey(branch.ParentTaskId));
+                if (config.Main_Task_Id > 0)
+                {
+                    TaskPro current = tasks.CreateTask_1(config.Main_Task_Id);
+                    current.TrackStatus = 1;
+                }
             }
 
             if (config.Is_All_Other_Task == 1)

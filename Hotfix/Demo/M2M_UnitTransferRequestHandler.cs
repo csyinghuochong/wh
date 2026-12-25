@@ -216,8 +216,8 @@ namespace ET
                             unit.Rotation = Quaternion.Euler(0, bornRotation, 0);
                         }
 
-						// 新角色首次进主城优先读取 X~Y~Z~朝向（绕 Y 轴的角度）。
-                        if (unit.GetComponent<RoleInfoComponentServer>().PendingBeginnerPoint)
+                        // 真人新角色首次进城使用新手点；机器人使用主城普通出生点，避免停在远处的新手区。
+                        if (unit.GetComponent<RoleInfoComponentServer>().PendingBeginnerPoint && !unit.IsRobot())
                         {
                             string value = LDGlobalValueCategory.Instance.GetByKey(GlobalValueKey.Global_Beginner_Point).Value;
                             string[] parts = value.Split('~');
@@ -309,6 +309,10 @@ namespace ET
                 }
                 MessageHelper.SendToClient(unit, createMyUnit);
                 unit.AddComponent<AOIEntity, int, Vector3>(aoiValue, unit.Position);
+                if (unit.IsRobot() && Log.IsDebugEnabled)
+                {
+                    Log.Debug($"机器人入场：Zone={scene.DomainZone()} UnitId={unit.Id} Name={unit.GetComponent<RoleInfoComponentServer>().RoleInfo.Name} Scene={scene.Name} SceneType={request.SceneType} Position={unit.Position}");
+                }
                 AfterEnter(scene, unit, request);
                 //unit.GetComponent<DBSaveComponent>().Check_2();
                 unit.GetComponent<DBSaveComponent>().Activeted();
