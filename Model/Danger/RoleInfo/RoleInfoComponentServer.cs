@@ -25,6 +25,9 @@ namespace ET
         /// <summary>新角色待首次进入主城；仅初始化时置为 true，成功进城后清除并持久化。</summary>
         public bool PendingBeginnerPoint;
 
+        /// <summary>组队机器人已成功应用 TestAccount_GM 10061；随角色持久化，重登、切图和复活均不得再次应用。</summary>
+        public bool TeamRobotAccountInitialized;
+
         /// <summary>主城下线时的世界坐标；空值表示没有待恢复位置。登录成功进城后清除，普通回城不使用。</summary>
         public UnityEngine.Vector3? MainCityLogoutPosition;
 

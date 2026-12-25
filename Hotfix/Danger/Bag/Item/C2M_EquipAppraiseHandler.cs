@@ -107,26 +107,31 @@ namespace ET
         private static bool TryGenerateAttributes(LDEquip equip, out List<AttributeItem> attributes)
         {
             attributes = new List<AttributeItem>();
-            // 只有 Appraise_Lv=2 且已配置属性类型时才可鉴定；首次、再次鉴定使用相同规则。
-            if (equip.Appraise_Lv != 2 || equip.Appraise_Attribute == null || equip.Appraise_Attribute.Length == 0)
+            // 正数表示鉴定等级；先按装备允许的类型和等级匹配配置，首次、再次鉴定使用相同规则。
+            if (equip.Appraise_Lv <= 0 || equip.Appraise_Attribute == null || equip.Appraise_Attribute.Length == 0)
             {
                 return false;
             }
 
-            LDEquip_Appraise appraiseConfig = null;
-            int attributeId = equip.Appraise_Attribute[RandomHelper.RandomNumber(0, equip.Appraise_Attribute.Length)];
+            List<LDEquip_Appraise> candidates = new List<LDEquip_Appraise>();
             foreach (LDEquip_Appraise config in LDEquip_AppraiseCategory.Instance.GetAll().Values)
             {
-                if (config.Attribute_Type != attributeId || config.Appraise_Lv != equip.Appraise_Lv)
+                if (config.Appraise_Lv != equip.Appraise_Lv || Array.IndexOf(equip.Appraise_Attribute, config.Attribute_Type) < 0)
                 {
                     continue;
                 }
 
-                appraiseConfig = config;
-                break;
+                candidates.Add(config);
             }
 
-            if (appraiseConfig == null || appraiseConfig.Attribute_Min > appraiseConfig.Attribute_Max)
+            if (candidates.Count == 0)
+            {
+                return false;
+            }
+
+            // 匹配成功后仅抽取一条属性，再在该条配置的闭区间内随机数值。
+            LDEquip_Appraise appraiseConfig = candidates[RandomHelper.RandomNumber(0, candidates.Count)];
+            if (appraiseConfig.Attribute_Min > appraiseConfig.Attribute_Max)
             {
                 return false;
             }

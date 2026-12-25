@@ -18,6 +18,11 @@ namespace ET
             }
 
             RoleInfoComponentServer role = unit.GetComponent<RoleInfoComponentServer>();
+            bool initializeTeamRobot = role.RoleInfo.RobotId == 1 && configId == 10061;
+            if (initializeTeamRobot && role.TeamRobotAccountInitialized)
+            {
+                return;
+            }
             // 内网和版号服直接开放；其他环境仍校验服务端账号的 GM 白名单。
             bool isBanHao = Game.Options.StartConfig.Replace('\\', '/').TrimEnd('/')
                 .Equals("StartConfig/BanHao", StringComparison.OrdinalIgnoreCase);
@@ -89,6 +94,11 @@ namespace ET
             CompleteTasks(unit, config);
 
             Function_Fight.UnitUpdateProperty_Base(unit, true, true);
+            if (initializeTeamRobot)
+            {
+                // 所有预检和模板操作成功才标记；与本次角色数据一起保存，后续重复请求直接跳过。
+                role.TeamRobotAccountInitialized = true;
+            }
             UnitHelper.BroadcastUnitAppear(unit);
             MessageHelper.SendToClient(unit, new M2C_UpdateRoleInfoMessage { RoleInfo = role.RoleInfo });
             await unit.GetComponent<DBSaveComponent>().UpdateCacheDBAsync();

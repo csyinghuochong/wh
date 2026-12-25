@@ -81,7 +81,8 @@ namespace ET
                         default:
                             {
                                 string[] lines = line.Split(" ");
-                                string mode = modeContex == null ? lines[0] : modeContex.Mode;
+                                string mode = line.StartsWith(ConsoleMode.Robot + "#", StringComparison.Ordinal)
+                                    ? ConsoleMode.Robot : modeContex == null ? lines[0] : modeContex.Mode;
 
                                 if (!self.Handlers.TryGetValue(mode, out IConsoleHandler iConsoleHandler))
                                 {

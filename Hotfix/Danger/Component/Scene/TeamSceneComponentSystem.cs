@@ -94,11 +94,7 @@ namespace ET
             List<TeamPlayerInfo> players = message.TeamInfo.PlayerList;
             for (int i = 0; i < players.Count; i++)
             {
-                if (players[i].RobotId != 0)
-                {
-                    continue;
-                }
-
+                // 机器人也接收阶段快照，使用普通传送入口自动进入队长已开启的实例。
                 // 广播过程中阶段可能已变化，停止发送过期快照。
                 if (teamInfo.FubenState != message.TeamInfo.FubenState
                     || teamInfo.FubenInstanceId != message.TeamInfo.FubenInstanceId
@@ -237,6 +233,34 @@ namespace ET
             };
             clone.PlayerList.AddRange(teamInfo.PlayerList);
             return clone;
+        }
+
+        /// <summary>仅在队长实体正式移除时清理本队机器人；真人保留队伍，机器人沿用退队推送自行下线。</summary>
+        public static async ETTask OnPlayerDisconnect(this TeamSceneComponent self, long userId)
+        {
+            TeamInfo teamInfo = self.GetTeamInfo(userId);
+            if (teamInfo == null || teamInfo.TeamId != userId)
+            {
+                return;
+            }
+
+            List<long> robotIds = new List<long>();
+            foreach (TeamPlayerInfo member in teamInfo.PlayerList)
+            {
+                if (member.RobotId <= 0 || member.UserID == userId)
+                {
+                    continue;
+                }
+                robotIds.Add(member.UserID);
+            }
+            foreach (long robotId in robotIds)
+            {
+                if (self.GetTeamInfo(robotId) != teamInfo)
+                {
+                    continue;
+                }
+                await self.OnRecvUnitLeave(robotId);
+            }
         }
 
         /// <summary>

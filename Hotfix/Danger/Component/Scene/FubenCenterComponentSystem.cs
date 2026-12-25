@@ -178,11 +178,6 @@ namespace ET
         {
             self.BattleOpen = true;
             LogHelper.LogWarning($"OnBattleOpen : {self.DomainZone()}", true);
-            //if (DBHelper.GetOpenServerDay(self.DomainZone()) > 0)
-            //{
-            //    long robotSceneId = DBHelper.GetRobotServerId();
-            //    MessageHelper.SendActor(robotSceneId, new G2Robot_MessageRequest() { Zone = self.DomainZone(), MessageType = NoticeType.BattleOpen });
-            //}
         }
 
         public static async ETTask OnBattleOver(this FubenCenterComponent self)

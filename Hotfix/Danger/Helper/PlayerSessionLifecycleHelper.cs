@@ -189,7 +189,7 @@ namespace ET
             await unit.RemoveLocation();
             long unitId = unit.Id;
             unit.GetParent<UnitComponent>().Remove(unitId);
-            Game.EventSystem.Publish(new EventType.PlayerDisconnect() { DomainScene = scene, UnitId = unitId });
+            await Game.EventSystem.PublishAsync(new EventType.PlayerDisconnect() { DomainScene = scene, UnitId = unitId });
             return ErrorCode.ERR_Success;
         }
     }

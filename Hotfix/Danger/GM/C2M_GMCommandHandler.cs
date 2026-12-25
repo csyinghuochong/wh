@@ -618,19 +618,16 @@ namespace ET
                 }
                 switch (commands[0])
                 {
-                    case "zcai":
+                    case "robot":
                     {
                         if (unit.Type != UnitType.Player || commands.Length != 2
-                            || !int.TryParse(commands[1], out int robotId) || robotId <= 0
-                            || (robotId != 1 && robotId != 2 && !LDRobotCategory.Instance.Contain(robotId)))
+                            || !int.TryParse(commands[1], out int robotId) || (robotId != 1 && robotId != 2))
                         {
                             Log.Warning("robot 用法：robot#机器人Id，例如 robot#2（战场机器人）");
                             return;
                         }
 
-                        // 沿用测试账号 GM 的权限依据，使用服务端账号，不信任请求携带的 Account。
-                        RoleInfoComponentServer role = unit.GetComponent<RoleInfoComponentServer>();
-                        // 单个 ID 表示本次新增一个；旧 id#数量 的补足存量通知保持原含义。
+                        // 每次只转发一个机器人 Id，统一从此入口手动添加，不发送活动开启或结束通知。
                         MessageHelper.SendActor(DBHelper.GetRobotServerId(), new G2Robot_MessageRequest()
                         {
                             Zone = UnitZoneHelper.GetHomeZone(unit),

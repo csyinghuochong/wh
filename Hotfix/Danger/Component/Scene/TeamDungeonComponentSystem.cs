@@ -322,8 +322,15 @@ namespace ET
             for (int i = 0; i < units.Count; i++)
             {
                 Unit unititem = units[i] as Unit;
-                if (unititem.Type != UnitType.Player || unititem.IsRobot())
+                if (unititem.Type != UnitType.Player)
                 {
+                    continue;
+                }
+
+                // 机器人只接收结束通知以停止战斗，不参与角色奖励结算。
+                if (unititem.IsRobot())
+                {
+                    MessageHelper.SendToClient(unititem, m2C_FubenSettlement);
                     continue;
                 }
 
