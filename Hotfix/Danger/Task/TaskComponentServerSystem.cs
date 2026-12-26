@@ -1393,7 +1393,7 @@ namespace ET
         private static void ApplyTask1SlotProgress(TaskPro taskPro, LDTask_1 ldTask, TaskRequirementPro progress, LDTask_1_Requirement requirement, int value)
         {
             progress.Progress = GetConditionMode(requirement.Condition_Type) == TaskConditionMode.Override ? value : progress.Progress + value;
-            progress.Completed = progress.Progress >= Math.Max(1, requirement.Param1);
+            progress.Completed = progress.Progress >= Math.Max(1, TaskHelper.GetTask1Param(requirement.Param1));
             taskPro.RefreshTask1Status(ldTask);
         }
 
@@ -1407,7 +1407,7 @@ namespace ET
                     continue;
                 }
 
-                progress.Progress = Math.Max(1, requirement.Param1);
+                progress.Progress = Math.Max(1, TaskHelper.GetTask1Param(requirement.Param1));
                 progress.Completed = true;
             }
 
@@ -1441,7 +1441,7 @@ namespace ET
                 foreach (TaskRequirementPro progress in taskPro.Requirements)
                 {
                     LDTask_1_Requirement requirement = TaskHelper.GetTask1Requirement(ldTask, progress.RequirementIndex);
-                    if (requirement == null || requirement.Condition_Type != conditionType || requirement.Param2 != param2)
+                    if (requirement == null || requirement.Condition_Type != conditionType || TaskHelper.GetTask1Param(requirement.Param2) != param2)
                     {
                         continue;
                     }
@@ -1493,7 +1493,7 @@ namespace ET
                     }
 
                     if (TaskHelper.IsTask1ItemCondition(requirement.Condition_Type)
-                        || !self.TaskEventCoalesce.TryGetValue((requirement.Condition_Type, requirement.Param2), out int delta))
+                        || !self.TaskEventCoalesce.TryGetValue((requirement.Condition_Type, TaskHelper.GetTask1Param(requirement.Param2)), out int delta))
                     {
                         continue;
                     }
@@ -1823,12 +1823,12 @@ namespace ET
                     LDTask_1_Requirement requirement = TaskHelper.GetTask1Requirement(ldTask, progress.RequirementIndex);
                     if (requirement == null
                         || requirement.Condition_Type != TastConditionType.TalkToNpc_200
-                        || requirement.Param2 != npcId)
+                        || TaskHelper.GetTask1Param(requirement.Param2) != npcId)
                     {
                         continue;
                     }
 
-                    progress.Progress = Math.Max(1, requirement.Param1);
+                    progress.Progress = Math.Max(1, TaskHelper.GetTask1Param(requirement.Param1));
                     progress.Completed = true;
                     taskPro.RefreshTask1Status(ldTask);
                     task1Changed = true;

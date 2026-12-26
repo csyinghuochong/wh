@@ -115,6 +115,7 @@ namespace ET
 						unit.Rotation = Quaternion.Euler(0, bornRotation, 0);
 						aoiValue = 9 * 1000;
                         break;
+                    case MapTypeEnum.TeamDungeon:
                     case MapTypeEnum.Home:
 					case MapTypeEnum.Union:
                         unit.AddComponent<PathfindingComponent, string>(scene.GetComponent<MapComponent>().NavMeshId);
@@ -214,6 +215,12 @@ namespace ET
                 }
 
                 response.NewInstanceId = unit.InstanceId;
+                // 落地提交成功后才通知切图，随后在本轮同步流程中发送角色；失败回滚不再让客户端重复切图。
+                MessageHelper.SendToClient(unit, new M2C_StartSceneChange
+                {
+                    SceneInstanceId = scene.InstanceId, SceneType = request.SceneType, ChapterId = request.ChapterId,
+                    Difficulty = request.Difficulty, ParamInfo = request.ParamInfo,
+                });
                 // 提交成功才执行切图清除的消失技能，避免失败目标提前结算、源角色回滚后再次结算。
                 unit.GetComponent<BuffManagerComponent>().RestoreBuffs();
                 createMyUnit.Unit = UnitHelper.CreateUnitInfo(unit);

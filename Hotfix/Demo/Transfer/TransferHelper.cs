@@ -350,7 +350,6 @@ namespace ET
             UnitTransferSource source = new UnitTransferSource(unit);
             long transferId = IdGenerater.Instance.GenerateId();
             bool locked = false;
-            bool sceneChanged = false;
             bool submitted = false;
             bool committed = false;
             try
@@ -362,7 +361,7 @@ namespace ET
                     return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail);
                 }
 
-                // 先让目标场景收齐分片，成功后才通知客户端切场景。
+                // 先让目标场景收齐分片；客户端切图由目标落地提交成功后通知。
                 int transferError = await UnitTransferHelper.Send(source.UnitId, sceneInstanceId, transferId, bytes);
                 if (transferError != ErrorCode.ERR_Success)
                 {
@@ -376,19 +375,6 @@ namespace ET
                 // 批次 ID 作为锁凭证，超时的旧请求不能提交下一次传送。
                 await LocationProxyComponent.Instance.Lock(source.UnitId, transferId);
                 locked = true;
-                if (unit.InstanceId != source.InstanceId)
-                {
-                    return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail);
-                }
-
-                sceneChanged = true;
-                MessageHelper.SendToClient(unit, new M2C_StartSceneChange
-                {
-                    SceneInstanceId = sceneInstanceId, SceneType = args.SceneType, ChapterId = args.SceneId,
-                    Difficulty = args.Difficulty, ParamInfo = args.ParamInfo,
-                });
-                // 让出服务端一帧，不代表客户端已经完成切场景。
-                await TimerComponent.Instance.WaitFrameAsync();
                 if (unit.InstanceId != source.InstanceId)
                 {
                     return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail);
@@ -429,7 +415,7 @@ namespace ET
                 }
                 else if (!locked || await UnitTransferHelper.Commit(source.UnitId, transferId, source.InstanceId))
                 {
-                    await source.Restore(sceneChanged);
+                    await source.Restore();
                 }
                 else
                 {

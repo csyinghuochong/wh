@@ -9287,7 +9287,8 @@ namespace ET
 
 	}
 
-// 客户端向地图服一次交齐 Task_1 的一个物品或装备要求，300、301 共用扣除逻辑，不发奖励。302 只检查持有。
+// 客户端向地图服提交 Task_1 的一个物品或装备子任务。300 按指定 ID 交齐数量，301 按大类和小类选一件，302 按 ID 列表选一件。
+// 三种均校验配置的提交 NPC，不校验距离；成功仅扣除并标记完成，不发奖励。310 只检查持有，不调用此协议。
 	[ResponseType(nameof(M2C_TaskRequirementCommitResponse))]
 	[Message(OuterOpcode.C2M_TaskRequirementCommitRequest)]
 	[ProtoContract]
@@ -9484,6 +9485,9 @@ namespace ET
 
 		[ProtoMember(3)]
 		public bool Completed { get; set; }
+
+		[ProtoMember(4)]
+		public int SubmittedItemId { get; set; }
 
 	}
 

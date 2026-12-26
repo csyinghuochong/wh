@@ -31,13 +31,13 @@ namespace ET
                 }
                 if (!TaskHelper.IsTask1ItemCondition(requirement.Condition_Type))
                 {
-                    progress.Completed = progress.Progress >= Math.Max(1, requirement.Param1);
+                    progress.Completed = progress.Progress >= Math.Max(1, TaskHelper.GetTask1Param(requirement.Param1));
                 }
             }
             self.RefreshTask1Items(task, config);
         }
 
-        /// <summary>按当前可扣数量刷新。300、301 已交付后锁定完成，302 随背包增减可回退。</summary>
+        /// <summary>300 按指定 ID 计数，301/302 任一候选物品存在即为 1。提交后锁定；310 随持有量增减可回退。</summary>
         public static bool RefreshTask1Items(this TaskComponentServer self, TaskPro task, LDTask_1 config, int itemType = 0, int itemId = 0)
         {
             if (task.taskStatus != TaskStatuEnum.Accepted && task.taskStatus != TaskStatuEnum.Completed)
@@ -49,7 +49,7 @@ namespace ET
             {
                 LDTask_1_Requirement requirement = TaskHelper.GetTask1Requirement(config, progress.RequirementIndex);
                 if (!TaskHelper.IsValidTask1Item(requirement)
-                    || (itemType != 0 && (requirement.Param2 != itemType || requirement.Param3 != itemId)))
+                    || (itemType != 0 && !TaskHelper.MatchesTask1Item(requirement, itemType, itemId)))
                 {
                     continue;
                 }
@@ -58,12 +58,8 @@ namespace ET
                 {
                     continue;
                 }
-                int type = requirement.Param2;
-                int id = requirement.Param3;
-                ItemLocType loc = ItemNewHelper.GetToItemLocType(type, id);
-                int count = loc == ItemLocType.ItemLocMax ? 0
-                        : (int)Math.Min(requirement.Param1, self.GetParent<Unit>().GetComponent<BagComponentServer>().GetItemNumber(type, id, loc));
-                bool completed = !submit && count == requirement.Param1;
+                int count = GetTask1ItemProgress(self.GetParent<Unit>().GetComponent<BagComponentServer>(), requirement);
+                bool completed = !submit && count == TaskHelper.GetTask1Param(requirement.Param1);
                 if (progress.Progress == count && progress.Completed == completed)
                 {
                     continue;
@@ -80,6 +76,36 @@ namespace ET
                 changed |= previousStatus != task.taskStatus;
             }
             return changed;
+        }
+
+        /// <summary>只统计配置对应背包页里的可提交实物；301/302 只需任一件，不累计候选数量，也不计穿戴装备。</summary>
+        private static int GetTask1ItemProgress(BagComponentServer bag, LDTask_1_Requirement requirement)
+        {
+            if (requirement.Condition_Type == TastConditionType.GiveItemNpc_300 || requirement.Condition_Type == TastConditionType.HaveItem_310)
+            {
+                int type = TaskHelper.GetTask1Param(requirement.Param2);
+                int id = TaskHelper.GetTask1Param(requirement.Param3);
+                ItemLocType loc = ItemNewHelper.GetToItemLocType(type, id);
+                return loc == ItemLocType.ItemLocMax ? 0
+                        : (int)Math.Min(TaskHelper.GetTask1Param(requirement.Param1), bag.GetItemNumber(type, id, loc));
+            }
+            foreach (KeyValuePair<int, List<BagInfo>> page in bag.AllItemList)
+            {
+                foreach (BagInfo item in page.Value)
+                {
+                    if (item.ItemNum <= 0 || item.Loc != page.Key || !TaskHelper.MatchesTask1Item(requirement, item.ItemType, item.ItemID)
+                        || !ItemNewHelper.CheckValiedItem(item))
+                    {
+                        continue;
+                    }
+                    ItemLocType loc = ItemNewHelper.GetToItemLocType(item.ItemType, item.ItemID);
+                    if (loc != ItemLocType.ItemLocMax && page.Key == (int)loc)
+                    {
+                        return 1;
+                    }
+                }
+            }
+            return 0;
         }
 
         public static bool RefreshAllTask1Items(this TaskComponentServer self, int itemType = 0, int itemId = 0)
@@ -119,7 +145,7 @@ namespace ET
         /// 服务端提交和采集前，按从 1 开始的配置列号查找物品子任务，允许任意顺序提交。
         /// 主任务须处于已接取状态且未领奖，子任务须配置有效、存在进度记录且尚未完成。
         /// 校验通过时返回子任务配置，并通过 task 和 progress 输出主任务和子任务进度，否则返回 null。
-        /// 提交入口另行校验交付对象和背包物品，采集入口另行校验交互物、距离和剩余次数。
+        /// 提交入口另行校验交付 NPC 和背包物品，不校验距离；采集入口另行校验交互物、距离和剩余次数。
         /// </summary>
         private static LDTask_1_Requirement GetActiveRequirement(TaskComponentServer self, int taskId, int requirementIndex, out TaskPro task,
                 out TaskRequirementPro progress)
@@ -214,7 +240,7 @@ namespace ET
                 {
                     LDTask_1_Requirement requirement = TaskHelper.GetTask1Requirement(config, progress.RequirementIndex);
                     if (progress.Completed || !TaskHelper.MatchesTaskItemSource(requirement, UnitType.Monster, monster.ConfigId)
-                        || progress.Progress >= requirement.Param1)
+                        || progress.Progress >= TaskHelper.GetTask1Param(requirement.Param1))
                     {
                         continue;
                     }
@@ -268,7 +294,7 @@ namespace ET
                     && PositionHelper.Distance2D(player.Position, target.Position) <= TaskHelper.NpcSpeakDistance;
         }
 
-        /// <summary>300 校验交付 NPC，301 从玩法界面直接提交。两者均一次交齐，扣除成功后才完成该子任务。</summary>
+        /// <summary>300/301/302 均校验配置的交付 NPC，不校验距离。300 按指定 ID 跨格交齐数量，301/302 按选中的背包实例扣一件。</summary>
         public static int CommitRequirement(this TaskComponentServer self, C2M_TaskRequirementCommitRequest request)
         {
             LDTask_1_Requirement requirement = GetActiveRequirement(self, request.TaskId, request.RequirementIndex, out TaskPro task,
@@ -279,24 +305,39 @@ namespace ET
             }
 
             Unit player = self.GetParent<Unit>();
-            bool npcSubmit = requirement.Condition_Type == TastConditionType.GiveItemNpc_300;
-            if (request.NpcId != (npcSubmit ? requirement.Param4 : 0)
+            if (request.NpcId != TaskHelper.GetTask1Param(requirement.Param4)
                 || player.GetComponent<NumericComponent>().GetAsInt(NumericType.Now_Dead) != 0)
             {
                 return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail);
             }
-            if (npcSubmit && !player.GetParent<UnitComponent>().GetAll().Exists(npc =>
-                    npc.Type == UnitType.Npc && npc.ConfigId == request.NpcId && IsNear(player, npc)))
+            if (!player.GetParent<UnitComponent>().GetAll().Exists(npc =>
+                    npc.Type == UnitType.Npc && npc.ConfigId == request.NpcId))
             {
                 return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail);
             }
 
             BagComponentServer bag = player.GetComponent<BagComponentServer>();
-            int id = requirement.Param3;
-            int count = requirement.Param1;
+            int id = TaskHelper.GetTask1Param(requirement.Param3);
+            int count = TaskHelper.GetTask1Param(requirement.Param1);
             using (self.TaskEventBatch())
             {
-                if (requirement.Param2 == ItemBigType.Type_Equip)
+                if (requirement.Condition_Type != TastConditionType.GiveItemNpc_300)
+                {
+                    BagInfo item = bag.GetItemByUId(request.BagInfoID);
+                    if (request.BagInfoID <= 0 || item == null || item.ItemNum <= 0 || !ItemNewHelper.CheckValiedItem(item)
+                        || !TaskHelper.MatchesTask1Item(requirement, item.ItemType, item.ItemID)
+                        || (item.ItemType == ItemBigType.Type_Equip && item.ItemNum != 1))
+                    {
+                        return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Item_NotExist);
+                    }
+                    ItemLocType loc = ItemNewHelper.GetToItemLocType(item.ItemType, item.ItemID);
+                    if (loc == ItemLocType.ItemLocMax || item.Loc != (int)loc || !bag.OnCostItemData(request.BagInfoID, 1, loc))
+                    {
+                        return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Item_NotExist);
+                    }
+                    id = item.ItemID;
+                }
+                else if (TaskHelper.GetTask1Param(requirement.Param2) == ItemBigType.Type_Equip)
                 {
                     BagInfo equip = bag.GetItemByLoc(ItemLocType.ItemLocBag, request.BagInfoID);
                     if (count != 1 || request.BagInfoID <= 0 || equip == null || equip.Loc != (int)ItemLocType.ItemLocBag
@@ -309,7 +350,7 @@ namespace ET
                 else
                 {
                     ItemLocType loc = ItemNewHelper.GetToItemLocType(ItemBigType.Type_Item, id);
-                    if (request.BagInfoID != 0 || loc == ItemLocType.ItemLocMax || bag.GetItemNumber(ItemBigType.Type_Item, id, loc) < count)
+                    if (loc == ItemLocType.ItemLocMax || bag.GetItemNumber(ItemBigType.Type_Item, id, loc) < count)
                     {
                         return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Item_NotExist);
                     }
@@ -325,6 +366,7 @@ namespace ET
 
                 progress.Progress = count;
                 progress.Completed = true;
+                progress.SubmittedItemId = id;
                 // 批处理结束时先刷新扣除后剩余的持有量，再计算主任务状态并一起推送。
                 self.TaskItemsPending = true;
             }

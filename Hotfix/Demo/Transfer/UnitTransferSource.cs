@@ -44,7 +44,8 @@ namespace ET
             this.holding.AddChild(this.unit);
         }
 
-        public async ETTask Restore(bool sceneChanged)
+        /// <summary>目标提交失败时恢复原角色；客户端尚未收到切图通知，无需重建场景。</summary>
+        public async ETTask Restore()
         {
             if (this.unit.InstanceId != this.InstanceId)
             {
@@ -96,30 +97,6 @@ namespace ET
                 {
                     buffs.AddTimer();
                 }
-            }
-            if (sceneChanged)
-            {
-                MessageHelper.SendToClient(this.unit, new M2C_StartSceneChange
-                {
-                    SceneInstanceId = this.SceneInstanceId, SceneType = this.map.MapTypeEnum,
-                    ChapterId = this.map.SceneId, Difficulty = this.map.FubenDifficulty,
-                    ParamInfo = this.map.SonSceneId.ToString(),
-                });
-                await TimerComponent.Instance.WaitFrameAsync();
-                if (this.unit.InstanceId != this.InstanceId)
-                {
-                    return;
-                }
-
-                MessageHelper.SendToClient(this.unit, new M2C_CreateMyUnit
-                {
-                    Unit = UnitHelper.CreateUnitInfo(this.unit), SceneType = this.map.MapTypeEnum,
-                    TeamDungeonMechanisms = this.map.MapTypeEnum == MapTypeEnum.TeamDungeon
-                        ? this.unit.DomainScene().GetComponent<TeamDungeonComponent>().CreateMechanismSnapshot()
-                        : null,
-                });
-                // 客户端重建场景后重新发送原场景的 AOI。
-                this.unit.RemoveComponent<AOIEntity>();
             }
 
             if (this.viewDistance > 0 && this.unit.GetComponent<AOIEntity>() == null)
