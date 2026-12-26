@@ -459,11 +459,7 @@ namespace ET
             LDMonster ldMonster = LDMonsterCategory.Instance.Get(refreshMonster.MonsterId);
             Vector3 form = new Vector3(refreshMonster.PositionX, refreshMonster.PositionY, refreshMonster.PositionZ);
 
-            if (mapComponent.MapTypeEnum == MapTypeEnum.UnionRace)
-            {
-                Log.Warning($"refreshMonster.UnionRace: {refreshMonster.MonsterId}");
-            }
-
+        
             if (refreshMonster.Number > 100)
             {
                 Log.Error($"refreshMonster.Number > 100");

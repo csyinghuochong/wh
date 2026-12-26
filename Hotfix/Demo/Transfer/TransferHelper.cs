@@ -87,55 +87,6 @@ namespace ET
                             return Fail(mainCityError);
                         }
                         break;
-                 
-                    //宠物闯关
-                    case (int)MapTypeEnum.PetDungeon:
-                        int petfubenid = int.Parse(args.ParamInfo);
-                        
-                        Scene oldscene = unitScene;
-                        MapComponent mapComponent = unitMapComponent;
-                        int sceneTypeEnum = mapComponent.MapTypeEnum;
-                        long fubenid = IdGenerater.Instance.GenerateId();
-                        long fubenInstanceId = IdGenerater.Instance.GenerateInstanceId();
-                        Scene fubnescene = SceneFactory.Create(Game.Scene, fubenid, fubenInstanceId, UnitZoneHelper.GetHomeZone(unit), "PetFuben" + fubenid.ToString(), SceneType.Map);
-                        fubnescene.AddComponent<PetFubenSceneComponent>();
-                        fubnescene.GetComponent<MapComponent>().SetMapInfo((int)MapTypeEnum.PetDungeon, args.SceneId, petfubenid);
-                        TransferHelper.BeforeTransfer(unit);
-                        transferError = await TransferHelper.Transfer(unit, fubenInstanceId,
-                            new TransferArgs(sceneType: (int)MapTypeEnum.PetDungeon, sceneId: args.SceneId,
-                                difficulty: FubenDifficulty.None, paramInfo: args.ParamInfo));
-                        if (transferError != ErrorCode.ERR_Success)
-                        {
-                            fubnescene.Dispose();
-                            return Fail(transferError);
-                        }
-                        TransferHelper.NoticeFubenCenter(fubnescene, 1).Coroutine();
-                        if (SceneConfigHelper.IsSingleFuben(sceneTypeEnum))
-                        {
-                            TransferHelper.NoticeFubenCenter(oldscene, 2).Coroutine();
-                            oldscene.Dispose();
-                        }
-                        break;
-                    case (int)MapTypeEnum.TrialDungeon:
-                        fubenid = IdGenerater.Instance.GenerateId();
-                        fubenInstanceId = IdGenerater.Instance.GenerateInstanceId();
-                        fubnescene = SceneFactory.Create(Game.Scene, fubenid, fubenInstanceId, UnitZoneHelper.GetHomeZone(unit), "TrialDungeon" + fubenid.ToString(), SceneType.Map);
-                        fubnescene.AddComponent<TrialDungeonComponent>();
-                        mapComponent = fubnescene.GetComponent<MapComponent>();
-                        mapComponent.SetMapInfo((int)MapTypeEnum.TrialDungeon, args.SceneId, int.Parse(args.ParamInfo));
-                        mapComponent.NavMeshId = LDSceneCategory.Instance.Get(args.SceneId).GetNavMeshId();
-                        TransferHelper.BeforeTransfer(unit);
-                        transferError = await TransferHelper.Transfer(unit, fubenInstanceId,
-                            new TransferArgs(sceneType: (int)MapTypeEnum.TrialDungeon, sceneId: args.SceneId,
-                                difficulty: FubenDifficulty.None, paramInfo: args.ParamInfo));
-                        if (transferError != ErrorCode.ERR_Success)
-                        {
-                            fubnescene.Dispose();
-                            return Fail(transferError);
-                        }
-                        TransferHelper.NoticeFubenCenter(fubnescene, 1).Coroutine();
-                        break;
-
                     case (int)MapTypeEnum.Union:
                         long unionid = unit.GetComponent<NumericComponent>().GetAsLong(NumericType.UnionId_0);
                         if (unionid == 0)
@@ -181,74 +132,7 @@ namespace ET
                             HomeSceneComponent homeSceneComponent = scene.GetParent<HomeSceneComponent>();
                             homeSceneComponent.OnUnitLeave(scene);
                         }
-                        break;
-                    case (int)MapTypeEnum.TowerDungeon:
-                        //动态创建副本
-                        fubenid = IdGenerater.Instance.GenerateId();
-                        fubenInstanceId = IdGenerater.Instance.GenerateInstanceId();
-                        fubnescene = SceneFactory.Create(Game.Scene, fubenid, fubenInstanceId, UnitZoneHelper.GetHomeZone(unit), "Tower" + fubenid.ToString(), SceneType.Map);
-                        fubnescene.AddComponent<TowerComponent>().FubenDifficulty = args.Difficulty;
-                        mapComponent = fubnescene.GetComponent<MapComponent>();
-                        mapComponent.SetMapInfo((int)MapTypeEnum.TowerDungeon, args.SceneId, 0);
-                        mapComponent.NavMeshId = LDSceneCategory.Instance.Get(args.SceneId).GetNavMeshId();
-                        TransferHelper.BeforeTransfer(unit);
-                        transferError = await TransferHelper.Transfer(unit, fubenInstanceId,
-                            new TransferArgs(sceneType: (int)MapTypeEnum.TowerDungeon, sceneId: args.SceneId,
-                                difficulty: args.Difficulty, paramInfo: "0"));
-                        if (transferError != ErrorCode.ERR_Success)
-                        {
-                            fubnescene.Dispose();
-                            return Fail(transferError);
-                        }
-                        TransferHelper.NoticeFubenCenter(fubnescene, 1).Coroutine();
-                        break;
-                    case MapTypeEnum.OneChallenge:
-                        fubenid = long.Parse(args.ParamInfo);
-                        fubnescene = Game.Scene.Get(fubenid);
-                        bool newdungeon = false;
-                        if (fubnescene == null)
-                        {
-                            newdungeon = true;
-                            fubenInstanceId = IdGenerater.Instance.GenerateInstanceId();
-                            fubnescene = SceneFactory.Create(Game.Scene, fubenid, fubenInstanceId, UnitZoneHelper.GetHomeZone(unit), "OneChallenge" + fubenid.ToString(), SceneType.Map);
-                            mapComponent = fubnescene.GetComponent<MapComponent>();
-                            mapComponent.SetMapInfo((int)MapTypeEnum.OneChallenge, args.SceneId, 0);
-                            mapComponent.NavMeshId = LDSceneCategory.Instance.Get(args.SceneId).GetNavMeshId();
-                            Game.Scene.GetComponent<RecastPathComponent>().Update(mapComponent.NavMeshId);
-                        }
-                        fubenInstanceId = fubnescene.InstanceId;
-                        TransferHelper.BeforeTransfer(unit);
-                        transferError = await TransferHelper.Transfer(unit, fubenInstanceId,
-                            new TransferArgs(sceneType: (int)MapTypeEnum.OneChallenge, sceneId: args.SceneId,
-                                difficulty: args.Difficulty, paramInfo: "0"));
-                        if (transferError != ErrorCode.ERR_Success)
-                        {
-                            return Fail(transferError);
-                        }
-                        if (newdungeon)
-                        {
-                            TransferHelper.NoticeFubenCenter(fubnescene, 1).Coroutine();
-                        }
-                        break;
-                    case (int)MapTypeEnum.PetTianTi:
-                        ////动态创建副本
-                        long enemyId = long.Parse(args.ParamInfo);
-                        fubenid = IdGenerater.Instance.GenerateId();
-                        fubenInstanceId = IdGenerater.Instance.GenerateInstanceId();
-                        fubnescene = SceneFactory.Create(Game.Scene, fubenid, fubenInstanceId, UnitZoneHelper.GetHomeZone(unit), "Fuben" + fubenid.ToString(), SceneType.Map);
-                        fubnescene.AddComponent<PetTianTiComponent>().EnemyId = enemyId;
-                        fubnescene.GetComponent<MapComponent>().SetMapInfo((int)MapTypeEnum.PetTianTi, args.SceneId, 0);
-                        TransferHelper.BeforeTransfer(unit);
-                        transferError = await TransferHelper.Transfer(unit, fubenInstanceId,
-                            new TransferArgs(sceneType: (int)MapTypeEnum.PetTianTi, sceneId: args.SceneId,
-                                difficulty: 0, paramInfo: "0"));
-                        if (transferError != ErrorCode.ERR_Success)
-                        {
-                            fubnescene.Dispose();
-                            return Fail(transferError);
-                        }
-                        TransferHelper.NoticeFubenCenter(fubnescene, 1).Coroutine();
-                        break;
+                        break; 
                     case (int)MapTypeEnum.LocalDungeon:
                         int difficulty = args.Difficulty >= 1 && args.Difficulty <= 3 ? args.Difficulty : 1;
                         LocalDungeonComponent localDungeon = unit.DomainScene().GetComponent<LocalDungeonComponent>();
@@ -267,82 +151,7 @@ namespace ET
                         }
                         
                         break;
-                    case MapTypeEnum.Solo:
-                        long soloServerId = DBHelper.GetSoloServerId(unit);
-                        S2M_SoloEnterResponse d2GGetUnit = (S2M_SoloEnterResponse)await ActorMessageSenderComponent.Instance.Call(soloServerId, new M2S_SoloEnterRequest()
-                        {
-                            FubenId = long.Parse(args.ParamInfo)
-                        });
 
-                        if (d2GGetUnit.Error != ErrorCode.ERR_Success)
-                        {
-                            return Fail(d2GGetUnit.Error);
-                        }
-                        if (d2GGetUnit.FubenInstanceId == 0)
-                        {
-                            return Fail(LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail));
-                        }
-                       
-                        oldscene = unit.DomainScene();
-                        mapComponent = oldscene.GetComponent<MapComponent>();
-                        sceneTypeEnum = mapComponent.MapTypeEnum;
-                        TransferHelper.BeforeTransfer(unit);
-                        transferError = await TransferHelper.Transfer(unit, d2GGetUnit.FubenInstanceId,
-                            new TransferArgs(sceneType: MapTypeEnum.Solo, sceneId: args.SceneId,
-                                difficulty: 0, paramInfo: "0"));
-                        if (transferError != ErrorCode.ERR_Success)
-                        {
-                            return Fail(transferError);
-                        }
-                        if (SceneConfigHelper.IsSingleFuben(sceneTypeEnum))
-                        {
-                            TransferHelper.NoticeFubenCenter(oldscene, 2).Coroutine();
-                            oldscene.Dispose();
-                        }
-                        break;
-                    case MapTypeEnum.UnionRace:
-                        unionid = unit.GetComponent<NumericComponent>().GetAsLong(NumericType.UnionId_0);
-                        if (unionid == 0)
-                        {
-                            return Fail(LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail));
-                        }
-                        if (!FunctionHelp.IsInUnionRaceTime())
-                        {
-                            return Fail(LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail));
-                        }
-                        mapInstanceId = DBHelper.GetUnionServerId(unit);
-                        responseUnionEnter = (U2M_UnionEnterResponse)await ActorMessageSenderComponent.Instance.Call(
-                        mapInstanceId, new M2U_UnionEnterRequest() { OperateType = 1, UnionId = unionid, UnitId = unit.Id, SceneId = args.SceneId });
-                        if (responseUnionEnter.FubenInstanceId == 0)
-                        {
-                            return Fail(LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail));
-                        }
-                        TransferHelper.BeforeTransfer(unit);
-                        transferError = await TransferHelper.Transfer(unit, responseUnionEnter.FubenInstanceId,
-                            new TransferArgs(sceneType: MapTypeEnum.UnionRace, sceneId: args.SceneId,
-                                difficulty: 0, paramInfo: "0"));
-                        if (transferError != ErrorCode.ERR_Success)
-                        {
-                            return Fail(transferError);
-                        }
-                        break;
-                    case MapTypeEnum.Happy:
-                        mapInstanceId = DBHelper.GetHappyServerId(unit);
-                        H2M_HapplyEnterResponse happyEnter = (H2M_HapplyEnterResponse)await ActorMessageSenderComponent.Instance.Call(
-                        mapInstanceId, new M2H_HapplyEnterRequest() { UnitId = unit.Id, SceneId = args.SceneId });
-                        if (happyEnter.FubenInstanceId == 0)
-                        {
-                            return Fail(LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail));
-                        }
-                        TransferHelper.BeforeTransfer(unit);
-                        transferError = await TransferHelper.Transfer(unit, happyEnter.FubenInstanceId,
-                            new TransferArgs(sceneType: (int)MapTypeEnum.Happy, sceneId: args.SceneId,
-                                difficulty: FubenDifficulty.Normal, paramInfo: happyEnter.Position.ToString()));
-                        if (transferError != ErrorCode.ERR_Success)
-                        {
-                            return Fail(transferError);
-                        }
-                        break;
                     case MapTypeEnum.Battle:
                         mapInstanceId = DBHelper.GetFubenCenterId(unit);
                         FubenCenter2M_BattleEnterResponse battleEnter = (FubenCenter2M_BattleEnterResponse)await ActorMessageSenderComponent.Instance.Call(
@@ -366,9 +175,9 @@ namespace ET
                         }
                         break;
                     case (int)MapTypeEnum.TeamDungeon:
-                        oldscene = unit.DomainScene();
-                        mapComponent = oldscene.GetComponent<MapComponent>();
-                        sceneTypeEnum = mapComponent.MapTypeEnum;
+                        Scene oldscene = unit.DomainScene();
+                        MapComponent mapComponent = oldscene.GetComponent<MapComponent>();
+                        int  sceneTypeEnum = mapComponent.MapTypeEnum;
                         mapInstanceId = DBHelper.GetTeamServerId(unit);
                         // 副本在申请等待结束时已创建，这里只取实例并传送。
                         T2M_TeamDungeonEnterResponse createUnit = (T2M_TeamDungeonEnterResponse)await ActorMessageSenderComponent.Instance.Call(

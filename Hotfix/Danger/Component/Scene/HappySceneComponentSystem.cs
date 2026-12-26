@@ -18,39 +18,8 @@ namespace ET
                 return 0;
             }
 
-            foreach ((long id, List<long> players) in self.FubenPlayers)
-            {
-                Scene scene = self.GetChild<Scene>(id);
-                if (scene == null)
-                {
-                    Log.Error("scene == null");
-                    continue;
-                }
 
-                if (players.Contains(unitId))
-                {
-                    return scene.InstanceId;
-                }
-
-                if (players.Count < 20)
-                {
-                    players.Add(unitId);
-                    return scene.InstanceId;
-                }
-            }
-            int sceneId = BattleHelper.GetSceneIdByType(MapTypeEnum.Happy);
-
-            long fubenid = IdGenerater.Instance.GenerateId();
-            long  fubenInstanceId = IdGenerater.Instance.GenerateInstanceId();
-            Scene fubnescene = SceneFactory.Create(self, fubenid, fubenInstanceId, self.DomainZone(), "Happy" + fubenid.ToString(), SceneType.Map);
-            TransferHelper.NoticeFubenCenter(fubnescene, 1).Coroutine();
-            fubnescene.AddComponent<HappyDungeonComponent>().OnHappyBegin();
-            MapComponent mapComponent = fubnescene.GetComponent<MapComponent>();
-            mapComponent.SetMapInfo((int)MapTypeEnum.Happy, sceneId, 0);
-            mapComponent.NavMeshId = LDSceneCategory.Instance.Get(sceneId).GetNavMeshId();
-            Game.Scene.GetComponent<RecastPathComponent>().Update(mapComponent.NavMeshId);
-            self.FubenPlayers.Add(fubenid, new List<long>() { unitId }); 
-            return fubenInstanceId;
+            return 0;
         }
 
         public static void OnHappyBegin(this HappySceneComponent self)

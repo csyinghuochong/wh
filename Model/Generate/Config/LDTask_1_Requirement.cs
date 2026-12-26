@@ -90,16 +90,16 @@ namespace ET
 		public int Condition_Type { get; set; }
 		/// <summary>主参数</summary>
 		[ProtoMember(4)]
-		public int Param1 { get; set; }
+		public int[] Param1 { get; set; }
 		/// <summary>副参数</summary>
 		[ProtoMember(5)]
-		public int Param2 { get; set; }
+		public int[] Param2 { get; set; }
 		/// <summary>副参数</summary>
 		[ProtoMember(6)]
-		public int Param3 { get; set; }
+		public int[] Param3 { get; set; }
 		/// <summary>副参数</summary>
 		[ProtoMember(7)]
-		public int Param4 { get; set; }
+		public int[] Param4 { get; set; }
 		/// <summary>接取 奖励</summary>
 		[ProtoMember(8)]
 		public string Accept_Reward { get; set; }

@@ -78,20 +78,6 @@ namespace ET
                 float bornRotation;
                 switch (request.SceneType)
 				{
-					case (int)MapTypeEnum.PetDungeon:
-					case (int)MapTypeEnum.PetTianTi:
-						LDScene ldScene = LDSceneCategory.Instance.Get(request.ChapterId);
-
-						scene.GetComponent<MapComponent>().NavMeshId = ldScene.GetNavMeshId();
-						unit.AddComponent<PathfindingComponent, string>(ldScene.GetNavMeshId());
-						Game.Scene.GetComponent<RecastPathComponent>().Update(ldScene.GetNavMeshId());
-						//更新unit坐标
-						unit.Position = ldScene.GetBornPos(out bornRotation);
-						unit.Rotation = Quaternion.Euler(0, bornRotation, 0);
-
-						aoiValue = 40 * 1000;
-
-						break;
 					case (int)MapTypeEnum.LocalDungeon:
 						LDScene dungeonConfig = LDSceneCategory.Instance.Get(request.ChapterId);
 						MapComponent localMapComponent = scene.GetComponent<MapComponent>();
@@ -116,15 +102,6 @@ namespace ET
 						aoiValue = (CommonHelper.IsInnerNet() ? 100 : 10) * 1000;
 
 						break;
-                    case MapTypeEnum.Happy:
-                        unit.AddComponent<PathfindingComponent, string>(scene.GetComponent<MapComponent>().NavMeshId);
-                        ldScene = LDSceneCategory.Instance.Get(request.ChapterId);
-						int happcellIndex = unit.GetComponent<UnitInfoComponent>().UnitCellIndex;
-                        unit.Rotation = Quaternion.identity;
-
-                        aoiValue = 2 * 1000;
-
-                        break;
                     case MapTypeEnum.Battle:
 						//int todayCamp = numericComponent.GetAsInt(NumericType.Numeric_Error);
 						//todayCamp = todayCamp > 0 ? todayCamp : int.Parse(request.ParamInfo);
@@ -132,64 +109,14 @@ namespace ET
 						numericComponent.Set(NumericType.BattleCamp, todayCamp, false); //1 2
 						//numericComponent.Set(NumericType.Numeric_Error, todayCamp); //1 2
 						unit.AddComponent<PathfindingComponent, string>(scene.GetComponent<MapComponent>().NavMeshId);
-						ldScene = LDSceneCategory.Instance.Get(request.ChapterId);
+						LDScene ldScene = LDSceneCategory.Instance.Get(request.ChapterId);
 						int startIndex = todayCamp == 1 ? 0 : 3;
 						unit.Position = ldScene.GetBornPos(out bornRotation);
 						unit.Rotation = Quaternion.Euler(0, bornRotation, 0);
-
-						aoiValue = 4 * 1000;
-
-                        break;
-					case MapTypeEnum.UnionRace:
-						unit.AddComponent<PathfindingComponent, string>(scene.GetComponent<MapComponent>().NavMeshId);
-						ldScene = LDSceneCategory.Instance.Get(request.ChapterId);
-						unit.Position = ldScene.GetBornPos(out bornRotation);
-						unit.Rotation = Quaternion.Euler(0, bornRotation, 0);
-
-						aoiValue = 4 * 1000;
-
-						break;
-					case MapTypeEnum.Solo:
-                        unit.AddComponent<PathfindingComponent, string>(scene.GetComponent<MapComponent>().NavMeshId);
-                        ldScene = LDSceneCategory.Instance.Get(request.ChapterId);
-
-					    List<Unit> units =  UnitHelper.GetUnitList(unit.DomainScene(), UnitType.Player );
-						unit.Rotation = Quaternion.identity;
-						if (units.Count == 1)
-						{
-							//第1个人
-							unit.Position = ldScene.GetBornPos(out bornRotation);
-                            unit.Rotation = Quaternion.Euler(0, bornRotation, 0);
-						}
-
-						if (units.Count == 2)
-						{
-							//第2个人
-							unit.Position = new Vector3(10.07f, 0f, 0.27f);
-						}
-
-                        aoiValue = 6 * 1000;
-
-                        break;
-                    case MapTypeEnum.OneChallenge:
-                        unit.AddComponent<PathfindingComponent, string>(scene.GetComponent<MapComponent>().NavMeshId);
-                        ldScene = LDSceneCategory.Instance.Get(request.ChapterId);
-                        unit.Position = ldScene.GetBornPos(out bornRotation);
-                        unit.Rotation = Quaternion.Euler(0, bornRotation, 0);
-						if (unit.GetParent<UnitComponent>().GetAll().Count != 1)
-                        {
-                            //第二个玩家坐标
-                            unit.Position = RandomHelper.GetRandomPointInCircle(unit.Position, 2f);
-                        }
-
-                        aoiValue = 9 * 1000;
-
+						aoiValue = 9 * 1000;
                         break;
                     case MapTypeEnum.Home:
 					case MapTypeEnum.Union:
-					case MapTypeEnum.TowerDungeon:
-                    case MapTypeEnum.TeamDungeon:
-                    case MapTypeEnum.TrialDungeon:
                         unit.AddComponent<PathfindingComponent, string>(scene.GetComponent<MapComponent>().NavMeshId);
 						ldScene = LDSceneCategory.Instance.Get(request.ChapterId);
 						unit.Position = ldScene.GetBornPos(out bornRotation);
@@ -372,28 +299,12 @@ namespace ET
                     // 角色和 AOI 已发送，再向本人补齐不受 AOI 限制的全部旗点状态。
                     battle.SendBattleInfo(unit);
                     break;
-                case MapTypeEnum.PetDungeon:
-                    return;
-                case MapTypeEnum.PetTianTi:
-                    scene.GetComponent<PetTianTiComponent>().MainUnit = unit;
-                    scene.GetComponent<PetTianTiComponent>().GeneratePetFuben().Coroutine();
-                    return;
-                case MapTypeEnum.Happy:
-                    scene.GetComponent<HappyDungeonComponent>().NoticeRefreshTime(unit);
-                    return;
                 case MapTypeEnum.LocalDungeon:
                     scene.GetComponent<LocalDungeonComponent>().MainUnit = unit;
                     SceneCreatureHelp.CreateSceneRole(scene, request.ChapterId);
                     SceneCreatureHelp.CreateSceneTeleport(scene, request.ChapterId);
                     break;
-                case MapTypeEnum.TowerDungeon:
-                    Game.Scene.GetComponent<RecastPathComponent>().Update(scene.GetComponent<MapComponent>().NavMeshId);
-                    scene.GetComponent<TowerComponent>().MainUnit = unit;
-                    break;
-                case MapTypeEnum.TrialDungeon:
-                    Game.Scene.GetComponent<RecastPathComponent>().Update(scene.GetComponent<MapComponent>().NavMeshId);
-                    scene.GetComponent<TrialDungeonComponent>().GenerateFuben(int.Parse(request.ParamInfo));
-                    break;
+               
                 case MapTypeEnum.MainCityScene:
                     scene.GetComponent<UnitComponent>().AddPlayer(unit);
                     TransferHelper.RemoveStall(unit);

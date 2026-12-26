@@ -1,4 +1,3 @@
-using Alipay.AopSdk.F2FPay.Business;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -263,9 +262,6 @@ namespace ET
                   
                     aIComponent.InitMonster(ldMonster.Id);
                     break;
-                case MapTypeEnum.PetDungeon:
-                    //aIComponent.InitPetFubenMonster(ldMonster.Id);
-                    break;
                 default:
                     aIComponent.InitMonster(ldMonster.Id);
                     aIComponent.Begin();
@@ -398,10 +394,6 @@ namespace ET
             AIComponent aIComponent = unit.AddComponent<AIComponent, int>(1);     //AI行为树序号
             switch (mapComponent.MapTypeEnum)
             {
-                case (int)MapTypeEnum.PetDungeon:
-                case (int)MapTypeEnum.PetTianTi:
-                    aIComponent.InitTianTiPet(petinfo.ConfigId);
-                    break;
                 default:
                     aIComponent.InitPet(petinfo);
                     break;

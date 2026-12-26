@@ -600,42 +600,6 @@ namespace ET
             }
 
             await TimerComponent.Instance.WaitAsync(1000);
-
-            Scene fubnescene = self.GetChild<Scene>(self.UnionRaceSceneId);
-            if (fubnescene != null)
-            {
-                List<Unit> units = UnitHelper.GetUnitList(fubnescene, UnitType.Player);
-                M2C_UnionRaceInfoResult m2C_Battle = new M2C_UnionRaceInfoResult();
-                m2C_Battle.SceneType = MapTypeEnum.UnionRace;
-                for (int i = 0; i < units.Count; i++)
-                {
-                    MessageHelper.SendToClient(units[i], m2C_Battle);
-                }
-            }
-
-            //通知家族争霸赛地图开始踢人
-            await TimerComponent.Instance.WaitAsync(TimeHelper.Minute);
-            fubnescene = self.GetChild<Scene>(self.UnionRaceSceneId);
-            if (fubnescene != null)
-            {
-                TransferArgs args = new TransferArgs(sceneType: MapTypeEnum.MainCityScene, sceneId: 0);
-                List<Unit> units = UnitHelper.GetUnitList(fubnescene, UnitType.Player);
-                for (int i = 0; i < units.Count; i++)
-                {
-                    TransferHelper.TransferUnit(units[i], args).Coroutine();
-                }
-
-                await TimerComponent.Instance.WaitAsync(RandomHelper.RandomNumber(1000, 2000));
-                TransferHelper.NoticeFubenCenter(fubnescene, 2).Coroutine();
-                fubnescene.Dispose();
-            }
-          
-            self.DBUnionManager.SignupUnions.Clear();
-            self.DBUnionManager.LastWeakDonation = self.DBUnionManager.TotalDonation;
-            self.DBUnionManager.TotalDonation = (long)((self.GetBaseJiangJin() + self.DBUnionManager.TotalDonation )  * 0.2f);
-            self.DBUnionManager.WinUnionId = self.WinUnionId;
-            self.DBUnionManager.UnionRaceTime ++;
-            self.UnionRaceUnits.Clear();
             self.SaveDB();
         }
 

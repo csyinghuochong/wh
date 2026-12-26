@@ -8,13 +8,6 @@ namespace ET
 
         protected override async ETTask Run(Unit unit, C2M_FubenTimesResetRequest request, M2C_FubenTimesResetResponse response, Action reply)
         {
-            if (request.SceneType != MapTypeEnum.PetTianTi)
-            {
-                response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail);
-                reply();
-                return;
-            }
-
             //NumericComponent numericComponent = unit.GetComponent<NumericComponent>();
             //if (numericComponent.GetAsInt(NumericType.FubenTimesReset) >= 3)
             //{

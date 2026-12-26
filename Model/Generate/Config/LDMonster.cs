@@ -109,32 +109,29 @@ namespace ET
 		/// <summary>掉落</summary>
 		[ProtoMember(10)]
 		public int[] Drop { get; set; }
-		/// <summary>行为</summary>
-		[ProtoMember(11)]
-		public string AI { get; set; }
 		/// <summary>索敌 范围</summary>
-		[ProtoMember(12)]
+		[ProtoMember(11)]
 		public int AI_Param1 { get; set; }
 		/// <summary>追击 范围</summary>
-		[ProtoMember(13)]
+		[ProtoMember(12)]
 		public int AI_Param2 { get; set; }
 		/// <summary>出生点 脱战</summary>
-		[ProtoMember(14)]
+		[ProtoMember(13)]
 		public int AI_Param3 { get; set; }
 		/// <summary>仇恨 切换</summary>
-		[ProtoMember(15)]
+		[ProtoMember(14)]
 		public int AI_Param4 { get; set; }
 		/// <summary>血条 层数</summary>
-		[ProtoMember(16)]
+		[ProtoMember(15)]
 		public int Hp_Stack { get; set; }
 		/// <summary>雷达 显示</summary>
-		[ProtoMember(17)]
+		[ProtoMember(16)]
 		public int Rader { get; set; }
 		/// <summary>技能组</summary>
-		[ProtoMember(18)]
+		[ProtoMember(17)]
 		public int[] Skill { get; set; }
 		/// <summary>属性</summary>
-		[ProtoMember(19)]
+		[ProtoMember(18)]
 		public string Attribute { get; set; }
 
 	}

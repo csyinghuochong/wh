@@ -1176,12 +1176,6 @@ namespace ET
             {
            
             }
-            if (bekill.Type == UnitType.Player && sceneType == MapTypeEnum.UnionRace)
-            {
-            
-                self.UpdateUnionRaceRank().Coroutine();
-            }
-
             if (bekill.Type == UnitType.Monster)
             {
                 int unitconfigId = bekill.ConfigId;

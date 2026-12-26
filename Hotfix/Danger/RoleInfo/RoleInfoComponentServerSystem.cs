@@ -588,11 +588,7 @@ namespace ET
                     saveValue = self.RoleInfo.UnionName;
                     self.UpdateRankInfo();
                     break;
-                case UserDataType.TowerId:
-                    ApplyTowerId(self.RoleInfo, value);
-                    saveValue = value;
-                    break;
-         
+             
                 case UserDataType.Combat:
                     int newCombat = int.Parse(value);
                     int oldCombat = self.RoleInfo.Combat;

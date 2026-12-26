@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 
 namespace ET
 {
@@ -39,14 +39,6 @@ namespace ET
 
             unit.GetComponent<MoveComponent>().SyncPosition();
             unit.GetComponent<SkillPassiveComponent>().OnPlayerMove();
-            if (mapComponent.MapTypeEnum == MapTypeEnum.Happy
-             || mapComponent.MapTypeEnum == MapTypeEnum.PetTianTi
-             || mapComponent.MapTypeEnum == MapTypeEnum.PetDungeon)
-            {
-                return;
-            }
-            
-
             unit.GetComponent<DBSaveComponent>().NoFindPath = 0;
             skillManagerComponent.InterruptSing(0, true);
 

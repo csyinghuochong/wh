@@ -1,4 +1,4 @@
-﻿namespace ET
+namespace ET
 {
     public class ReturnMainCityEvent_Server : AEvent<EventType.ReturnMainCity>
     {
@@ -23,11 +23,6 @@
             {
                 HomeSceneComponent homeSceneComponent = scene.GetParent<HomeSceneComponent>();
                 homeSceneComponent.OnUnitLeave(scene);
-            }
-            if (sceneTypeEnum == (int)MapTypeEnum.OneChallenge)
-            {
-                OneChallengeDungeonComponent oneChallengeSceneComponent = scene.GetParent<OneChallengeDungeonComponent>();
-                oneChallengeSceneComponent.OnUnitLeave(scene);
             }
         }
     }

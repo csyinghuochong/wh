@@ -4,21 +4,6 @@ using UnityEngine;
 
 namespace ET
 {
-    [Timer(TimerType.HappyDungeonTimer)]
-    public class HappyDungeonTimer : ATimer<HappyDungeonComponent>
-    {
-        public override void Run(HappyDungeonComponent self)
-        {
-            try
-            {
-                self.OnTimer();
-            }
-            catch (Exception e)
-            {
-                Log.Error($"move timer error: {self.Id}\n{e}");
-            }
-        }
-    }
 
     public class HappyDungeonComponentDestory : DestroySystem<HappyDungeonComponent>
     {

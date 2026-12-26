@@ -17,9 +17,6 @@ namespace ET
 
             switch (request.SceneType)
             {
-                case MapTypeEnum.TowerDungeon:
-                    unit.DomainScene().GetComponent<TowerComponent>()?.BeginTower();
-                    break;
                 default:
                   
                     break;

@@ -354,18 +354,9 @@ namespace ET
         public static long GetSoloInstanceId(this SoloSceneComponent self, long unitID_1, long unitID_2)
         {
             //动态创建副本
-            int sceneId = 2000010;
             long fubenid = IdGenerater.Instance.GenerateId();
             long fubenInstanceId = IdGenerater.Instance.GenerateInstanceId();
-            //创建新的副本场景,并给副本场景附加对应组件
-            Scene fubnescene = SceneFactory.Create(self, fubenid, fubenInstanceId, self.DomainZone(), "Solo" + unitID_1.ToString(), SceneType.Map);
-            fubnescene.AddComponent<SoloDungeonComponent>();
-            TransferHelper.NoticeFubenCenter(fubnescene, 1).Coroutine();
-            MapComponent mapComponent = fubnescene.GetComponent<MapComponent>();
-            mapComponent.SetMapInfo((int)MapTypeEnum.Solo, sceneId, 0);
-            mapComponent.NavMeshId = LDSceneCategory.Instance.Get(sceneId).GetNavMeshId();
-            Game.Scene.GetComponent<RecastPathComponent>().Update(mapComponent.NavMeshId);
-            return fubenid;
+            return 0;
         }
 
         public static List<SoloPlayerResultInfo> GetSoloResult(this SoloSceneComponent self) {

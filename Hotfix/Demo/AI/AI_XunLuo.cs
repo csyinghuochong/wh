@@ -17,14 +17,10 @@ namespace ET
             }
             Unit unit = aiComponent.GetParent<Unit>();
             Unit nearestEnemy = null;
-            if (aiComponent.SceneTypeEnum == MapTypeEnum.PetDungeon
-                || aiComponent.SceneTypeEnum == MapTypeEnum.PetTianTi)
+            if (aiComponent.SearchRange > 0)
             {
-                nearestEnemy = AIGetTargetHelp.GetNearestCell(unit);
-            }
-            else
-            {
-                nearestEnemy = AIGetTargetHelp.GetNearestEnemy(unit, aiComponent.SearchRange, true); ;
+                // 索敌范围为0的被动怪不主动选目标，受击仍走OnPlayerDamage锁定攻击者。
+                nearestEnemy = AIGetTargetHelp.GetNearestEnemy(unit, aiComponent.SearchRange, true);
             } 
             if (nearestEnemy == null)
             {

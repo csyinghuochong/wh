@@ -1,31 +1,14 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace ET
 {
-    //定时器
-    [Timer(TimerType.SoloDungeonTimer)]
-    public class SoloDungeonComponentTimer : ATimer<SoloDungeonComponent>
-    {
-        public override void Run(SoloDungeonComponent self)
-        {
-            try
-            {
-                self.PlayerCheck();
-            }
-            catch (Exception e)
-            {
-                Log.Error($"move timer error: {self.Id}\n{e}");
-            }
-        }
-    }
 
     public class SoloDungeonComponentAwake : AwakeSystem<SoloDungeonComponent>
     {
         public override void Awake(SoloDungeonComponent self)
         {
             //记录开场时间设置计时器 没15秒检测一次
-            self.Timer = TimerComponent.Instance.NewRepeatedTimer(15000, TimerType.SoloDungeonTimer, self);
         }
     }
 

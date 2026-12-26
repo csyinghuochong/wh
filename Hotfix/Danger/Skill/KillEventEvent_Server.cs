@@ -197,26 +197,12 @@ namespace ET
 
             switch (sceneTypeEnum)
             {
-                case MapTypeEnum.PetTianTi:
-                    domainScene.GetComponent<PetTianTiComponent>().OnKillEvent();
-                    break;
-
-                case MapTypeEnum.Solo:
-                    domainScene.GetComponent<SoloDungeonComponent>().OnKillEvent(mainAttack,defendUnit);
-                    break;
-                case MapTypeEnum.TowerDungeon:
-                    domainScene.GetComponent<TowerComponent>().OnKillEvent(defendUnit);
-                    break;
                 case MapTypeEnum.LocalDungeon:
                     domainScene.GetComponent<LocalDungeonComponent>().OnKillEvent(defendUnit, mainAttack);
                     break;
                 case MapTypeEnum.Union:
                     domainScene.GetParent<UnionSceneComponent>().OnKillEvent(domainScene, defendUnit);
                     break;
-                case MapTypeEnum.TrialDungeon:
-                    domainScene.GetComponent<TrialDungeonComponent>().OnKillEvent(defendUnit);
-                    break;
- 
                 default:
                     break;
             }

@@ -24,11 +24,6 @@ namespace ET
                 HomeSceneComponent homeSceneComponent = scene.GetParent<HomeSceneComponent>();
                 homeSceneComponent.OnUnitLeave(scene);
             }
-            if (sceneTypeEnum == (int)MapTypeEnum.OneChallenge)
-            {
-                OneChallengeDungeonComponent oneChallengeSceneComponent = scene.GetParent<OneChallengeDungeonComponent>();
-                oneChallengeSceneComponent.OnUnitLeave(scene);
-            }
 
             if (team != null)
             {

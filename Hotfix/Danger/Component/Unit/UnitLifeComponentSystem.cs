@@ -119,13 +119,6 @@ namespace ET
             if (unit.Type == UnitType.Pet)
             {
                 int sceneTypeEnum = unit.DomainScene().GetComponent<MapComponent>().MapTypeEnum;
-                if (sceneTypeEnum != (int)MapTypeEnum.PetTianTi
-                    && sceneTypeEnum != (int)MapTypeEnum.PetDungeon)
-                {
-                    long masterId = unit.MasterId;
-                    Unit master = unit.GetParent<UnitComponent>().Get(masterId);
-                    master?.GetComponent<PetComponentServer>().OnPetDead(unit.Id);
-                }
             }
 
             if (unit.Type == UnitType.Monster)

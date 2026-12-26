@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 
 namespace ET
 {
@@ -30,13 +30,7 @@ namespace ET
             unit.GetComponent<MoveComponent>().SyncPosition();
             unit.GetComponent<SkillPassiveComponent>().OnPlayerMove();
             unit.GetComponent<BuffManagerComponent>()?.AddBuffRecord(0, 0);
-            if (mapComponent.MapTypeEnum == MapTypeEnum.Happy
-             || mapComponent.MapTypeEnum == MapTypeEnum.PetTianTi
-             || mapComponent.MapTypeEnum == MapTypeEnum.PetDungeon)
-            {
-                return;
-            }
-   
+           
             if (message.Distance > 0f)
             {
                 Quaternion rotation = Quaternion.Euler(0, message.Direction, 0);
