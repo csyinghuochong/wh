@@ -576,7 +576,7 @@ namespace ET
                     // }
                     numericComponent ??= unit.GetComponent<NumericComponent>();
                     PlayerEconomyHelper.NotifyRoleDataProgression(unit, Type, self.RoleInfo);
-                    Function_Fight.UnitUpdateProperty_Base(unit, true, true);
+                    Function_Fight.UnitUpdateProperty_Base(unit, true, true, RoleAttributeChangeSource.RoleLevelUp);
                     numericComponent.Set(NumericType.HP_Current_8, numericComponent.GetAsLong(NumericType.HP_Max_10), true);
                     self.UpdateRankInfo();
                     self.SyncChatRole().Coroutine();

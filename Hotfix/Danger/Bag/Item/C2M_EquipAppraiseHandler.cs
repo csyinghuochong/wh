@@ -94,7 +94,7 @@ namespace ET
             equip.BindOnOperate();
             if (equip.Loc == (int)ItemLocType.ItemLocEquip)
             {
-                Function_Fight.UnitUpdateProperty_Base(unit, true, true);
+                Function_Fight.UnitUpdateProperty_Base(unit, true, true, RoleAttributeChangeSource.EquipAppraise);
             }
 
             M2C_RoleBagUpdate update = new M2C_RoleBagUpdate();

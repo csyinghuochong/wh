@@ -13,7 +13,7 @@ namespace ET
             TaskComponentServer taskComponentServer = unit.GetComponent<TaskComponentServer>();
 
             taskComponentServer.OnQiangHua(response.QiangHuaLevel);
-            Function_Fight.UnitUpdateProperty_Base(unit, true, true);
+            Function_Fight.UnitUpdateProperty_Base(unit, true, true, RoleAttributeChangeSource.EquipStrengthen);
             reply();
             await ETTask.CompletedTask;
         }

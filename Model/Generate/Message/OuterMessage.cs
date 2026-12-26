@@ -3505,6 +3505,9 @@ namespace ET
 		[ProtoMember(5)]
 		public List<long> EquipPointValues = new List<long>();
 
+		[ProtoMember(6)]
+		public int Source { get; set; }
+
 	}
 
 	[ResponseType(nameof(R2C_RankTrialListResponse))]

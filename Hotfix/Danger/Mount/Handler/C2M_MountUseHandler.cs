@@ -18,7 +18,7 @@ namespace ET
 
             int status = request.Status == MountHelper.StatusUse ? MountHelper.StatusUse : MountHelper.StatusRest;
             mountComponentServer.SetUse(mountInfo, status);
-            // 六维折算点激活后常驻；切换使用/休息时刷新可能变化的骑乘速度
+            // 使用/休息影响参战坐骑战力；上下马仅刷新实际移动速度。
             mountComponentServer.RefreshPlayerMountAttrs();
             reply();
             await ETTask.CompletedTask;

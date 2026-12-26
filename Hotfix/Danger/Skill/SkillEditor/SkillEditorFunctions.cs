@@ -1354,7 +1354,7 @@ namespace ET
             }
 
             // 附加、移除都使用变化后的点数重算；不恢复旧快照，避免覆盖期间换装、升级及其他 BUFF 的加成。
-            Function_Fight.UnitUpdateProperty_Base(target, notice, false);
+            Function_Fight.UnitUpdateProperty_Base(target, notice, false, RoleAttributeChangeSource.Skill);
             long maxHp = numeric.GetAsLong(NumericType.HP_Max_10);
             if (numeric.GetAsLong(NumericType.HP_Current_8) > maxHp)
             {

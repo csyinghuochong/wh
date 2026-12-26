@@ -219,7 +219,7 @@ namespace ET
                         addedCount++;
                     }
 
-                    Function_Fight.UnitUpdateProperty_Base(unit, true, true);
+                    Function_Fight.UnitUpdateProperty_Base(unit, true, true, RoleAttributeChangeSource.GM);
                     bagComponentServer.SyncFashionActiveList(unit);
                     Log.Warning($"fashionallopen 成功 新激活数={addedCount} 持有数={bagComponentServer.FashionActiveList.Count}");
                     return;
@@ -270,7 +270,7 @@ namespace ET
                         return;
                     }
 
-                    Function_Fight.UnitUpdateProperty_Base(unit, true, true);
+                    Function_Fight.UnitUpdateProperty_Base(unit, true, true, RoleAttributeChangeSource.GM);
 
                     // GM 由服务端直接改数据，客户端不会本地预更新，必须自己也收到 M2C_FashionUpdate
                     UnitHelper.SyncUnitAppear(unit);
@@ -403,7 +403,7 @@ namespace ET
 					titleComponent.OnActiveTile(titleId);
 					titleComponent.TitleUpdateResult.TitleList = titleComponent.TitleList;
 					MessageHelper.SendToClient(unit, titleComponent.TitleUpdateResult);
-					Function_Fight.UnitUpdateProperty_Base(unit, true, true);
+					Function_Fight.UnitUpdateProperty_Base(unit, true, true, RoleAttributeChangeSource.GM);
 					return;
 				}
 				if (message.GMMsg.Contains("marquee#"))
@@ -663,7 +663,7 @@ namespace ET
                                 titleComponent.OnActiveTile(itemId);
                                 titleComponent.TitleUpdateResult.TitleList = titleComponent.TitleList;
                                 MessageHelper.SendToClient(unit, titleComponent.TitleUpdateResult);
-                                Function_Fight.UnitUpdateProperty_Base(unit, true, true);
+                                Function_Fight.UnitUpdateProperty_Base(unit, true, true, RoleAttributeChangeSource.GM);
                                 break;
                             case ItemBigType.Type_Fashion:
                             {
@@ -698,7 +698,7 @@ namespace ET
                                 }
 
                                 // 激活会加属性，与正常激活协议保持一致
-                                Function_Fight.UnitUpdateProperty_Base(unit, true, true);
+                                Function_Fight.UnitUpdateProperty_Base(unit, true, true, RoleAttributeChangeSource.GM);
 
                                 // 只同步给自己：GM 由服务端直接改数据，客户端不会本地预更新；
                                 // 持有列表是隐私数据，也不该像 M2C_FashionUpdate 那样广播给视野内玩家。

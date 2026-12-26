@@ -11,8 +11,9 @@ namespace ET
 
         /// <summary>
         /// 全量重算角色静态战斗属性（职业+装备+加点+称号+坐骑），保留战斗 Buff 层。
+        /// source由触发入口传入，随本次属性及战力变化一起通知客户端。
         /// </summary>
-        public static void UnitUpdateProperty_Base(Unit unit, bool notice, bool rank)
+        public static void UnitUpdateProperty_Base(Unit unit, bool notice, bool rank, RoleAttributeChangeSource source)
         {
             RoleInfoComponentServer roleInfoComponent = unit.GetComponent<RoleInfoComponentServer>();
             RoleInfo roleInfo = roleInfoComponent.RoleInfo;
@@ -32,7 +33,7 @@ namespace ET
 
             // 3. 并入称号与已激活坐骑折算点：坐骑点数不受骑乘状态影响。
             UnitStaticAttrBuilder.MergeTitleAttributes(unit, pointValues, staticAttrs);
-            UnitStaticAttrBuilder.MergeMountAttributes(unit, pointValues, staticAttrs);
+            UnitStaticAttrBuilder.MergeMountAttributes(unit, pointValues);
 
             // 4. 六维统一折算攻防与生命，等级基础生命只按玩家等级计算一次
             UnitStaticAttrBuilder.MergePointConvertAttrs(pointValues, staticAttrs);
@@ -47,7 +48,7 @@ namespace ET
 
             if (notice)
             {
-                SendChangedBaseAttributeListUpdate(unit, numeric, beforeBaseAttrs, beforeCombat, zhanliValue);
+                SendChangedBaseAttributeListUpdate(unit, numeric, beforeBaseAttrs, beforeCombat, zhanliValue, source);
             }
         }
 
@@ -75,13 +76,14 @@ namespace ET
         /// 必须发 GetStoredValue（NumericDic 原值：固定原样、千分比已是 ×1000），客户端 SetValueNoSync 直接写入。
         /// </summary>
         private static void SendChangedBaseAttributeListUpdate(Unit unit, NumericComponent numeric, Dictionary<int, long> before,
-            int beforeCombat, int combat)
+            int beforeCombat, int combat, RoleAttributeChangeSource source)
         {
             M2C_RoleAttributeChangeNotice message = new M2C_RoleAttributeChangeNotice
             {
                 UnitId = unit.Id,
                 OldCombat = beforeCombat,
                 NewCombat = combat,
+                Source = (int)source,
             };
             foreach (int baseAttr in AttrConfigManager.ForwardMap.Keys)
             {

@@ -38,7 +38,7 @@ namespace ET
             if (request.OperateType == 9)
             {
                 bagcComponentServer.OnCostItemData(useBagInfo.BagInfoID, 1);
-                Function_Fight.UnitUpdateProperty_Base(unit, true, true);
+                Function_Fight.UnitUpdateProperty_Base(unit, true, true, RoleAttributeChangeSource.EquipGem);
             }
 
             if (request.OperateType == 10)

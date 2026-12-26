@@ -80,7 +80,7 @@ namespace ET
                 ChatShowHelper.Sync(unit);
             }
 
-            Function_Fight.UnitUpdateProperty_Base(unit, notice, true);
+            Function_Fight.UnitUpdateProperty_Base(unit, notice, true, RoleAttributeChangeSource.Title);
         }
 
         public static bool IsHaveTitle(this TitleComponentServer self, int titleId)

@@ -74,7 +74,7 @@ namespace ET
                 }
 
                 numericComponent.ApplyValue(NumericType.PointRemain, remainPoint);
-                Function_Fight.UnitUpdateProperty_Base(unit, true, true);
+                Function_Fight.UnitUpdateProperty_Base(unit, true, true, RoleAttributeChangeSource.RoleAddPoint);
 
                 reply();
                 await ETTask.CompletedTask;

@@ -298,19 +298,18 @@ namespace ET
 
             MountHelper.SyncAddPropretyNum(mountInfo);
             MountHelper.ApplyAptitudeAttributes(mountInfo);
+            self.RefreshPlayerMountAttrs();
             if (self.GetRideMount()?.Id == mountInfo.Id)
             {
                 self.BroadcastRide();
             }
-            else
-            {
-                self.RefreshPlayerMountAttrs();
-            }
         }
 
+        /// <summary>骑乘状态变化只刷新实际移动速度，通过骑乘通知同步客户端，不重算玩家属性。</summary>
         public static void RefreshRideSpeed(this MountComponentServer self)
         {
-            self.RefreshPlayerMountAttrs();
+            Unit unit = self.GetParent<Unit>();
+            unit.GetComponent<MoveComponent>().ChangeSpeed(unit.GetSpeedNow());
         }
 
         public static void RefreshPlayerMountAttrs(this MountComponentServer self, bool notice = true)
@@ -321,7 +320,7 @@ namespace ET
                 return;
             }
 
-            Function_Fight.UnitUpdateProperty_Base(unit, notice, true);
+            Function_Fight.UnitUpdateProperty_Base(unit, notice, true, RoleAttributeChangeSource.Mount);
             unit.GetComponent<MoveComponent>()?.ChangeSpeed(unit.GetSpeedNow());
         }
 

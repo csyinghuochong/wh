@@ -360,7 +360,7 @@ namespace ET
 
             SkillPassiveComponent skillPassiveComponent = unit.GetComponent<SkillPassiveComponent>();
             self.UpdateSkillSet();
-            Function_Fight.UnitUpdateProperty_Base(unit, true, true);
+            Function_Fight.UnitUpdateProperty_Base(unit, true, true, RoleAttributeChangeSource.OccupationTransfer);
             skillPassiveComponent.UpdatePassiveSkill();
         }
 

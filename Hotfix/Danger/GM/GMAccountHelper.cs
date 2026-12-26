@@ -91,7 +91,7 @@ namespace ET
             ApplyPets(unit, pets);
             CompleteTasks(unit, config);
 
-            Function_Fight.UnitUpdateProperty_Base(unit, true, true);
+            Function_Fight.UnitUpdateProperty_Base(unit, true, true, RoleAttributeChangeSource.GM);
             if (initializeTeamRobot)
             {
                 // 所有预检和模板操作成功才标记；与本次角色数据一起保存，后续重复请求直接跳过。

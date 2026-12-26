@@ -63,7 +63,7 @@ namespace ET
 				unitComponent.Remove(rolePetInfo.Id);
 			}
 
-			Function_Fight.UnitUpdateProperty_Base( unit, true, true );
+			Function_Fight.UnitUpdateProperty_Base(unit, true, true, RoleAttributeChangeSource.Pet);
 
             reply();
 			await ETTask.CompletedTask;

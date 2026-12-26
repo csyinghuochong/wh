@@ -80,7 +80,7 @@ namespace ET
             }
 
             RoleAddPointHelper.RecalculateAllPoints(unit);
-            Function_Fight.UnitUpdateProperty_Base(unit, true, true);
+            Function_Fight.UnitUpdateProperty_Base(unit, true, true, RoleAttributeChangeSource.Recalculate);
         }
 
         public static void OnLogin(DBSaveComponent self)

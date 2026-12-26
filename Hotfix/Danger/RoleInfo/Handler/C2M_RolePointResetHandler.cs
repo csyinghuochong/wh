@@ -41,7 +41,7 @@ namespace ET
             int remainPoint = RoleAddPointHelper.GetAllocatablePointByLevel(roleInfo.Lv);
             numericComponent.ApplyValue(NumericType.PointRemain, remainPoint);
 
-            Function_Fight.UnitUpdateProperty_Base(unit, true, true);
+            Function_Fight.UnitUpdateProperty_Base(unit, true, true, RoleAttributeChangeSource.RolePointReset);
 
             response.Error = ErrorCode.ERR_Success;
             reply();

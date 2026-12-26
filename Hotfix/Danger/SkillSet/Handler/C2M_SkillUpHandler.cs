@@ -60,7 +60,7 @@ namespace ET
 			}
 
 			skillPro.Level++;
-			Function_Fight.UnitUpdateProperty_Base( unit,true, true );
+			Function_Fight.UnitUpdateProperty_Base(unit, true, true, RoleAttributeChangeSource.SkillLevelUp);
 
 			reply();
 			await ETTask.CompletedTask;
