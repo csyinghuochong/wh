@@ -23,15 +23,7 @@ namespace ET
             {
                 return;
             }
-            // 内网和版号服直接开放；其他环境仍校验服务端账号的 GM 白名单。
-            bool isBanHao = Game.Options.StartConfig.Replace('\\', '/').TrimEnd('/')
-                .Equals("StartConfig/BanHao", StringComparison.OrdinalIgnoreCase);
-            if (!CommonHelper.IsInnerNet() && !isBanHao && !GMHelp.GmAccount.Contains(role.Account))
-            {
-                Log.Warning("gmaccount 无 GM 权限");
-                return;
-            }
-
+           
             if (!LDTestAccount_GMCategory.Instance.Contain(configId))
             {
                 Log.Warning($"gmaccount 配置不存在：{configId}");

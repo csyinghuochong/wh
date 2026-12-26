@@ -11,6 +11,13 @@ namespace ET
     {
         protected override async ETTask Run(Unit unit, C2M_SoloMatchRequest request, M2C_SoloMatchResponse response, Action reply)
         {
+            // 机器人不参加竞技场匹配，避免写入竞技积分和最终排行榜。
+            if (unit.IsRobot())
+            {
+                reply();
+                return;
+            }
+
             //获取地图类型,如果当前地图不是在主城就返回
             /*
             MapComponent mapComponent = unit.DomainScene().GetComponent<MapComponent>();

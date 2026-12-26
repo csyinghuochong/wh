@@ -71,7 +71,8 @@ namespace ET
         public static async ETTask UploadHurtValue(this TrialDungeonComponent self)
         {
             List<Unit> players = UnitHelper.GetUnitList(self.DomainScene(), UnitType.Player);
-            if (players.Count == 0)
+            // 机器人的伤害不提交试炼排行榜。
+            if (players.Count == 0 || players[0].IsRobot())
             {
                 return;
             }

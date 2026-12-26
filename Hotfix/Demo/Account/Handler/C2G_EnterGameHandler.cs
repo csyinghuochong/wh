@@ -450,6 +450,12 @@ namespace ET
 
 		private async ETTask EnterRankServer(Unit unit)
 		{
+            // 机器人仅参与场景活动，不查询排行榜名次或注册公会。
+            if (unit.IsRobot())
+            {
+                return;
+            }
+
 			RoleInfoComponentServer roleInfoComponentServer = unit.GetComponent<RoleInfoComponentServer>();
 			NumericComponent numericComponent = unit.GetComponent<NumericComponent>();
 			long rankServerId = DBHelper.GetRankServerId(unit);

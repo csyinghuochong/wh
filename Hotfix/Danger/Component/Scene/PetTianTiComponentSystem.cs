@@ -132,6 +132,12 @@ namespace ET
         /// <returns></returns>
         public static async ETTask<int> NoticeRankServer(this PetTianTiComponent self, int result)
         {
+            // 机器人宠物战斗不更新天梯名次。
+            if (self.MainUnit.IsRobot())
+            {
+                return 0;
+            }
+
             //获取传送map的 actorId
             long mapInstanceId = StartSceneConfigCategory.Instance.GetBySceneName(self.DomainZone(), Enum.GetName(SceneType.Rank)).InstanceId;
 
