@@ -663,6 +663,6 @@ namespace ET
 	/// <summary>当前编译代码的外部协议结构指纹，由协议导出工具生成。</summary>
 	public static class ProtocolVersion
 	{
-		public const string Hash = "94a0569244ba6e3b330e82376677715c9f963951d9445883b26cb1b4c585349a";
+		public const string Hash = "2b3468fc35b24e8c9516ecdae9b6e1efea8244699d627260bcf4921ef667014c";
 	}
 }

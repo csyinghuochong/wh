@@ -57,6 +57,10 @@ namespace ET
         [BsonIgnore]
         public readonly M2C_RoleDataUpdate m2C_RoleDataUpdate = new M2C_RoleDataUpdate();
 
+        /// <summary>上次重算的直接加成（不含六维转换），仅用于属性飘字；不存档，切场景后重新建立基准。</summary>
+        [BsonIgnore]
+        public readonly Dictionary<int, long> DirectAttributeSnapshot = new Dictionary<int, long>();
+
 
         public List<BuffTransferData> Buffs = new List<BuffTransferData>();
 

@@ -13,7 +13,7 @@ namespace ET
     {
         public override void Awake(RoleInfoComponentServer self)
         {
-
+            self.DirectAttributeSnapshot.Clear();
         }
     }
 

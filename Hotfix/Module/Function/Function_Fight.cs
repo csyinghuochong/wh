@@ -35,6 +35,9 @@ namespace ET
             UnitStaticAttrBuilder.MergeTitleAttributes(unit, pointValues, staticAttrs);
             UnitStaticAttrBuilder.MergeMountAttributes(unit, pointValues);
 
+            // 在六维转换前记录直接加成；已分配点和装备在调用重算前已变化，使用上次快照比较。
+            Dictionary<int, long> directAttrs = UnitStaticAttrBuilder.GetDirectAttributes(roleInfo, pointValues, staticAttrs);
+
             // 4. 六维统一折算攻防与生命，等级基础生命只按玩家等级计算一次
             UnitStaticAttrBuilder.MergePointConvertAttrs(pointValues, staticAttrs);
             UnitStaticAttrBuilder.MergeBodyHpFixed(roleInfo, roleInfo.Lv, pointValues, staticAttrs);
@@ -48,7 +51,15 @@ namespace ET
 
             if (notice)
             {
-                SendChangedBaseAttributeListUpdate(unit, numeric, beforeBaseAttrs, beforeCombat, zhanliValue, source);
+                SendChangedBaseAttributeListUpdate(unit, numeric, beforeBaseAttrs, beforeCombat, zhanliValue, source,
+                    roleInfoComponent.DirectAttributeSnapshot, directAttrs);
+            }
+
+            // 首次重算只建立基准；不通知的重算也更新快照，避免后续将旧变化归到下一次操作。
+            roleInfoComponent.DirectAttributeSnapshot.Clear();
+            foreach (KeyValuePair<int, long> attribute in directAttrs)
+            {
+                roleInfoComponent.DirectAttributeSnapshot.Add(attribute.Key, attribute.Value);
             }
         }
 
@@ -71,12 +82,13 @@ namespace ET
         }
 
         /// <summary>
-        /// 对比快照，一包同步一级属性、装备六维加成与战力；提示列表仅包含一级属性新旧值。
-        /// 一级属性或战力任一变化即触发客户端提示；仅装备六维存储值变化时只同步数据。
+        /// 对比快照，同步完整一级属性、装备六维与战力；直接加成差值单独供飘字，不包含六维转换结果。
+        /// 直接加成、一级属性或战力任一变化即推送；仅装备六维存储值变化时只同步数据。
         /// 必须发 GetStoredValue（NumericDic 原值：固定原样、千分比已是 ×1000），客户端 SetValueNoSync 直接写入。
         /// </summary>
         private static void SendChangedBaseAttributeListUpdate(Unit unit, NumericComponent numeric, Dictionary<int, long> before,
-            int beforeCombat, int combat, RoleAttributeChangeSource source)
+            int beforeCombat, int combat, RoleAttributeChangeSource source,
+            Dictionary<int, long> beforeDirect, Dictionary<int, long> directAttrs)
         {
             M2C_RoleAttributeChangeNotice message = new M2C_RoleAttributeChangeNotice
             {
@@ -124,7 +136,28 @@ namespace ET
                 }
             }
 
-            if (message.Attributes.Count == 0 && combat == beforeCombat && !equipPointsChanged)
+            // 无基准时不把全身已有加成误报为本次新增。
+            if (beforeDirect.Count > 0)
+            {
+                foreach (int attributeId in beforeDirect.Keys.Union(directAttrs.Keys))
+                {
+                    beforeDirect.TryGetValue(attributeId, out long old);
+                    directAttrs.TryGetValue(attributeId, out long now);
+                    if (old == now)
+                    {
+                        continue;
+                    }
+
+                    message.DisplayAttributes.Add(new RoleAttributeChangeInfo
+                    {
+                        AttributeId = attributeId,
+                        OldValue = old,
+                        NewValue = now,
+                    });
+                }
+            }
+
+            if (message.Attributes.Count == 0 && message.DisplayAttributes.Count == 0 && combat == beforeCombat && !equipPointsChanged)
             {
                 return;
             }

@@ -115,6 +115,37 @@ namespace ET
             return pointValues;
         }
 
+        /// <summary>在合入六维转换前收集直接加成；固定分项归并到一级名称，百分比分项单独保留，六维按总点数记录。</summary>
+        public static Dictionary<int, long> GetDirectAttributes(RoleInfo roleInfo, int[] pointValues, Dictionary<int, long> staticAttrs)
+        {
+            Dictionary<int, long> attributes = new Dictionary<int, long>();
+            foreach (KeyValuePair<int, AttrItemConfig> entry in AttrConfigManager.ForwardMap)
+            {
+                AttrItemConfig config = entry.Value;
+                staticAttrs.TryGetValue(config.BaseAddId_1, out long fixed1);
+                staticAttrs.TryGetValue(config.BaseAddId_2, out long fixed2);
+                attributes[entry.Key] = fixed1 + fixed2;
+                if (config.BaseMulId == 0)
+                {
+                    continue;
+                }
+
+                staticAttrs.TryGetValue(config.BaseMulId, out long percent);
+                attributes[config.BaseMulId] = percent;
+            }
+
+            for (int i = 0; i < pointValues.Length; i++)
+            {
+                attributes[RoleAddPointHelper.PointNumericTypes[i]] = pointValues[i];
+            }
+
+            // 等级直接增加的生命参与飘字；体点数换算的生命不重复显示。
+            int occupationId = RoleAddPointHelper.GetOccupationId(roleInfo);
+            double levelHp = RolePointConvertHelper.CalcRoleHpFixed(roleInfo.Lv, 0, occupationId);
+            attributes[NumericType.HP_Max_10] += NumericConvert.ConfigValueToStored(NumericType.HP_Fixed_11, levelHp);
+            return attributes;
+        }
+
         /// <summary>六维加点转换成攻击/防御/命中等分项（不含体→生命）。</summary>
         public static void MergePointConvertAttrs(int[] pointValues, Dictionary<int, long> dic)
         {

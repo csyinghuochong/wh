@@ -3468,7 +3468,7 @@ namespace ET
 
 	}
 
-// 静态属性重算后发生变化的一级属性；作为 M2C_RoleAttributeChangeNotice 的列表项，不单独发送。
+// 属性变化项；用于 M2C_RoleAttributeChangeNotice 的同步列表或直接加成显示列表，不单独发送。
 	[Message(OuterOpcode.RoleAttributeChangeInfo)]
 	[ProtoContract]
 	public partial class RoleAttributeChangeInfo: Object
@@ -3485,7 +3485,7 @@ namespace ET
 	}
 
 // 地图服 -> 角色自己的客户端：静态属性重算后，一包完成一级属性、装备六维加成和战力同步，不再单独发送战力 M2C_RoleDataUpdate。
-// 一级属性、战力或装备六维加成任一变化即推送；客户端仅在一级属性或战力变化时抛出 View 提示事件，全部不变不推送。
+// 最终属性、直接加成、战力或装备六维加成任一变化即推送；表现层只用DisplayAttributes显示属性飘字，全部不变不推送。
 	[Message(OuterOpcode.M2C_RoleAttributeChangeNotice)]
 	[ProtoContract]
 	public partial class M2C_RoleAttributeChangeNotice: Object, IActorMessage
@@ -3507,6 +3507,9 @@ namespace ET
 
 		[ProtoMember(6)]
 		public int Source { get; set; }
+
+		[ProtoMember(7)]
+		public List<RoleAttributeChangeInfo> DisplayAttributes = new List<RoleAttributeChangeInfo>();
 
 	}
 
