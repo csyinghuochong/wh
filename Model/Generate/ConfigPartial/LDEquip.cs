@@ -244,7 +244,7 @@ namespace ET
         ///    - ParamX3：从第几次附加才加入该组；Num=1 且 ParamX3=2 则永远抽不到
         ///    - ParamX4：组权重。本轮每条剩余属性的权重=该组权重，按权重抽 1 条。0 不进池
         /// </summary>
-        public List<AttributeItem> GetRandomAttribute(int equipId)
+        public List<AttributeItem> GetRandomAttribute(int equipId, bool useAverageAttributes = false)
         {
             List<AttributeItem> result = new List<AttributeItem>();
             LDEquip e = this.Get(equipId);
@@ -295,7 +295,9 @@ namespace ET
                 int idx = RandomHelper.RandomNumber(0, ids.Count);
                 int pickMin = mins[idx];
                 int pickMax = maxs[idx] < pickMin ? pickMin : maxs[idx];
-                int value = RandomHelper.RandomNumber(pickMin, pickMax + 1);
+                int value = useAverageAttributes
+                    ? (int)Math.Floor(((double)pickMin + pickMax) / 2)
+                    : RandomHelper.RandomNumber(pickMin, pickMax + 1);
                 used.Add(ids[idx]);
                 if (value == 0)
                 {
@@ -414,7 +416,9 @@ namespace ET
                 }
                 int pickMin = mins[idx];
                 int pickMax = maxs[idx] < pickMin ? pickMin : maxs[idx];
-                int value = RandomHelper.RandomNumber(pickMin, pickMax + 1);
+                int value = useAverageAttributes
+                    ? (int)Math.Floor(((double)pickMin + pickMax) / 2)
+                    : RandomHelper.RandomNumber(pickMin, pickMax + 1);
                 used.Add(ids[idx]);
                 groupPicked[fromGroup[idx]]++;
                 if (value == 0)
@@ -432,10 +436,11 @@ namespace ET
             return result;
         }
 
-        public List<AttributeItem> GetEquipAttribute(int equipId)
+        /// <summary>生成装备属性；启用平均值时，各属性区间取平均值并向下取整，词条抽取规则不变。</summary>
+        public List<AttributeItem> GetEquipAttribute(int equipId, bool useAverageAttributes = false)
         {
             List<AttributeItem> result = new List<AttributeItem>();
-            result.AddRange(GetRandomAttribute(equipId));
+            result.AddRange(GetRandomAttribute(equipId, useAverageAttributes));
 
             if (!this.EquipAttribute.TryGetValue(equipId, out List<AttributeRandom> fixedList) || fixedList == null)
             {
@@ -449,7 +454,9 @@ namespace ET
                 result.Add(new AttributeItem
                 {
                     AttributeID = fixedList[i].AttributeID,
-                    AttributeValue = RandomHelper.RandomNumber(min, max + 1),
+                    AttributeValue = useAverageAttributes
+                        ? (long)Math.Floor(((double)min + max) / 2)
+                        : RandomHelper.RandomNumber(min, max + 1),
                 });
             }
 
