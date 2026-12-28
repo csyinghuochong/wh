@@ -75,7 +75,7 @@ namespace ET
                 //客户端收到创建Unit之后会请求数据。 不用通知
 
                 // 玩家视野统一比 NPC 名字显示距离多 2 米，转为毫米；实际可见范围按 AOI 格子计算。
-                const int aoiValue = (int)((TaskHelper.NpcShowDistance + 2f) * 1000);
+                int aoiValue = (int)((TaskHelper.NpcShowDistance + 2f) * 1000);
                 float bornRotation;
                 switch (request.SceneType)
 				{
