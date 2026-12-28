@@ -22,8 +22,6 @@ namespace ET
         /// <summary>NPC 任务提示显示距离，单位：米，读取 Global_NPC_Quest_Marker_Distance。</summary>
         public int NpcQuestMarkerDistance;
 
-        /// <summary>NPC 任务提示显示距离，单位：米，读取 Global_NPC_Quest_Marker_Distance。</summary>
-        public int NpcQuestMarkerDistance;
 
         /// <summary>每个邮件页签的最大数量。</summary>
         public int MailMaxNum = 100;
