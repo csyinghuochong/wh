@@ -9288,7 +9288,8 @@ namespace ET
 	}
 
 // 客户端向地图服提交 Task_1 的一个物品或装备子任务。300 按指定 ID 交齐数量，301 按大类和小类选一件，302 按 ID 列表选一件。
-// 三种均校验配置的提交 NPC，不校验距离；成功仅扣除并标记完成，不发奖励。310 只检查持有，不调用此协议。
+// 三种均校验配置的提交 NPC，不校验距离；扣需求量后按 Finish_Destroy_Id 清掉对应背包页该 ID 的全部剩余物品，再标记完成，不发奖励。
+// 310 只检查持有，不调用此协议；配置 Finish_Destroy_Id 时在主任务交付清理，未配置不清理。
 	[ResponseType(nameof(M2C_TaskRequirementCommitResponse))]
 	[Message(OuterOpcode.C2M_TaskRequirementCommitRequest)]
 	[ProtoContract]
@@ -9347,7 +9348,9 @@ namespace ET
 
 	}
 
-// 地图服校验通过后立即按 Interaction_Reward 结算一次公共掉落并消耗一次采集次数。玩家手动拾取入包后才推进任务。
+// 地图服按 Interaction_Reward 的六段配置结算并消耗一次采集次数：第六段 0（留空默认 0）生成公共掉落，1 直接进背包。
+// 奖励段数不是六段或参数非法时记录配置错误，不结算、不消耗次数。
+// 自动进包失败会另推 M2C_TaskRewardBagFull，该奖励不补掉落，仍消耗次数；自动进包成功立即刷新任务，公共掉落拾取后刷新。
 	[Message(OuterOpcode.M2C_TaskGatherResponse)]
 	[ProtoContract]
 	public partial class M2C_TaskGatherResponse: Object, IActorLocationResponse
@@ -9366,6 +9369,22 @@ namespace ET
 
 		[ProtoMember(3)]
 		public List<DropInfo> Drops = new List<DropInfo>();
+
+	}
+
+// 地图服 -> 客户端：击杀或采集的任务奖励选择自动进包，但对应背包放不下时推送。奖励已丢弃，不补公共掉落。
+	[Message(OuterOpcode.M2C_TaskRewardBagFull)]
+	[ProtoContract]
+	public partial class M2C_TaskRewardBagFull: Object, IActorMessage
+	{
+		[ProtoMember(90)]
+		public int RpcId { get; set; }
+
+		[ProtoMember(91)]
+		public int Error { get; set; }
+
+		[ProtoMember(1)]
+		public int BagBelongId { get; set; }
 
 	}
 

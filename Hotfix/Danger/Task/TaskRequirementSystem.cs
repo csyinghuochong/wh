@@ -166,38 +166,82 @@ namespace ET
             return requirement;
         }
 
-        /// <summary>按 类型~ID~数量~状态~万分比 独立抽取，生成公共掉落。查看、拾取沿用同一实例，拾取前不计进度。</summary>
-        private static int CreateInteractionDrops(Unit source, string config, List<DropInfo> gatherDrops = null)
+        /// <summary>六段配置先完整校验再按万分比抽取，避免后一条非法时前面的奖励已发放。</summary>
+        private static bool TryRollInteractionRewards(LDTask_1_Requirement requirement, out List<RewardItem> publicRewards,
+                out List<RewardItem> bagRewards)
         {
-            List<RewardItem> rewards = new List<RewardItem>();
-            foreach (string entry in config.Split('|'))
+            publicRewards = new List<RewardItem>();
+            bagRewards = new List<RewardItem>();
+            List<(RewardItem Reward, int Rate, int AutoBag)> entries = new List<(RewardItem, int, int)>();
+            foreach (string entry in requirement.Interaction_Reward.Split('|'))
             {
                 string[] fields = entry.Split('~', '^');
                 int flags = ItemTradeStatus.None;
-                if (fields.Length != 5 || !int.TryParse(fields[0], out int type) || !int.TryParse(fields[1], out int id)
+                int autoBag = 0;
+                if (fields.Length != 6 || !int.TryParse(fields[0], out int type) || !int.TryParse(fields[1], out int id)
                     || !int.TryParse(fields[2], out int count) || id <= 0 || count <= 0
                     || (fields[3].Length > 0 && !int.TryParse(fields[3], out flags)) || !ItemTradeStatus.CanGrant(flags)
                     || !int.TryParse(fields[4], out int rate) || rate < 0 || rate > 10000
+                    || (fields[5].Length > 0 && !int.TryParse(fields[5], out autoBag)) || autoBag < 0 || autoBag > 1
                     || (type != ItemBigType.Type_Item && type != ItemBigType.Type_Equip)
                     || (type == ItemBigType.Type_Equip && !LDEquipCategory.Instance.Contain(id))
                     || ItemNewHelper.GetToItemLocType(type, id) == ItemLocType.ItemLocMax)
                 {
-                    return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Invalid_Data);
+                    Log.Error($"任务交互奖励配置错误：RequirementId={requirement.Id}，Interaction_Reward={requirement.Interaction_Reward}，每条必须为 类型~ID~数量~状态~概率~自动进包（0/1，末段空按0）。");
+                    return false;
                 }
-                if (rate < 10000 && RandomHelper.RandomNumber(0, 10000) >= rate)
+                entries.Add((new RewardItem { ItemType = type, ItemID = id, ItemNum = count, ItemFlags = flags }, rate, autoBag));
+            }
+
+            foreach (var entry in entries)
+            {
+                if (entry.Rate < 10000 && RandomHelper.RandomNumber(0, 10000) >= entry.Rate)
                 {
                     continue;
                 }
-                rewards.Add(new RewardItem { ItemType = type, ItemID = id, ItemNum = count, ItemFlags = flags });
+                if (entry.AutoBag == 1)
+                {
+                    bagRewards.Add(entry.Reward);
+                    continue;
+                }
+                publicRewards.Add(entry.Reward);
             }
-            if (rewards.Count == 0)
+            return true;
+        }
+
+        /// <summary>0 生成公共掉落，1 直接入触发者背包；容量不足提示后丢弃该条，不补掉落，仍按正常结算消耗采集次数。</summary>
+        private static int SettleInteractionRewards(TaskComponentServer self, Unit source, LDTask_1_Requirement requirement,
+                List<DropInfo> gatherDrops = null)
+        {
+            if (!TryRollInteractionRewards(requirement, out List<RewardItem> publicRewards, out List<RewardItem> bagRewards))
             {
-                return ErrorCode.ERR_Success;
+                return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Invalid_Data);
             }
-            List<DropInfo> drops = DropItemHelper.CreateDropInfos(rewards);
-            if (drops.Count == 0)
+
+            // 公共掉落实例先完整创建并校验，避免已发自动奖励后才因公共掉落配置失败返回错误，导致采集可重试重复发放。
+            List<DropInfo> drops = publicRewards.Count == 0 ? new List<DropInfo>() : DropItemHelper.CreateDropInfos(publicRewards);
+            if (publicRewards.Count > 0 && drops.Count == 0)
             {
                 return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail);
+            }
+
+            Unit player = self.GetParent<Unit>();
+            BagComponentServer bag = player.GetComponent<BagComponentServer>();
+            foreach (RewardItem reward in bagRewards)
+            {
+                if (bag.OnAddItemData(new List<RewardItem> { reward }, $"{ItemGetWay.TaskReward}_{source.ConfigId}"))
+                {
+                    continue;
+                }
+                MessageHelper.SendToClient(player, new M2C_TaskRewardBagFull
+                {
+                    Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Bag_Full),
+                    BagBelongId = (int)ItemNewHelper.GetToItemLocType(reward.ItemType, reward.ItemID),
+                });
+            }
+            if (drops.Count == 0)
+            {
+                return ErrorCode.ERR_Success;
             }
             if (source.Type == UnitType.Monster)
             {
@@ -244,12 +288,12 @@ namespace ET
                     {
                         continue;
                     }
-                    CreateInteractionDrops(monster, requirement.Interaction_Reward);
+                    SettleInteractionRewards(self, monster, requirement);
                 }
             }
         }
 
-        /// <summary>客户端读条结束后发一次采集请求。服务端校验任务、目标、距离和剩余次数后立即结算公共掉落。</summary>
+        /// <summary>客户端读条结束后发一次采集请求。校验通过后按奖励第六段掉落或直接入包；容量不足仍算正常采集并消耗次数。</summary>
         public static int HandleTaskGather(this TaskComponentServer self, C2M_TaskGatherRequest request, M2C_TaskGatherResponse response)
         {
             int error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail);
@@ -272,13 +316,13 @@ namespace ET
             {
                 return error;
             }
-            int result = CreateInteractionDrops(model, requirement.Interaction_Reward, response.Drops);
+            int result = SettleInteractionRewards(self, model, requirement, response.Drops);
             if (result != ErrorCode.ERR_Success)
             {
                 return result;
             }
 
-            // HP 仅为模型共享采集次数。正常结算即消耗一次，概率未命中也计次，不触发伤害或击杀事件。
+            // HP 仅为模型共享采集次数。概率未命中、自动进包失败也计次，不触发伤害或击杀事件。
             response.GatherNumber = ++info.GatherNumber;
             if (info.GatherNumber >= maxGather)
             {
@@ -364,6 +408,12 @@ namespace ET
                     }
                 }
 
+                // 交付扣除和完成销毁分开处理：未配 Finish_Destroy_Id 只扣需求量，配置后清掉对应背包页内该 ID 的全部剩余量。
+                List<RewardItem> destroyItems = TaskHelper.GetTask1DestroyItems(requirement.Finish_Destroy_Id, bag.GetItemByLoc);
+                if (destroyItems.Count > 0 && !bag.OnCostItemData(destroyItems, ItemLocType.ItemLocMax, ItemGetWay.TaskReward))
+                {
+                    return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail);
+                }
                 progress.Progress = count;
                 progress.Completed = true;
                 progress.SubmittedItemId = id;

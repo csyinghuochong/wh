@@ -74,7 +74,8 @@ namespace ET
                 //注册消息机制的ID,可以通过消息ID让其他玩家对自己进行消息发送
                 //客户端收到创建Unit之后会请求数据。 不用通知
 
-                int aoiValue = 0;
+                // 玩家视野统一比 NPC 名字显示距离多 2 米，转为毫米；实际可见范围按 AOI 格子计算。
+                const int aoiValue = (int)((TaskHelper.NpcShowDistance + 2f) * 1000);
                 float bornRotation;
                 switch (request.SceneType)
 				{
@@ -99,8 +100,6 @@ namespace ET
                             unit.Rotation = Quaternion.Euler(0, bornRotation, 0);
                         }
 
-						aoiValue = (CommonHelper.IsInnerNet() ? 100 : 10) * 1000;
-
 						break;
                     case MapTypeEnum.Battle:
 						//int todayCamp = numericComponent.GetAsInt(NumericType.Numeric_Error);
@@ -113,7 +112,6 @@ namespace ET
 						int startIndex = todayCamp == 1 ? 0 : 3;
 						unit.Position = ldScene.GetBornPos(out bornRotation);
 						unit.Rotation = Quaternion.Euler(0, bornRotation, 0);
-						aoiValue = 9 * 1000;
                         break;
                     case MapTypeEnum.TeamDungeon:
                     case MapTypeEnum.Home:
@@ -123,15 +121,11 @@ namespace ET
 						unit.Position = ldScene.GetBornPos(out bornRotation);
                         unit.Rotation = Quaternion.Euler(0, bornRotation, 0);
 
-						aoiValue = 9 * 1000;
-
                         break;
 
 					case (int)MapTypeEnum.MainCityScene:
 						ldScene = LDSceneCategory.Instance.Get(SceneConfigHelper.MainCityID());
 						numericComponent = unit.GetComponent<NumericComponent>();
-
-                        aoiValue = (CommonHelper.IsInnerNet() ? 400 : 10) * 1000;
 
                         // 登录入口参数为 1 时恢复主城下线位置；副本返回等普通回城使用 Scene 出生点。
                         if (request.ParamInfo == "1")
