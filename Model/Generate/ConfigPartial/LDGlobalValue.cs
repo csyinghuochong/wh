@@ -22,7 +22,6 @@ namespace ET
         /// <summary>NPC 任务提示显示距离，单位：米，读取 Global_NPC_Quest_Marker_Distance。</summary>
         public int NpcQuestMarkerDistance;
 
-
         /// <summary>每个邮件页签的最大数量。</summary>
         public int MailMaxNum = 100;
 
@@ -69,8 +68,6 @@ namespace ET
 
         private void ParseBaseData()
         {
-            this.NpcQuestMarkerDistance = this.GetInt(GlobalValueKey.Global_NPC_Quest_Marker_Distance);
-
             this.NpcQuestMarkerDistance = this.GetInt(GlobalValueKey.Global_NPC_Quest_Marker_Distance);
 
             this.NewRoleLv = this.ContainKey(GlobalValueKey.Global_New_Role_Lv)

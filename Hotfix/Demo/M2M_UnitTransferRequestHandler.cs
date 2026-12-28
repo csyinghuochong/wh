@@ -74,7 +74,7 @@ namespace ET
                 //注册消息机制的ID,可以通过消息ID让其他玩家对自己进行消息发送
                 //客户端收到创建Unit之后会请求数据。 不用通知
 
-                // 玩家视野统一比 NPC 名字显示距离多 2 米，转为毫米；实际可见范围按 AOI 格子计算。
+                // 玩家视野读取全局 NPC 任务提示距离并增加 2 米，转为毫米；实际可见范围按 AOI 格子计算。
                 int aoiValue = (int)((TaskHelper.NpcShowDistance + 2f) * 1000);
                 float bornRotation;
                 switch (request.SceneType)
