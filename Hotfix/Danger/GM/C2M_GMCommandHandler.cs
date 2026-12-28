@@ -69,6 +69,25 @@ namespace ET
                     return;
                 }
 
+                if (message.GMMsg == "clearitem#")
+                {
+                    if (unit.Type != UnitType.Player)
+                    {
+                        return;
+                    }
+
+                    // 只删除常规背包页的道具（含未穿戴装备），沿用批量扣除同步；不清理其他背包页或角色数据。
+                    BagComponentServer bag = unit.GetComponent<BagComponentServer>();
+                    List<long> itemIds = bag.GetItemByLoc(ItemLocType.ItemLocBag).Select(item => item.BagInfoID).ToList();
+                    if (itemIds.Count == 0 || !bag.OnCostItemData(itemIds, ItemLocType.ItemLocBag))
+                    {
+                        return;
+                    }
+
+                    await DBHelper.SaveComponentCache(UnitZoneHelper.GetHomeZone(unit), unit.Id, bag);
+                    return;
+                }
+
                 if (message.GMMsg == "fillbag#")
                 {
                     if (unit.Type != UnitType.Player)
