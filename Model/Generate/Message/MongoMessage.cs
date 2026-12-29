@@ -3,6 +3,7 @@ using ProtoBuf;
 using System.Collections.Generic;
 namespace ET
 {
+// 框架保留的跨 Actor 实体查询响应，返回查询到的 Entity；与 ObjectQueryRequest 配套保留。
 	[Message(MongoOpcode.ObjectQueryResponse)]
 	[ProtoContract]
 	public partial class ObjectQueryResponse: Object, IActorResponse

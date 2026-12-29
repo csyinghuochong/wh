@@ -506,7 +506,6 @@ namespace ET
             //        return;
             //    }
             //}
-            //self.PetFubenInfos.Add(new PetFubenInfo() { PetFubenId = petfubenId, Star = star, Reward = 0 });
         }
 
 

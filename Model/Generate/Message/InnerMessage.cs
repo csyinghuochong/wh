@@ -3,6 +3,7 @@ using ProtoBuf;
 using System.Collections.Generic;
 namespace ET
 {
+// 框架保留的跨 Actor 实体查询请求；当前工程未发现调用入口及 Handler，保留原字段。
 	[ResponseType(nameof(ObjectQueryResponse))]
 	[Message(InnerOpcode.ObjectQueryRequest)]
 	[ProtoContract]
@@ -189,46 +190,6 @@ namespace ET
 
 		[ProtoMember(13)]
 		public int TodayCreateRole { get; set; }
-
-	}
-
-	[ResponseType(nameof(R2Other_SaveAccount))]
-	[Message(InnerOpcode.Other2R_SaveAccount)]
-	[ProtoContract]
-	public partial class Other2R_SaveAccount: Object, IActorRequest
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(93)]
-		public long ActorId { get; set; }
-
-		[ProtoMember(1)]
-		public string AccountName { get; set; }
-
-		[ProtoMember(2)]
-		public string Password { get; set; }
-
-		[ProtoMember(3)]
-		public PlayerInfo PlayerInfo { get; set; }
-
-		[ProtoMember(4)]
-		public long AccountId { get; set; }
-
-	}
-
-	[Message(InnerOpcode.R2Other_SaveAccount)]
-	[ProtoContract]
-	public partial class R2Other_SaveAccount: Object, IActorResponse
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(91)]
-		public int Error { get; set; }
-
-		[ProtoMember(92)]
-		public string Message { get; set; }
 
 	}
 
@@ -535,40 +496,6 @@ namespace ET
 
 		[ProtoMember(92)]
 		public string Message { get; set; }
-
-	}
-
-	[ResponseType(nameof(Q2A_EnterQueue))]
-	[Message(InnerOpcode.A2Q_EnterQueue)]
-	[ProtoContract]
-	public partial class A2Q_EnterQueue: Object, IActorRequest
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(1)]
-		public long AccountId { get; set; }
-
-		[ProtoMember(2)]
-		public string Token { get; set; }
-
-	}
-
-	[Message(InnerOpcode.Q2A_EnterQueue)]
-	[ProtoContract]
-	public partial class Q2A_EnterQueue: Object, IActorResponse
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(91)]
-		public int Error { get; set; }
-
-		[ProtoMember(92)]
-		public string Message { get; set; }
-
-		[ProtoMember(1)]
-		public int QueueNumber { get; set; }
 
 	}
 
@@ -3012,41 +2939,6 @@ namespace ET
 
 		[ProtoMember(2)]
 		public long FubenInstanceId { get; set; }
-
-	}
-
-//捐献
-	[ResponseType(nameof(U2M_DonationResponse))]
-	[Message(InnerOpcode.M2U_DonationRequest)]
-	[ProtoContract]
-	public partial class M2U_DonationRequest: Object, IActorRequest
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(93)]
-		public long ActorId { get; set; }
-
-		[ProtoMember(3)]
-		public RankingInfo RankingInfo { get; set; }
-
-	}
-
-	[Message(InnerOpcode.U2M_DonationResponse)]
-	[ProtoContract]
-	public partial class U2M_DonationResponse: Object, IActorResponse
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(91)]
-		public int Error { get; set; }
-
-		[ProtoMember(92)]
-		public string Message { get; set; }
-
-		[ProtoMember(1)]
-		public int RankId { get; set; }
 
 	}
 

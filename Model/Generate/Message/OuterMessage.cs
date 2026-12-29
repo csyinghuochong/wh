@@ -1387,6 +1387,7 @@ namespace ET
 	{
 	}
 
+// 控制端 -> 网关：管理员执行服务器热重载等控制命令，服务端校验管理员账号后转交 GMCommonRequest 事件。
 	[ResponseType(nameof(G2C_Reload))]
 	[Message(OuterOpcode.C2G_Reload)]
 	[ProtoContract]
@@ -1409,6 +1410,7 @@ namespace ET
 
 	}
 
+// 网关 -> 控制端：确认控制命令已提交至服务端事件处理。
 	[Message(OuterOpcode.G2C_Reload)]
 	[ProtoContract]
 	public partial class G2C_Reload: Object, IResponse
@@ -2483,44 +2485,6 @@ namespace ET
 
 	}
 
-	[ResponseType(nameof(G2C_ExitGameGate))]
-	[Message(OuterOpcode.C2G_ExitGameGate)]
-	[ProtoContract]
-	public partial class C2G_ExitGameGate: Object, IRequest
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(1)]
-		public string Key { get; set; }
-
-		[ProtoMember(2)]
-		public long RoleId { get; set; }
-
-		[ProtoMember(3)]
-		public long Account { get; set; }
-
-	}
-
-	[Message(OuterOpcode.G2C_ExitGameGate)]
-	[ProtoContract]
-	public partial class G2C_ExitGameGate: Object, IResponse
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(91)]
-		public int Error { get; set; }
-
-		[ProtoMember(92)]
-		public string Message { get; set; }
-
-// 自己的unit id
-		[ProtoMember(1)]
-		public long PlayerId { get; set; }
-
-	}
-
 // 地图服 -> 本场客户端：双方积分、击杀及全部旗点的完整快照，不受 AOI 限制。
 // 玩家正式入场时发送给本人；积分、旗点增删、进度、归属或阵营击杀数变化时广播，Flags 替换客户端旧列表。
 	[Message(OuterOpcode.M2C_BattleInfoResult)]
@@ -2801,44 +2765,6 @@ namespace ET
 	[Message(OuterOpcode.R2C_IOSPayVerifyResponse)]
 	[ProtoContract]
 	public partial class R2C_IOSPayVerifyResponse: Object, IRechargeActorResponse
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(91)]
-		public int Error { get; set; }
-
-		[ProtoMember(92)]
-		public string Message { get; set; }
-
-	}
-
-	[ResponseType(nameof(R2C_PhoneBinging))]
-//手机号绑定
-	[Message(OuterOpcode.C2R_PhoneBinging)]
-	[ProtoContract]
-	public partial class C2R_PhoneBinging: Object, IRequest
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(1)]
-		public string PhoneNumber { get; set; }
-
-		[ProtoMember(2)]
-		public long AccountId { get; set; }
-
-		[ProtoMember(3)]
-		public string Account { get; set; }
-
-		[ProtoMember(4)]
-		public string Password { get; set; }
-
-	}
-
-	[Message(OuterOpcode.R2C_PhoneBinging)]
-	[ProtoContract]
-	public partial class R2C_PhoneBinging: Object, IResponse
 	{
 		[ProtoMember(90)]
 		public int RpcId { get; set; }
@@ -3262,18 +3188,6 @@ namespace ET
 
 	}
 
-	[Message(OuterOpcode.SoloResultInfo)]
-	[ProtoContract]
-	public partial class SoloResultInfo: Object
-	{
-		[ProtoMember(3)]
-		public int WinTime { get; set; }
-
-		[ProtoMember(4)]
-		public int FailTime { get; set; }
-
-	}
-
 	[Message(OuterOpcode.SoloMatchInfo)]
 	[ProtoContract]
 	public partial class SoloMatchInfo: Object
@@ -3569,120 +3483,6 @@ namespace ET
 
 	}
 
-	[ResponseType(nameof(R2C_TikTokVerifyUser))]
-	[Message(OuterOpcode.C2R_TikTokVerifyUser)]
-	[ProtoContract]
-	public partial class C2R_TikTokVerifyUser: Object, IRequest
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(1)]
-		public string access_token { get; set; }
-
-		[ProtoMember(2)]
-		public string sdk_open_id { get; set; }
-
-		[ProtoMember(3)]
-		public int age_type { get; set; }
-
-	}
-
-	[Message(OuterOpcode.R2C_TikTokVerifyUser)]
-	[ProtoContract]
-	public partial class R2C_TikTokVerifyUser: Object, IResponse
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(91)]
-		public int Error { get; set; }
-
-		[ProtoMember(92)]
-		public string Message { get; set; }
-
-		[ProtoMember(1)]
-		public string sdk_open_id { get; set; }
-
-		[ProtoMember(2)]
-		public int age_type { get; set; }
-
-	}
-
-	[ResponseType(nameof(A2C_QuDaoCheckUserInfor))]
-	[Message(OuterOpcode.C2A_QuDaoCheckUserInfor)]
-	[ProtoContract]
-	public partial class C2A_QuDaoCheckUserInfor: Object, IRequest
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(2)]
-		public string token { get; set; }
-
-		[ProtoMember(3)]
-		public string uid { get; set; }
-
-		[ProtoMember(4)]
-		public string product_code { get; set; }
-
-		[ProtoMember(5)]
-		public string channel_code { get; set; }
-
-	}
-
-	[Message(OuterOpcode.A2C_QuDaoCheckUserInfor)]
-	[ProtoContract]
-	public partial class A2C_QuDaoCheckUserInfor: Object, IResponse
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(91)]
-		public int Error { get; set; }
-
-		[ProtoMember(92)]
-		public string Message { get; set; }
-
-	}
-
-	[ResponseType(nameof(R2C_TapTapAuther))]
-	[Message(OuterOpcode.C2R_TapTapAuther)]
-	[ProtoContract]
-	public partial class C2R_TapTapAuther: Object, IRequest
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(1)]
-		public string Account { get; set; }
-
-		[ProtoMember(2)]
-		public string Password { get; set; }
-
-		[ProtoMember(3)]
-		public int LoginType { get; set; }
-
-		[ProtoMember(4)]
-		public int age_type { get; set; }
-
-	}
-
-	[Message(OuterOpcode.R2C_TapTapAuther)]
-	[ProtoContract]
-	public partial class R2C_TapTapAuther: Object, IResponse
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(91)]
-		public int Error { get; set; }
-
-		[ProtoMember(92)]
-		public string Message { get; set; }
-
-	}
-
 	[Message(OuterOpcode.RankingTrialInfo)]
 	[ProtoContract]
 	public partial class RankingTrialInfo: Object
@@ -3788,52 +3588,6 @@ namespace ET
 
 		[ProtoMember(3)]
 		public string OtherName { get; set; }
-
-	}
-
-	[ResponseType(nameof(R2C_TikTokGetOpenId))]
-	[Message(OuterOpcode.C2R_TikTokGetOpenId)]
-	[ProtoContract]
-	public partial class C2R_TikTokGetOpenId: Object, IRequest
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(1)]
-		public string AuthCode { get; set; }
-
-		[ProtoMember(2)]
-		public string ClientToken { get; set; }
-
-		[ProtoMember(3)]
-		public string AccessToken { get; set; }
-
-		[ProtoMember(4)]
-		public string OpenId { get; set; }
-
-	}
-
-	[Message(OuterOpcode.R2C_TikTokGetOpenId)]
-	[ProtoContract]
-	public partial class R2C_TikTokGetOpenId: Object, IResponse
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(91)]
-		public int Error { get; set; }
-
-		[ProtoMember(92)]
-		public string Message { get; set; }
-
-		[ProtoMember(1)]
-		public int age_type { get; set; }
-
-		[ProtoMember(2)]
-		public string sdk_open_id { get; set; }
-
-		[ProtoMember(3)]
-		public string access_token { get; set; }
 
 	}
 
@@ -5834,21 +5588,6 @@ namespace ET
 
 		[ProtoMember(1)]
 		public PetInfo PetInfo { get; set; }
-
-	}
-
-	[Message(OuterOpcode.PetFubenInfo)]
-	[ProtoContract]
-	public partial class PetFubenInfo: Object
-	{
-		[ProtoMember(1)]
-		public int PetFubenId { get; set; }
-
-		[ProtoMember(2)]
-		public int Star { get; set; }
-
-		[ProtoMember(3)]
-		public int Reward { get; set; }
 
 	}
 
@@ -8089,21 +7828,6 @@ namespace ET
 
 	}
 
-	[Message(OuterOpcode.M2C_UnionRaceInfoResult)]
-	[ProtoContract]
-	public partial class M2C_UnionRaceInfoResult: Object, IActorMessage
-	{
-		[ProtoMember(1)]
-		public long ActorId { get; set; }
-
-		[ProtoMember(2)]
-		public long UnitId { get; set; }
-
-		[ProtoMember(5)]
-		public int SceneType { get; set; }
-
-	}
-
 //设置是否接受公会邀请
 	[ResponseType(nameof(M2C_UnionInviteRefuseResponse))]
 	[Message(OuterOpcode.C2M_UnionInviteRefuseRequest)]
@@ -8704,21 +8428,6 @@ namespace ET
 
 		[ProtoMember(92)]
 		public string Message { get; set; }
-
-	}
-
-	[Message(OuterOpcode.ChatUnitInfo)]
-	[ProtoContract]
-	public partial class ChatUnitInfo: Object
-	{
-		[ProtoMember(1)]
-		public long UserId { get; set; }
-
-		[ProtoMember(2)]
-		public long UnionId { get; set; }
-
-		[ProtoMember(6)]
-		public long GateSessionActorId { get; set; }
 
 	}
 
@@ -10040,34 +9749,6 @@ namespace ET
 
 	}
 
-	[Message(OuterOpcode.C2M_CreateSpiling)]
-	[ProtoContract]
-	public partial class C2M_CreateSpiling: Object, IActorLocationMessage
-	{
-		[ProtoMember(2)]
-		public float X { get; set; }
-
-		[ProtoMember(3)]
-		public float Y { get; set; }
-
-		[ProtoMember(4)]
-		public float Z { get; set; }
-
-//所归属的父实体id
-		[ProtoMember(5)]
-		public long ParentUnitId { get; set; }
-
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(93)]
-		public long ActorId { get; set; }
-
-		[ProtoMember(94)]
-		public long Id { get; set; }
-
-	}
-
 	[Message(OuterOpcode.M2C_UnitNumericUpdate)]
 	[ProtoContract]
 	public partial class M2C_UnitNumericUpdate: Object, IActorMessage
@@ -10098,30 +9779,6 @@ namespace ET
 
 		[ProtoMember(6)]
 		public long AttackId { get; set; }
-
-	}
-
-	[Message(OuterOpcode.M2C_SyncUnitPos)]
-	[ProtoContract]
-	public partial class M2C_SyncUnitPos: Object, IActorMessage
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(93)]
-		public long ActorId { get; set; }
-
-		[ProtoMember(94)]
-		public long UnitId { get; set; }
-
-		[ProtoMember(2)]
-		public float PosX { get; set; }
-
-		[ProtoMember(3)]
-		public float PosY { get; set; }
-
-		[ProtoMember(4)]
-		public float PosZ { get; set; }
 
 	}
 
@@ -10212,27 +9869,6 @@ namespace ET
 
 	}
 
-	[Message(OuterOpcode.NpcInfo)]
-	[ProtoContract]
-	public partial class NpcInfo: Object
-	{
-		[ProtoMember(1)]
-		public long UnitId { get; set; }
-
-		[ProtoMember(2)]
-		public int NpcID { get; set; }
-
-		[ProtoMember(5)]
-		public float X { get; set; }
-
-		[ProtoMember(6)]
-		public float Y { get; set; }
-
-		[ProtoMember(7)]
-		public float Z { get; set; }
-
-	}
-
 // 吟唱同步（开箱动作暂仍走此协议）。Buff 加的状态不走这里，客户端/服务器各自 StateTypeAdd/Remove。
 	[Message(OuterOpcode.C2M_SingingUpdate)]
 	[ProtoContract]
@@ -10282,39 +9918,6 @@ namespace ET
 
 		[ProtoMember(5)]
 		public string StateValue { get; set; }
-
-	}
-
-	[Message(OuterOpcode.UnitBuffInfo)]
-	[ProtoContract]
-	public partial class UnitBuffInfo: Object
-	{
-		[ProtoMember(1)]
-		public int BuffID { get; set; }
-
-		[ProtoMember(2)]
-		public long UnitIdBelongTo { get; set; }
-
-		[ProtoMember(4)]
-		public int BuffOperateType { get; set; }
-
-		[ProtoMember(5)]
-		public List<float> TargetPostion = new List<float>();
-
-		[ProtoMember(6)]
-		public long BuffEndTime { get; set; }
-
-		[ProtoMember(7)]
-		public string Spellcaster { get; set; }
-
-		[ProtoMember(8)]
-		public int UnitType { get; set; }
-
-		[ProtoMember(9)]
-		public int UnitConfigId { get; set; }
-
-		[ProtoMember(10)]
-		public int SkillId { get; set; }
 
 	}
 
@@ -10667,41 +10270,6 @@ namespace ET
 	[Message(OuterOpcode.M2C_SkillSet)]
 	[ProtoContract]
 	public partial class M2C_SkillSet: Object, IActorLocationResponse
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(91)]
-		public string Message { get; set; }
-
-		[ProtoMember(92)]
-		public int Error { get; set; }
-
-	}
-
-	[ResponseType(nameof(M2C_SkillOperation))]
-//技能操作
-	[Message(OuterOpcode.C2M_SkillOperation)]
-	[ProtoContract]
-	public partial class C2M_SkillOperation: Object, IActorLocationRequest
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(1)]
-		public int SkillID { get; set; }
-
-		[ProtoMember(3)]
-		public int OperationType { get; set; }
-
-		[ProtoMember(4)]
-		public string OperationValue { get; set; }
-
-	}
-
-	[Message(OuterOpcode.M2C_SkillOperation)]
-	[ProtoContract]
-	public partial class M2C_SkillOperation: Object, IActorLocationResponse
 	{
 		[ProtoMember(90)]
 		public int RpcId { get; set; }
@@ -12083,21 +11651,6 @@ namespace ET
 
 //Friend end####################################################
 //Marquee跑马灯 begin####################################################
-	[Message(OuterOpcode.M2C_NoticeMessage)]
-	[ProtoContract]
-	public partial class M2C_NoticeMessage: Object, IActorMessage
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(93)]
-		public long ActorId { get; set; }
-
-		[ProtoMember(2)]
-		public int NoticeType { get; set; }
-
-	}
-
 	[Message(OuterOpcode.M2C_MarqueeMessage)]
 	[ProtoContract]
 	public partial class M2C_MarqueeMessage: Object, IActorMessage
