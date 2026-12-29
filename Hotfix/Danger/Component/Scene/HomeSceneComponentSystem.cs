@@ -79,6 +79,8 @@ namespace ET
                 MapComponent mapComponent = fubnescene.GetComponent<MapComponent>();
                 mapComponent.SetMapInfo((int)MapTypeEnum.Home, homesceneid, 0);
                 mapComponent.NavMeshId = LDSceneCategory.Instance.Get(homesceneid).GetNavMeshId();
+                // 家园实例先创建场景配置单位，再加载玩家的种植和养殖单位。
+                SceneCreatureHelp.CreateSceneRole(fubnescene, homesceneid);
                 await self.CreateHomeUnit(fubnescene, masterid, unitid);
                 TransferHelper.NoticeFubenCenter(fubnescene, 1).Coroutine();
                 self.HomeFubens.Add(masterid, fubenInstanceId);
