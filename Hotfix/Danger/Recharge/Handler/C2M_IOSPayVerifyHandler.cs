@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 
 namespace ET
@@ -94,37 +93,4 @@ namespace ET
         public int status { get; set; }
     }
 
-    /// <summary>
-    /// 已经废弃了，
-    /// </summary>
-    [ActorMessageHandler]
-    public class C2M_IOSPayVerifyHandler : AMActorLocationRpcHandler<Unit, C2M_IOSPayVerifyRequest, M2C_IOSPayVerifyResponse>
-    {
-       
-        protected override async ETTask Run(Unit unit, C2M_IOSPayVerifyRequest request, M2C_IOSPayVerifyResponse response, Action reply)
-        {
-            //发送支付数据做验证
-            Log.Warning($"IOS充值回调,收到支付请求消息:  {unit.Id}");
-
-            //携程锁
-            using (await CoroutineLockComponent.Instance.Wait(CoroutineLockType.Recharge, unit.Id))
-            {
-                long rechareId = DBHelper.GetRechargeCenter();
-
-                RoleInfoComponentServer roleInfoComponentServer = unit.GetComponent<RoleInfoComponentServer>();
-                R2M_RechargeResponse r2M_RechargeResponse = (R2M_RechargeResponse)await ActorMessageSenderComponent.Instance.Call(rechareId, new M2R_RechargeRequest()
-                {
-                    Zone = UnitZoneHelper.GetHomeZone(unit),
-                    PayType = PayWayEnum.IOSPay,
-                    UnitId = unit.Id,
-                    payMessage = request.payMessage,
-                    UnitName = roleInfoComponentServer.RoleInfo.Name,
-                    Account = roleInfoComponentServer.Account,
-                    RechargeType = request.RechargeType,
-                });
-            }
-            reply();
-            await ETTask.CompletedTask;
-        }
-    }
 }

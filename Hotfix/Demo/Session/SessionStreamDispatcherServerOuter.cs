@@ -286,11 +286,6 @@ namespace ET
 						}
 						else if (actorRequest is ISoloActorRequest iSoloActorRequest)
 						{
-                            if (actorRequest is C2S_SoloMyInfoRequest infoRequest)
-							{ 
-								infoRequest.ActorId = player.UnitId;
-                            }
-
 							long soloServerID = player.SoloServerID;
                             response = await ActorMessageSenderComponent.Instance.Call(soloServerID, iSoloActorRequest);
 						}

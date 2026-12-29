@@ -2142,44 +2142,6 @@ namespace ET
 
 	}
 
-//GM数据
-	[ResponseType(nameof(R2C_GMInfoResponse))]
-	[Message(OuterOpcode.C2R_GMInfoRequest)]
-	[ProtoContract]
-	public partial class C2R_GMInfoRequest: Object, IRequest
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(93)]
-		public long ActorId { get; set; }
-
-		[ProtoMember(1)]
-		public string Account { get; set; }
-
-	}
-
-	[Message(OuterOpcode.R2C_GMInfoResponse)]
-	[ProtoContract]
-	public partial class R2C_GMInfoResponse: Object, IResponse
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(91)]
-		public int Error { get; set; }
-
-		[ProtoMember(92)]
-		public string Message { get; set; }
-
-		[ProtoMember(1)]
-		public int OnLineNumber { get; set; }
-
-		[ProtoMember(2)]
-		public int OnLineRobot { get; set; }
-
-	}
-
 //GM后台指令
 	[ResponseType(nameof(R2C_GMCommonResponse))]
 	[Message(OuterOpcode.C2R_GMCommonRequest)]
@@ -2212,37 +2174,6 @@ namespace ET
 
 		[ProtoMember(92)]
 		public string Message { get; set; }
-
-	}
-
-	[ResponseType(nameof(R2C_DBServerInfoResponse))]
-	[Message(OuterOpcode.C2R_DBServerInfoRequest)]
-	[ProtoContract]
-	public partial class C2R_DBServerInfoRequest: Object, IRankActorRequest
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(93)]
-		public long ActorId { get; set; }
-
-	}
-
-	[Message(OuterOpcode.R2C_DBServerInfoResponse)]
-	[ProtoContract]
-	public partial class R2C_DBServerInfoResponse: Object, IRankActorResponse
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(91)]
-		public int Error { get; set; }
-
-		[ProtoMember(92)]
-		public string Message { get; set; }
-
-		[ProtoMember(1)]
-		public ServerInfo ServerInfo { get; set; }
 
 	}
 
@@ -2453,38 +2384,6 @@ namespace ET
 
 	}
 
-	[ResponseType(nameof(M2C_GemHeChengQuickResponse))]
-//宝石一键合成
-	[Message(OuterOpcode.C2M_GemHeChengQuickRequest)]
-	[ProtoContract]
-	public partial class C2M_GemHeChengQuickRequest: Object, IActorLocationRequest
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(93)]
-		public long ActorId { get; set; }
-
-		[ProtoMember(1)]
-		public int LocType { get; set; }
-
-	}
-
-	[Message(OuterOpcode.M2C_GemHeChengQuickResponse)]
-	[ProtoContract]
-	public partial class M2C_GemHeChengQuickResponse: Object, IActorLocationResponse
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(91)]
-		public int Error { get; set; }
-
-		[ProtoMember(92)]
-		public string Message { get; set; }
-
-	}
-
 // 地图服 -> 本场客户端：双方积分、击杀及全部旗点的完整快照，不受 AOI 限制。
 // 玩家正式入场时发送给本人；积分、旗点增删、进度、归属或阵营击杀数变化时广播，Flags 替换客户端旧列表。
 	[Message(OuterOpcode.M2C_BattleInfoResult)]
@@ -2517,186 +2416,6 @@ namespace ET
 
 		[ProtoMember(9)]
 		public long LeftTimeMs { get; set; }
-
-	}
-
-//试炼副本结束
-	[ResponseType(nameof(M2C_TrialDungeonFinishResponse))]
-	[Message(OuterOpcode.C2M_TrialDungeonFinishRequest)]
-	[ProtoContract]
-	public partial class C2M_TrialDungeonFinishRequest: Object, IActorLocationRequest
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-	}
-
-	[Message(OuterOpcode.M2C_TrialDungeonFinishResponse)]
-	[ProtoContract]
-	public partial class M2C_TrialDungeonFinishResponse: Object, IActorLocationResponse
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(91)]
-		public int Error { get; set; }
-
-		[ProtoMember(92)]
-		public string Message { get; set; }
-
-		[ProtoMember(1)]
-		public int CombatResult { get; set; }
-
-	}
-
-//试炼副本开始
-	[ResponseType(nameof(M2C_TrialDungeonBeginResponse))]
-	[Message(OuterOpcode.C2M_TrialDungeonBeginRequest)]
-	[ProtoContract]
-	public partial class C2M_TrialDungeonBeginRequest: Object, IActorLocationRequest
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-	}
-
-	[Message(OuterOpcode.M2C_TrialDungeonBeginResponse)]
-	[ProtoContract]
-	public partial class M2C_TrialDungeonBeginResponse: Object, IActorLocationResponse
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(91)]
-		public int Error { get; set; }
-
-		[ProtoMember(92)]
-		public string Message { get; set; }
-
-	}
-
-	[ResponseType(nameof(M2C_TowerFightBeginResponse))]
-//挑战之地开始战斗
-	[Message(OuterOpcode.C2M_TowerFightBeginRequest)]
-	[ProtoContract]
-	public partial class C2M_TowerFightBeginRequest: Object, IActorLocationRequest
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(93)]
-		public long ActorId { get; set; }
-
-		[ProtoMember(94)]
-		public int SceneType { get; set; }
-
-	}
-
-	[Message(OuterOpcode.M2C_TowerFightBeginResponse)]
-	[ProtoContract]
-	public partial class M2C_TowerFightBeginResponse: Object, IActorLocationResponse
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(91)]
-		public int Error { get; set; }
-
-		[ProtoMember(92)]
-		public string Message { get; set; }
-
-	}
-
-	[ResponseType(nameof(M2C_TowerExitResponse))]
-	[Message(OuterOpcode.C2M_TowerExitRequest)]
-	[ProtoContract]
-	public partial class C2M_TowerExitRequest: Object, IActorLocationRequest
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(93)]
-		public long ActorId { get; set; }
-
-	}
-
-	[Message(OuterOpcode.M2C_TowerExitResponse)]
-	[ProtoContract]
-	public partial class M2C_TowerExitResponse: Object, IActorLocationResponse
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(91)]
-		public int Error { get; set; }
-
-		[ProtoMember(92)]
-		public string Message { get; set; }
-
-	}
-
-	[ResponseType(nameof(M2C_IOSPayVerifyResponse))]
-	[Message(OuterOpcode.C2M_IOSPayVerifyRequest)]
-	[ProtoContract]
-	public partial class C2M_IOSPayVerifyRequest: Object, IActorLocationRequest
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(93)]
-		public long ActorId { get; set; }
-
-		[ProtoMember(2)]
-		public string payMessage { get; set; }
-
-		[ProtoMember(3)]
-		public int RechargeType { get; set; }
-
-	}
-
-	[Message(OuterOpcode.M2C_IOSPayVerifyResponse)]
-	[ProtoContract]
-	public partial class M2C_IOSPayVerifyResponse: Object, IActorLocationResponse
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(91)]
-		public int Error { get; set; }
-
-		[ProtoMember(92)]
-		public string Message { get; set; }
-
-	}
-
-	[ResponseType(nameof(M2C_ShareSucessResponse))]
-	[Message(OuterOpcode.C2M_ShareSucessRequest)]
-	[ProtoContract]
-	public partial class C2M_ShareSucessRequest: Object, IActorLocationRequest
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(93)]
-		public long ActorId { get; set; }
-
-		[ProtoMember(1)]
-		public int ShareType { get; set; }
-
-	}
-
-	[Message(OuterOpcode.M2C_ShareSucessResponse)]
-	[ProtoContract]
-	public partial class M2C_ShareSucessResponse: Object, IActorLocationResponse
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(91)]
-		public int Error { get; set; }
-
-		[ProtoMember(92)]
-		public string Message { get; set; }
 
 	}
 
@@ -2777,40 +2496,6 @@ namespace ET
 
 	}
 
-	[ResponseType(nameof(A2C_ActivityInfoResponse))]
-	[Message(OuterOpcode.C2A_ActivityInfoRequest)]
-	[ProtoContract]
-	public partial class C2A_ActivityInfoRequest: Object, IActivityActorRequest
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(93)]
-		public long ActorId { get; set; }
-
-		[ProtoMember(1)]
-		public int ActivityType { get; set; }
-
-	}
-
-	[Message(OuterOpcode.A2C_ActivityInfoResponse)]
-	[ProtoContract]
-	public partial class A2C_ActivityInfoResponse: Object, IActivityActorResponse
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(91)]
-		public int Error { get; set; }
-
-		[ProtoMember(92)]
-		public string Message { get; set; }
-
-		[ProtoMember(1)]
-		public string ActivityContent { get; set; }
-
-	}
-
 //激活称号
 	[ResponseType(nameof(M2C_TitleUseResponse))]
 	[Message(OuterOpcode.C2M_TitleUseRequest)]
@@ -2874,105 +2559,6 @@ namespace ET
 
 	}
 
-	[ResponseType(nameof(Popularize2C_ListResponse))]
-//我的推广列表
-	[Message(OuterOpcode.C2Popularize_ListRequest)]
-	[ProtoContract]
-	public partial class C2Popularize_ListRequest: Object, IPopularizeActorRequest
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(93)]
-		public long ActorId { get; set; }
-
-	}
-
-	[Message(OuterOpcode.Popularize2C_ListResponse)]
-	[ProtoContract]
-	public partial class Popularize2C_ListResponse: Object, IPopularizeActorResponse
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(91)]
-		public string Message { get; set; }
-
-		[ProtoMember(92)]
-		public int Error { get; set; }
-
-		[ProtoMember(1)]
-		public long PopularizeCode { get; set; }
-
-		[ProtoMember(2)]
-		public long BePopularizeId { get; set; }
-
-		[ProtoMember(3)]
-		public List<PopularizeInfo> MyPopularizeList = new List<PopularizeInfo>();
-
-	}
-
-	[ResponseType(nameof(Popularize2C_RewardResponse))]
-//我的推广奖励
-	[Message(OuterOpcode.C2Popularize_RewardRequest)]
-	[ProtoContract]
-	public partial class C2Popularize_RewardRequest: Object, IPopularizeActorRequest
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(93)]
-		public long ActorId { get; set; }
-
-	}
-
-	[Message(OuterOpcode.Popularize2C_RewardResponse)]
-	[ProtoContract]
-	public partial class Popularize2C_RewardResponse: Object, IPopularizeActorResponse
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(91)]
-		public string Message { get; set; }
-
-		[ProtoMember(92)]
-		public int Error { get; set; }
-
-	}
-
-	[ResponseType(nameof(Popularize2C_PlayerResponse))]
-//我推广的玩家
-	[Message(OuterOpcode.C2Popularize_PlayerRequest)]
-	[ProtoContract]
-	public partial class C2Popularize_PlayerRequest: Object, IPopularizeActorRequest
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(93)]
-		public long ActorId { get; set; }
-
-		[ProtoMember(1)]
-		public long PopularizeId { get; set; }
-
-	}
-
-	[Message(OuterOpcode.Popularize2C_PlayerResponse)]
-	[ProtoContract]
-	public partial class Popularize2C_PlayerResponse: Object, IPopularizeActorResponse
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(91)]
-		public string Message { get; set; }
-
-		[ProtoMember(92)]
-		public int Error { get; set; }
-
-	}
-
 	[Message(OuterOpcode.PopularizeInfo)]
 	[ProtoContract]
 	public partial class PopularizeInfo: Object
@@ -3026,75 +2612,6 @@ namespace ET
 
 		[ProtoMember(5)]
 		public List<RewardItem> ReardList = new List<RewardItem>();
-
-	}
-
-	[ResponseType(nameof(M2C_SoloMatchResponse))]
-	[Message(OuterOpcode.C2M_SoloMatchRequest)]
-	[ProtoContract]
-	public partial class C2M_SoloMatchRequest: Object, IActorLocationRequest
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(93)]
-		public long ActorId { get; set; }
-
-	}
-
-	[Message(OuterOpcode.M2C_SoloMatchResponse)]
-	[ProtoContract]
-	public partial class M2C_SoloMatchResponse: Object, IActorLocationResponse
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(91)]
-		public int Error { get; set; }
-
-		[ProtoMember(92)]
-		public string Message { get; set; }
-
-	}
-
-//solo战绩
-	[ResponseType(nameof(S2C_SoloMyInfoResponse))]
-	[Message(OuterOpcode.C2S_SoloMyInfoRequest)]
-	[ProtoContract]
-	public partial class C2S_SoloMyInfoRequest: Object, ISoloActorRequest
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(93)]
-		public long ActorId { get; set; }
-
-	}
-
-	[Message(OuterOpcode.S2C_SoloMyInfoResponse)]
-	[ProtoContract]
-	public partial class S2C_SoloMyInfoResponse: Object, ISoloActorResponse
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(91)]
-		public int Error { get; set; }
-
-		[ProtoMember(92)]
-		public string Message { get; set; }
-
-		[ProtoMember(1)]
-		public long MathTime { get; set; }
-
-		[ProtoMember(2)]
-		public int WinTime { get; set; }
-
-		[ProtoMember(3)]
-		public int FailTime { get; set; }
-
-		[ProtoMember(4)]
-		public List<SoloPlayerResultInfo> SoloPlayerResultInfoList = new List<SoloPlayerResultInfo>();
 
 	}
 
@@ -3200,46 +2717,6 @@ namespace ET
 
 		[ProtoMember(3)]
 		public long FubenId { get; set; }
-
-	}
-
-	[ResponseType(nameof(M2C_FindNearMonsterResponse))]
-	[Message(OuterOpcode.C2M_FindNearMonsterRequest)]
-	[ProtoContract]
-	public partial class C2M_FindNearMonsterRequest: Object, IActorLocationRequest
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-	}
-
-	[Message(OuterOpcode.M2C_FindNearMonsterResponse)]
-	[ProtoContract]
-	public partial class M2C_FindNearMonsterResponse: Object, IActorLocationResponse
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(91)]
-		public string Message { get; set; }
-
-		[ProtoMember(92)]
-		public int Error { get; set; }
-
-		[ProtoMember(1)]
-		public float x { get; set; }
-
-		[ProtoMember(2)]
-		public float y { get; set; }
-
-		[ProtoMember(3)]
-		public float z { get; set; }
-
-		[ProtoMember(4)]
-		public bool IfFindStatus { get; set; }
-
-		[ProtoMember(5)]
-		public long MonsterID { get; set; }
 
 	}
 
@@ -3427,62 +2904,6 @@ namespace ET
 
 	}
 
-	[ResponseType(nameof(R2C_RankTrialListResponse))]
-	[Message(OuterOpcode.C2R_RankTrialListRequest)]
-	[ProtoContract]
-	public partial class C2R_RankTrialListRequest: Object, IRankActorRequest
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(93)]
-		public long ActorId { get; set; }
-
-	}
-
-	[Message(OuterOpcode.R2C_RankTrialListResponse)]
-	[ProtoContract]
-	public partial class R2C_RankTrialListResponse: Object, IRankActorResponse
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(91)]
-		public int Error { get; set; }
-
-		[ProtoMember(92)]
-		public string Message { get; set; }
-
-		[ProtoMember(1)]
-		public List<RankingTrialInfo> RankList = new List<RankingTrialInfo>();
-
-	}
-
-	[ResponseType(nameof(M2C_GMCustomResponse))]
-	[Message(OuterOpcode.C2M_GMCustomRequest)]
-	[ProtoContract]
-	public partial class C2M_GMCustomRequest: Object, IActorLocationRequest
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-	}
-
-	[Message(OuterOpcode.M2C_GMCustomResponse)]
-	[ProtoContract]
-	public partial class M2C_GMCustomResponse: Object, IActorLocationResponse
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(91)]
-		public int Error { get; set; }
-
-		[ProtoMember(92)]
-		public string Message { get; set; }
-
-	}
-
 	[Message(OuterOpcode.RankingTrialInfo)]
 	[ProtoContract]
 	public partial class RankingTrialInfo: Object
@@ -3504,69 +2925,6 @@ namespace ET
 
 		[ProtoMember(6)]
 		public int FubenId { get; set; }
-
-	}
-
-//一键存放
-	[ResponseType(nameof(M2C_ItemQuickPutResponse))]
-	[Message(OuterOpcode.C2M_ItemQuickPutRequest)]
-	[ProtoContract]
-	public partial class C2M_ItemQuickPutRequest: Object, IActorLocationRequest
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(1)]
-		public int HorseId { get; set; }
-
-	}
-
-	[Message(OuterOpcode.M2C_ItemQuickPutResponse)]
-	[ProtoContract]
-	public partial class M2C_ItemQuickPutResponse: Object, IActorLocationResponse
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(91)]
-		public string Message { get; set; }
-
-		[ProtoMember(92)]
-		public int Error { get; set; }
-
-	}
-
-	[ResponseType(nameof(M2C_OneChallengeResponse))]
-	[Message(OuterOpcode.C2M_OneChallengeRequest)]
-	[ProtoContract]
-	public partial class C2M_OneChallengeRequest: Object, IActorLocationRequest
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(1)]
-		public long OtherId { get; set; }
-
-		[ProtoMember(2)]
-		public int Operatate { get; set; }
-
-	}
-
-	[Message(OuterOpcode.M2C_OneChallengeResponse)]
-	[ProtoContract]
-	public partial class M2C_OneChallengeResponse: Object, IActorLocationResponse
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(91)]
-		public string Message { get; set; }
-
-		[ProtoMember(92)]
-		public int Error { get; set; }
-
-		[ProtoMember(1)]
-		public int Operatate { get; set; }
 
 	}
 
@@ -4667,73 +4025,6 @@ namespace ET
 
 	}
 
-	[ResponseType(nameof(M2C_ItemMeltingResponse))]
-//装备熔炼
-	[Message(OuterOpcode.C2M_ItemMeltingRequest)]
-	[ProtoContract]
-	public partial class C2M_ItemMeltingRequest: Object, IActorLocationRequest
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(2)]
-		public List<long> OperateBagID = new List<long>();
-
-		[ProtoMember(3)]
-		public int MakeType { get; set; }
-
-		[ProtoMember(4)]
-		public int Plan { get; set; }
-
-	}
-
-	[Message(OuterOpcode.M2C_ItemMeltingResponse)]
-	[ProtoContract]
-	public partial class M2C_ItemMeltingResponse: Object, IActorLocationResponse
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(91)]
-		public string Message { get; set; }
-
-		[ProtoMember(92)]
-		public int Error { get; set; }
-
-	}
-
-	[ResponseType(nameof(M2C_ItemQiangHuaResponse))]
-//强化槽位
-	[Message(OuterOpcode.C2M_ItemQiangHuaRequest)]
-	[ProtoContract]
-	public partial class C2M_ItemQiangHuaRequest: Object, IActorLocationRequest
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(1)]
-		public int WeiZhi { get; set; }
-
-	}
-
-	[Message(OuterOpcode.M2C_ItemQiangHuaResponse)]
-	[ProtoContract]
-	public partial class M2C_ItemQiangHuaResponse: Object, IActorLocationResponse
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(91)]
-		public string Message { get; set; }
-
-		[ProtoMember(92)]
-		public int Error { get; set; }
-
-		[ProtoMember(1)]
-		public int QiangHuaLevel { get; set; }
-
-	}
-
 	[ResponseType(nameof(M2C_ItemProtectResponse))]
 //装备锁定
 	[Message(OuterOpcode.C2M_ItemProtectRequest)]
@@ -5086,35 +4377,6 @@ namespace ET
 
 		[ProtoMember(92)]
 		public string Message { get; set; }
-
-	}
-
-//一键取出
-	[ResponseType(nameof(M2C_TakeOutAllResponse))]
-	[Message(OuterOpcode.C2M_TakeOutAllRequest)]
-	[ProtoContract]
-	public partial class C2M_TakeOutAllRequest: Object, IActorLocationRequest
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(1)]
-		public int HorseId { get; set; }
-
-	}
-
-	[Message(OuterOpcode.M2C_TakeOutAllResponse)]
-	[ProtoContract]
-	public partial class M2C_TakeOutAllResponse: Object, IActorLocationResponse
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(91)]
-		public string Message { get; set; }
-
-		[ProtoMember(92)]
-		public int Error { get; set; }
 
 	}
 
@@ -7190,43 +6452,6 @@ namespace ET
 
 	}
 
-	[ResponseType(nameof(U2C_UnionRaceInfoResponse))]
-	[Message(OuterOpcode.C2U_UnionRaceInfoRequest)]
-	[ProtoContract]
-	public partial class C2U_UnionRaceInfoRequest: Object, IUnionActorRequest
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(93)]
-		public long ActorId { get; set; }
-
-		[ProtoMember(1)]
-		public int RankType { get; set; }
-
-	}
-
-	[Message(OuterOpcode.U2C_UnionRaceInfoResponse)]
-	[ProtoContract]
-	public partial class U2C_UnionRaceInfoResponse: Object, IUnionActorResponse
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(91)]
-		public int Error { get; set; }
-
-		[ProtoMember(92)]
-		public string Message { get; set; }
-
-		[ProtoMember(1)]
-		public List<UnionListItem> UnionInfoList = new List<UnionListItem>();
-
-		[ProtoMember(2)]
-		public long TotalDonation { get; set; }
-
-	}
-
 //报名
 	[ResponseType(nameof(U2C_UnionSignUpResponse))]
 	[Message(OuterOpcode.C2U_UnionSignUpRequest)]
@@ -7918,224 +7143,6 @@ namespace ET
 
 	}
 
-	[ResponseType(nameof(M2C_HomeInitResponse))]
-	[Message(OuterOpcode.C2M_HomeInitRequest)]
-	[ProtoContract]
-	public partial class C2M_HomeInitRequest: Object, IActorLocationRequest
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(1)]
-		public long MasterId { get; set; }
-
-	}
-
-	[Message(OuterOpcode.M2C_HomeInitResponse)]
-	[ProtoContract]
-	public partial class M2C_HomeInitResponse: Object, IActorLocationResponse
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(91)]
-		public string Message { get; set; }
-
-		[ProtoMember(92)]
-		public int Error { get; set; }
-
-		[ProtoMember(3)]
-		public int HomeLv { get; set; }
-
-		[ProtoMember(4)]
-		public string MasterName { get; set; }
-
-		[ProtoMember(7)]
-		public long HomeFund { get; set; }
-
-		[ProtoMember(8)]
-		public long HomeExp { get; set; }
-
-		[ProtoMember(10)]
-		public List<int> PlanOpenList = new List<int>();
-
-		[ProtoMember(14)]
-		public List<HomePastures> HomePastureList = new List<HomePastures>();
-
-		[ProtoMember(16)]
-		public List<HomePlant> HomePlantList = new List<HomePlant>();
-
-	}
-
-//种植植物
-	[ResponseType(nameof(M2C_HomePlantResponse))]
-	[Message(OuterOpcode.C2M_HomePlantRequest)]
-	[ProtoContract]
-	public partial class C2M_HomePlantRequest: Object, IActorLocationRequest
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(1)]
-		public int CellIndex { get; set; }
-
-		[ProtoMember(2)]
-		public int ItemId { get; set; }
-
-		[ProtoMember(3)]
-		public long OperateBagID { get; set; }
-
-	}
-
-	[Message(OuterOpcode.M2C_HomePlantResponse)]
-	[ProtoContract]
-	public partial class M2C_HomePlantResponse: Object, IActorLocationResponse
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(91)]
-		public string Message { get; set; }
-
-		[ProtoMember(92)]
-		public int Error { get; set; }
-
-	}
-
-//家园收获果实
-	[ResponseType(nameof(M2C_HomeGatherResponse))]
-	[Message(OuterOpcode.C2M_HomeGatherRequest)]
-	[ProtoContract]
-	public partial class C2M_HomeGatherRequest: Object, IActorLocationRequest
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(2)]
-		public int CellIndex { get; set; }
-
-		[ProtoMember(3)]
-		public long UnitId { get; set; }
-
-		[ProtoMember(4)]
-		public int OperateType { get; set; }
-
-	}
-
-	[Message(OuterOpcode.M2C_HomeGatherResponse)]
-	[ProtoContract]
-	public partial class M2C_HomeGatherResponse: Object, IActorLocationResponse
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(91)]
-		public string Message { get; set; }
-
-		[ProtoMember(92)]
-		public int Error { get; set; }
-
-	}
-
-//铲除植物
-	[ResponseType(nameof(M2C_HomeUprootResponse))]
-	[Message(OuterOpcode.C2M_HomeUprootRequest)]
-	[ProtoContract]
-	public partial class C2M_HomeUprootRequest: Object, IActorLocationRequest
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(2)]
-		public int CellIndex { get; set; }
-
-		[ProtoMember(3)]
-		public long UnitId { get; set; }
-
-		[ProtoMember(4)]
-		public int OperateType { get; set; }
-
-	}
-
-	[Message(OuterOpcode.M2C_HomeUprootResponse)]
-	[ProtoContract]
-	public partial class M2C_HomeUprootResponse: Object, IActorLocationResponse
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(91)]
-		public string Message { get; set; }
-
-		[ProtoMember(92)]
-		public int Error { get; set; }
-
-		[ProtoMember(2)]
-		public int CellIndex { get; set; }
-
-		[ProtoMember(4)]
-		public List<HomePastures> HomePastureList = new List<HomePastures>();
-
-	}
-
-//家园购买天地
-	[ResponseType(nameof(M2C_HomePlanOpenResponse))]
-	[Message(OuterOpcode.C2M_HomePlanOpenRequest)]
-	[ProtoContract]
-	public partial class C2M_HomePlanOpenRequest: Object, IActorLocationRequest
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(1)]
-		public int CellIndex { get; set; }
-
-	}
-
-	[Message(OuterOpcode.M2C_HomePlanOpenResponse)]
-	[ProtoContract]
-	public partial class M2C_HomePlanOpenResponse: Object, IActorLocationResponse
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(91)]
-		public string Message { get; set; }
-
-		[ProtoMember(92)]
-		public int Error { get; set; }
-
-		[ProtoMember(1)]
-		public List<int> PlanOpenList = new List<int>();
-
-	}
-
-	[ResponseType(nameof(M2C_HomeUpLvResponse))]
-//家园升级
-	[Message(OuterOpcode.C2M_HomeUpLvRequest)]
-	[ProtoContract]
-	public partial class C2M_HomeUpLvRequest: Object, IActorLocationRequest
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-	}
-
-	[Message(OuterOpcode.M2C_HomeUpLvResponse)]
-	[ProtoContract]
-	public partial class M2C_HomeUpLvResponse: Object, IActorLocationResponse
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(91)]
-		public string Message { get; set; }
-
-		[ProtoMember(92)]
-		public int Error { get; set; }
-
-	}
-
 //家园访问列表
 	[Message(OuterOpcode.HomeVisit)]
 	[ProtoContract]
@@ -8158,88 +7165,6 @@ namespace ET
 
 		[ProtoMember(6)]
 		public string PlayerName { get; set; }
-
-	}
-
-//好友家园
-	[ResponseType(nameof(M2C_HomeVisitListResponse))]
-	[Message(OuterOpcode.C2M_HomeVisitListRequest)]
-	[ProtoContract]
-	public partial class C2M_HomeVisitListRequest: Object, IActorLocationRequest
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(93)]
-		public long ActorId { get; set; }
-
-		[ProtoMember(1)]
-		public long UnitId { get; set; }
-
-		[ProtoMember(2)]
-		public long MasterId { get; set; }
-
-		[ProtoMember(3)]
-		public int OperateType { get; set; }
-
-	}
-
-	[Message(OuterOpcode.M2C_HomeVisitListResponse)]
-	[ProtoContract]
-	public partial class M2C_HomeVisitListResponse: Object, IActorLocationResponse
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(91)]
-		public int Error { get; set; }
-
-		[ProtoMember(92)]
-		public string Message { get; set; }
-
-		[ProtoMember(1)]
-		public List<HomeVisit> HomeVisit_1 = new List<HomeVisit>();
-
-		[ProtoMember(2)]
-		public List<HomeVisit> JHomeVisit_2 = new List<HomeVisit>();
-
-	}
-
-//偷菜
-	[ResponseType(nameof(M2C_HomeGatherOtherResponse))]
-	[Message(OuterOpcode.C2M_HomeGatherOtherRequest)]
-	[ProtoContract]
-	public partial class C2M_HomeGatherOtherRequest: Object, IActorLocationRequest
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(2)]
-		public int CellIndex { get; set; }
-
-		[ProtoMember(3)]
-		public long UnitId { get; set; }
-
-		[ProtoMember(4)]
-		public long MasterId { get; set; }
-
-		[ProtoMember(5)]
-		public int OperateType { get; set; }
-
-	}
-
-	[Message(OuterOpcode.M2C_HomeGatherOtherResponse)]
-	[ProtoContract]
-	public partial class M2C_HomeGatherOtherResponse: Object, IActorLocationResponse
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(91)]
-		public string Message { get; set; }
-
-		[ProtoMember(92)]
-		public int Error { get; set; }
 
 	}
 
@@ -8563,34 +7488,6 @@ namespace ET
 
 		[ProtoMember(7)]
 		public List<int> StarInfos = new List<int>();
-
-	}
-
-	[ResponseType(nameof(M2C_GetFubenRewardReponse))]
-	[Message(OuterOpcode.C2M_GetFubenRewardRequest)]
-	[ProtoContract]
-	public partial class C2M_GetFubenRewardRequest: Object, IActorLocationRequest
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(1)]
-		public RewardItem RewardItem { get; set; }
-
-	}
-
-	[Message(OuterOpcode.M2C_GetFubenRewardReponse)]
-	[ProtoContract]
-	public partial class M2C_GetFubenRewardReponse: Object, IActorLocationResponse
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(91)]
-		public string Message { get; set; }
-
-		[ProtoMember(92)]
-		public int Error { get; set; }
 
 	}
 
@@ -9402,38 +8299,6 @@ namespace ET
 
 	}
 
-//GM邮件
-	[ResponseType(nameof(E2C_GMEMailResponse))]
-	[Message(OuterOpcode.C2E_GMEMailRequest)]
-	[ProtoContract]
-	public partial class C2E_GMEMailRequest: Object, IMailActorRequest
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(93)]
-		public long ActorId { get; set; }
-
-		[ProtoMember(2)]
-		public string MailInfo { get; set; }
-
-	}
-
-	[Message(OuterOpcode.E2C_GMEMailResponse)]
-	[ProtoContract]
-	public partial class E2C_GMEMailResponse: Object, IMailActorResponse
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(91)]
-		public int Error { get; set; }
-
-		[ProtoMember(92)]
-		public string Message { get; set; }
-
-	}
-
 //客户端 -> 地图服：领取指定邮件附件；过期或附件 ItemType=0 的旧邮件删除并返回 Prompt_Mail_Not_Exist，客户端刷新列表
 	[ResponseType(nameof(M2C_ReceiveMailResponse))]
 	[Message(OuterOpcode.C2M_ReceiveMailRequest)]
@@ -9997,54 +8862,6 @@ namespace ET
 
 		[ProtoMember(12)]
 		public int InstanceId { get; set; }
-
-	}
-
-//开启宝箱
-	[ResponseType(nameof(M2C_OpenBoxResponse))]
-	[Message(OuterOpcode.C2M_OpenBoxRequest)]
-	[ProtoContract]
-	public partial class C2M_OpenBoxRequest: Object, IActorLocationRequest
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(93)]
-		public long ActorId { get; set; }
-
-		[ProtoMember(1)]
-		public long UnitId { get; set; }
-
-	}
-
-	[Message(OuterOpcode.M2C_OpenBoxResponse)]
-	[ProtoContract]
-	public partial class M2C_OpenBoxResponse: Object, IActorLocationResponse
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(91)]
-		public int Error { get; set; }
-
-		[ProtoMember(92)]
-		public string Message { get; set; }
-
-	}
-
-//技能打断
-	[Message(OuterOpcode.C2M_SkillInterruptRequest)]
-	[ProtoContract]
-	public partial class C2M_SkillInterruptRequest: Object, IActorLocationMessage
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(93)]
-		public long ActorId { get; set; }
-
-		[ProtoMember(1)]
-		public int SkillID { get; set; }
 
 	}
 
@@ -10712,34 +9529,6 @@ namespace ET
 
 		[ProtoMember(92)]
 		public string Message { get; set; }
-
-	}
-
-	[ResponseType(nameof(M2C_TeamerPositionResponse))]
-	[Message(OuterOpcode.C2M_TeamerPositionRequest)]
-	[ProtoContract]
-	public partial class C2M_TeamerPositionRequest: Object, IActorLocationRequest
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-	}
-
-	[Message(OuterOpcode.M2C_TeamerPositionResponse)]
-	[ProtoContract]
-	public partial class M2C_TeamerPositionResponse: Object, IActorLocationResponse
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(91)]
-		public int Error { get; set; }
-
-		[ProtoMember(92)]
-		public string Message { get; set; }
-
-		[ProtoMember(1)]
-		public List<UnitInfo> UnitList = new List<UnitInfo>();
 
 	}
 
@@ -11870,37 +10659,6 @@ namespace ET
 
 	}
 
-	[ResponseType(nameof(M2C_FubenTimesResetResponse))]
-	[Message(OuterOpcode.C2M_FubenTimesResetRequest)]
-	[ProtoContract]
-	public partial class C2M_FubenTimesResetRequest: Object, IActorLocationRequest
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(93)]
-		public long ActorId { get; set; }
-
-		[ProtoMember(1)]
-		public int SceneType { get; set; }
-
-	}
-
-	[Message(OuterOpcode.M2C_FubenTimesResetResponse)]
-	[ProtoContract]
-	public partial class M2C_FubenTimesResetResponse: Object, IActorLocationResponse
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(91)]
-		public int Error { get; set; }
-
-		[ProtoMember(92)]
-		public string Message { get; set; }
-
-	}
-
 	[ResponseType(nameof(M2C_RolePointResetResponse))]
 	[Message(OuterOpcode.C2M_RolePointResetRequest)]
 	[ProtoContract]
@@ -12110,38 +10868,6 @@ namespace ET
 
 //Role角色	end####################################################
 //Recharge充值	begin####################################################
-//累计充值奖励
-	[ResponseType(nameof(M2C_RechargeRewardResponse))]
-	[Message(OuterOpcode.C2M_RechargeRewardRequest)]
-	[ProtoContract]
-	public partial class C2M_RechargeRewardRequest: Object, IActorLocationRequest
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(93)]
-		public long ActorId { get; set; }
-
-		[ProtoMember(1)]
-		public int RechargeNumber { get; set; }
-
-	}
-
-	[Message(OuterOpcode.M2C_RechargeRewardResponse)]
-	[ProtoContract]
-	public partial class M2C_RechargeRewardResponse: Object, IActorLocationResponse
-	{
-		[ProtoMember(90)]
-		public int RpcId { get; set; }
-
-		[ProtoMember(91)]
-		public int Error { get; set; }
-
-		[ProtoMember(92)]
-		public string Message { get; set; }
-
-	}
-
 	[ResponseType(nameof(M2C_RechargeResponse))]
 	[Message(OuterOpcode.C2M_RechargeRequest)]
 	[ProtoContract]
