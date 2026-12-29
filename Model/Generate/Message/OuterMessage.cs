@@ -7882,6 +7882,168 @@ namespace ET
 //UnionServer  end####################################################
 //Home  begin####################################################
 // 代码目录：Server/Hotfix/Danger/Home
+// 客户端 -> 地图服：查询当前角色自己的个人仓库，不指定家园主人，不需要密码。
+	[ResponseType(nameof(M2C_HomeWarehouseInfoResponse))]
+	[Message(OuterOpcode.C2M_HomeWarehouseInfoRequest)]
+	[ProtoContract]
+	public partial class C2M_HomeWarehouseInfoRequest: Object, IActorLocationRequest
+	{
+		[ProtoMember(90)]
+		public int RpcId { get; set; }
+
+	}
+
+// 地图服 -> 客户端：Error=0 时返回本人个人仓库的完整快照；失败不更新客户端缓存。
+	[Message(OuterOpcode.M2C_HomeWarehouseInfoResponse)]
+	[ProtoContract]
+	public partial class M2C_HomeWarehouseInfoResponse: Object, IActorLocationResponse
+	{
+		[ProtoMember(90)]
+		public int RpcId { get; set; }
+
+		[ProtoMember(91)]
+		public int Error { get; set; }
+
+		[ProtoMember(92)]
+		public string Message { get; set; }
+
+		[ProtoMember(1)]
+		public List<BagInfo> WarehouseList = new List<BagInfo>();
+
+		[ProtoMember(2)]
+		public long WarehouseGold { get; set; }
+
+		[ProtoMember(3)]
+		public int WarehouseAddedCellNum { get; set; }
+
+	}
+
+// 客户端 -> 地图服：将本人背包物品或非绑定货币存入本人个人仓库，不需要密码。
+	[ResponseType(nameof(M2C_HomeWarehousePutResponse))]
+	[Message(OuterOpcode.C2M_HomeWarehousePutRequest)]
+	[ProtoContract]
+	public partial class C2M_HomeWarehousePutRequest: Object, IActorLocationRequest
+	{
+		[ProtoMember(90)]
+		public int RpcId { get; set; }
+
+		[ProtoMember(1)]
+		public long BagInfoID { get; set; }
+
+		[ProtoMember(2)]
+		public int ItemID { get; set; }
+
+		[ProtoMember(3)]
+		public int ItemNum { get; set; }
+
+	}
+
+// 地图服 -> 客户端：Error=0 表示存入成功并返回完整快照；失败不扣物品、不扣款。
+	[Message(OuterOpcode.M2C_HomeWarehousePutResponse)]
+	[ProtoContract]
+	public partial class M2C_HomeWarehousePutResponse: Object, IActorLocationResponse
+	{
+		[ProtoMember(90)]
+		public int RpcId { get; set; }
+
+		[ProtoMember(91)]
+		public int Error { get; set; }
+
+		[ProtoMember(92)]
+		public string Message { get; set; }
+
+		[ProtoMember(1)]
+		public List<BagInfo> WarehouseList = new List<BagInfo>();
+
+		[ProtoMember(2)]
+		public long WarehouseGold { get; set; }
+
+		[ProtoMember(3)]
+		public int WarehouseAddedCellNum { get; set; }
+
+	}
+
+// 客户端 -> 地图服：从本人个人仓库取出物品或非绑定货币，不需要密码。
+	[ResponseType(nameof(M2C_HomeWarehouseTakeResponse))]
+	[Message(OuterOpcode.C2M_HomeWarehouseTakeRequest)]
+	[ProtoContract]
+	public partial class C2M_HomeWarehouseTakeRequest: Object, IActorLocationRequest
+	{
+		[ProtoMember(90)]
+		public int RpcId { get; set; }
+
+		[ProtoMember(1)]
+		public long BagInfoID { get; set; }
+
+		[ProtoMember(2)]
+		public int ItemID { get; set; }
+
+		[ProtoMember(3)]
+		public int ItemNum { get; set; }
+
+	}
+
+// 地图服 -> 客户端：Error=0 表示取出成功并返回完整快照；失败不扣仓库物品或余额。
+	[Message(OuterOpcode.M2C_HomeWarehouseTakeResponse)]
+	[ProtoContract]
+	public partial class M2C_HomeWarehouseTakeResponse: Object, IActorLocationResponse
+	{
+		[ProtoMember(90)]
+		public int RpcId { get; set; }
+
+		[ProtoMember(91)]
+		public int Error { get; set; }
+
+		[ProtoMember(92)]
+		public string Message { get; set; }
+
+		[ProtoMember(1)]
+		public List<BagInfo> WarehouseList = new List<BagInfo>();
+
+		[ProtoMember(2)]
+		public long WarehouseGold { get; set; }
+
+		[ProtoMember(3)]
+		public int WarehouseAddedCellNum { get; set; }
+
+	}
+
+// 客户端 -> 地图服：按本人个人仓库当前扩容次数扣除个人配置费用，为常规页购买一格，不需要密码。
+	[ResponseType(nameof(M2C_HomeWarehouseBuyCellResponse))]
+	[Message(OuterOpcode.C2M_HomeWarehouseBuyCellRequest)]
+	[ProtoContract]
+	public partial class C2M_HomeWarehouseBuyCellRequest: Object, IActorLocationRequest
+	{
+		[ProtoMember(90)]
+		public int RpcId { get; set; }
+
+	}
+
+// 地图服 -> 客户端：Error=0 表示扣费和扩容成功；失败不扣费、不增加格数。
+	[Message(OuterOpcode.M2C_HomeWarehouseBuyCellResponse)]
+	[ProtoContract]
+	public partial class M2C_HomeWarehouseBuyCellResponse: Object, IActorLocationResponse
+	{
+		[ProtoMember(90)]
+		public int RpcId { get; set; }
+
+		[ProtoMember(91)]
+		public int Error { get; set; }
+
+		[ProtoMember(92)]
+		public string Message { get; set; }
+
+		[ProtoMember(1)]
+		public List<BagInfo> WarehouseList = new List<BagInfo>();
+
+		[ProtoMember(2)]
+		public long WarehouseGold { get; set; }
+
+		[ProtoMember(3)]
+		public int WarehouseAddedCellNum { get; set; }
+
+	}
+
 //家园植物
 	[Message(OuterOpcode.HomePlant)]
 	[ProtoContract]

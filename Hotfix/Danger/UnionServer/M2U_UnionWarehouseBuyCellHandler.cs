@@ -21,7 +21,7 @@ namespace ET
 
                 UnionInfo info = data.UnionInfo;
                 response.AddedCellNum = info.WarehouseAddedCellNum;
-                response.Error = BagCellNumHelper.GetBuyCellCost(info.WarehouseAddedCellNum, out RewardItem cost);
+                response.Error = CellNumHelper.GetBuyCellCost(info.WarehouseAddedCellNum, out RewardItem cost);
                 if (response.Error != ErrorCode.ERR_Success)
                 {
                     reply();

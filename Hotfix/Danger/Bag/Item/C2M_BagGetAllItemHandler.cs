@@ -66,7 +66,7 @@ namespace ET
             response.BagInfos = bagInfos;
 			response.FashionActiveList = bagComponentServer.FashionActiveList;	
 			response.FashionEquipList = bagComponentServer.FashionEquipList;
-            response.AddedCellNum = BagCellNumHelper.ToProto(bagComponentServer.AddedCellNum);
+            response.AddedCellNum = CellNumHelper.ToProto(bagComponentServer.AddedCellNum);
             response.CangKuNumber = bagComponentServer.CangKuNumber;
             reply();
 			await ETTask.CompletedTask;

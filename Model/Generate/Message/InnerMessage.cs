@@ -2884,6 +2884,116 @@ namespace ET
 
 	}
 
+// 地图服 -> 角色归属服 Home：操作独立个人仓库；角色 Id 由地图服从已认证 Unit 取得，不接收客户端指定归属。
+	[ResponseType(nameof(Home2M_WarehouseResponse))]
+	[Message(InnerOpcode.M2Home_WarehouseRequest)]
+	[ProtoContract]
+	public partial class M2Home_WarehouseRequest: Object, IActorRequest
+	{
+		[ProtoMember(90)]
+		public int RpcId { get; set; }
+
+		[ProtoMember(93)]
+		public long ActorId { get; set; }
+
+		[ProtoMember(1)]
+		public long UnitId { get; set; }
+
+		[ProtoMember(2)]
+		public int OperateType { get; set; }
+
+		[ProtoMember(3)]
+		public BagInfo BagInfo { get; set; }
+
+		[ProtoMember(4)]
+		public long BagInfoID { get; set; }
+
+		[ProtoMember(5)]
+		public int ItemID { get; set; }
+
+		[ProtoMember(6)]
+		public int ItemNum { get; set; }
+
+// 地图服先预检仓库条件，并据返回结果检查背包容量或扣除物品、费用，再提交实际操作。
+// true：只校验并返回结果，不修改仓库、不落库；false：重新校验，通过后执行并落库。预检不预留物品或容量。
+		[ProtoMember(7)]
+		public bool Preview { get; set; }
+
+		[ProtoMember(8)]
+		public int AddedCellNum { get; set; }
+
+	}
+
+// Home -> 地图服：Error=0 时返回最新快照；提交操作等待落库成功才回包，预检不改仓库数据。
+	[Message(InnerOpcode.Home2M_WarehouseResponse)]
+	[ProtoContract]
+	public partial class Home2M_WarehouseResponse: Object, IActorResponse
+	{
+		[ProtoMember(90)]
+		public int RpcId { get; set; }
+
+		[ProtoMember(91)]
+		public int Error { get; set; }
+
+		[ProtoMember(92)]
+		public string Message { get; set; }
+
+		[ProtoMember(1)]
+		public List<BagInfo> WarehouseList = new List<BagInfo>();
+
+		[ProtoMember(2)]
+		public long WarehouseGold { get; set; }
+
+		[ProtoMember(3)]
+		public int WarehouseAddedCellNum { get; set; }
+
+		[ProtoMember(4)]
+		public BagInfo BagInfo { get; set; }
+
+		[ProtoMember(5)]
+		public RewardItem Cost { get; set; }
+
+	}
+
+// 交易服 -> 卖家归属服 Home：将扣除成交手续费后的收入直接计入独立个人仓库，卖家离线也可入账。
+	[ResponseType(nameof(Home2Consign_WarehouseIncomeResponse))]
+	[Message(InnerOpcode.Consign2Home_WarehouseIncomeRequest)]
+	[ProtoContract]
+	public partial class Consign2Home_WarehouseIncomeRequest: Object, IActorRequest
+	{
+		[ProtoMember(90)]
+		public int RpcId { get; set; }
+
+		[ProtoMember(93)]
+		public long ActorId { get; set; }
+
+		[ProtoMember(1)]
+		public long UnitId { get; set; }
+
+		[ProtoMember(2)]
+		public long TradeId { get; set; }
+
+		[ProtoMember(3)]
+		public long Gold { get; set; }
+
+	}
+
+// Home -> 交易服：Error=0 表示该成交收入已经保存，包含此前已保存的重复投递；失败返回错误码，交易服记录入账失败，不自动补发。
+	[Message(InnerOpcode.Home2Consign_WarehouseIncomeResponse)]
+	[ProtoContract]
+	public partial class Home2Consign_WarehouseIncomeResponse: Object, IActorResponse
+	{
+		[ProtoMember(90)]
+		public int RpcId { get; set; }
+
+		[ProtoMember(91)]
+		public int Error { get; set; }
+
+		[ProtoMember(92)]
+		public string Message { get; set; }
+
+	}
+
 //HomeServer  end####################################################
 //Chat  begin####################################################
 // 代码目录：Server/Hotfix/Danger/Chat

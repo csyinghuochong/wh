@@ -176,7 +176,7 @@ namespace ET
             mailInfo.ParamList.Add(FormatConsignMoney(sellerGold));
         }
 
-        /// <summary>上架商品成交后向卖家发送 Mail_Exchange_Success 通知，不带金币附件；收益发放待个人仓库接入。</summary>
+        /// <summary>上架商品成交后向卖家发送 Mail_Exchange_Success 通知，不带金币附件；收入由交易服直接存入个人仓库。</summary>
         /// <param name="paiMaiItemInfo">交易服返回的实际成交数据，包含卖家 ID、商品、成交单价及实际成交数量。</param>
         public static async ETTask SendPaiMaiEmail(ConsignItemInfo paiMaiItemInfo)
         {

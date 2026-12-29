@@ -18,8 +18,8 @@ namespace ET
 
             // 先校验扩容上限，再按已扩容格数取本次费用；扣费成功后才增加一格。
             BagComponentServer bagComponentServer = unit.GetComponent<BagComponentServer>();
-            int addedCells = BagCellNumHelper.Get(bagComponentServer.AddedCellNum, loc);
-            response.Error = BagCellNumHelper.GetBuyCellCost(addedCells, out RewardItem cost);
+            int addedCells = CellNumHelper.Get(bagComponentServer.AddedCellNum, loc);
+            response.Error = CellNumHelper.GetBuyCellCost(addedCells, out RewardItem cost);
             if (response.Error != ErrorCode.ERR_Success)
             {
                 reply();
@@ -34,8 +34,8 @@ namespace ET
                 return;
             }
 
-            BagCellNumHelper.Add(bagComponentServer.AddedCellNum, loc);
-            response.AddedCellNum = BagCellNumHelper.ToProto(bagComponentServer.AddedCellNum);
+            CellNumHelper.Add(bagComponentServer.AddedCellNum, loc);
+            response.AddedCellNum = CellNumHelper.ToProto(bagComponentServer.AddedCellNum);
             reply();
             await ETTask.CompletedTask;
         }

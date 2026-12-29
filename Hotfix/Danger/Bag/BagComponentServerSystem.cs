@@ -693,7 +693,7 @@ namespace ET
         public static int GeBagTotalCell(this BagComponentServer self, int hourseId)
         {
             return LDGlobalValueCategory.Instance.GetBagInitCapacity(hourseId)
-                   + BagCellNumHelper.Get(self.AddedCellNum, hourseId);
+                   + CellNumHelper.Get(self.AddedCellNum, hourseId);
         }
 
 

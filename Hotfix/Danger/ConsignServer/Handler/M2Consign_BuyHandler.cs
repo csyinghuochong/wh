@@ -70,6 +70,7 @@ namespace ET
                 return;
             }
 
+            long sellerGold = ConsignHelper.GetConsignSellerGold(needGold);
             BagInfo bagInfo = paiMaiItemInfo.BagInfo;
             int originalNum = bagInfo.ItemNum;
             int originalIndex = paiMaiItemInfos.IndexOf(paiMaiItemInfo);
@@ -107,6 +108,30 @@ namespace ET
                 reply();
                 return;
             }
+            // 成交保存成功后，立即请求 Home 将卖家收入存入个人仓库。
+            if (sellerGold > 0)
+            {
+                try
+                {
+                    Home2Consign_WarehouseIncomeResponse incomeResponse = (Home2Consign_WarehouseIncomeResponse)await ActorMessageSenderComponent.Instance.Call(
+                            DBHelper.GetHomeServerId(UnitZoneHelper.GetHomeZone(paiMaiItemInfo.UserId)), new Consign2Home_WarehouseIncomeRequest
+                            {
+                                UnitId = paiMaiItemInfo.UserId,
+                                TradeId = response.ConsignItemInfo.Id,
+                                Gold = sellerGold,
+                            });
+                    if (incomeResponse.Error != ErrorCode.ERR_Success)
+                    {
+                        Log.Warning($"成交收入入账失败：TradeId={response.ConsignItemInfo.Id} UserId={paiMaiItemInfo.UserId} Gold={sellerGold} Error={incomeResponse.Error}");
+                    }
+                }
+                catch (Exception e)
+                {
+                    // 成交已落库，入账异常单独记录，不将已成交订单回退为可再次出售。
+                    Log.Warning($"成交收入入账异常：TradeId={response.ConsignItemInfo.Id} UserId={paiMaiItemInfo.UserId} Gold={sellerGold} {e}");
+                }
+            }
+
             reply();
             await ETTask.CompletedTask;
         }
