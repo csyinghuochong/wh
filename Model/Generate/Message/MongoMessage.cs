@@ -3,6 +3,8 @@ using ProtoBuf;
 using System.Collections.Generic;
 namespace ET
 {
+//Framework  begin####################################################
+// 代码目录：Server/Hotfix；Server/Model/Module
 // 框架保留的跨 Actor 实体查询响应，返回查询到的 Entity；与 ObjectQueryRequest 配套保留。
 	[Message(MongoOpcode.ObjectQueryResponse)]
 	[ProtoContract]
@@ -22,6 +24,9 @@ namespace ET
 
 	}
 
+//Framework  end####################################################
+//Demo  begin####################################################
+// 代码目录：Server/Hotfix/Demo
 	[ResponseType(nameof(M2M_UnitTransfer_0_Response))]
 	[Message(MongoOpcode.M2M_UnitTransfer_0_Request)]
 	[ProtoContract]
@@ -114,6 +119,9 @@ namespace ET
 
 	}
 
+//Demo  end####################################################
+//DBCache  begin####################################################
+// 代码目录：Server/Hotfix/Danger/DBCache
 	[ResponseType(nameof(D2G_GetComponent))]
 	[Message(MongoOpcode.G2D_GetComponent)]
 	[ProtoContract]
@@ -262,4 +270,5 @@ namespace ET
 
 	}
 
+//DBCache  end####################################################
 }
