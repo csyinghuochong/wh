@@ -207,10 +207,6 @@ namespace ET
                             {
                                 list.UserId = player.UnitId;
                             }
-                            if (iPaiMaiRequest is C2Consign_FindRequest find)
-                            {
-                                find.UserId = player.UnitId;
-                            }
 							long paimaiServer = player.PaiMaiServerID;
 							response = await ActorMessageSenderComponent.Instance.Call(paimaiServer, iPaiMaiRequest);
 						}
@@ -260,14 +256,6 @@ namespace ET
                             if (actorRequest is C2U_UnionMyInfoRequest myInfoRequest)
                             {
                                 myInfoRequest.ActorId = player.UnitId;
-                            }
-                            if (actorRequest is C2U_UnionKeJiActiteRequest infoRequest)
-                            {
-                                infoRequest.ActorId = player.UnitId;
-                            }
-                            if (actorRequest is C2U_UnionKeJiQuickRequest infoRequest2)
-                            {
-                                infoRequest2.ActorId = player.UnitId;
                             }
                             if (actorRequest is C2U_UnionKickOutRequest kickRequest)
                             {

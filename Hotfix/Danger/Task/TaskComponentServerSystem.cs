@@ -120,41 +120,6 @@ namespace ET
         }
 
 
-        //对话之类的任务由客户端触发完成
-        public static void OnTaskNotice(this TaskComponentServer self, C2M_TaskNoticeRequest request)
-        {
-            int taskid = request.TaskId;
-            int taskTable = request.TaskTable;
-            bool isTask1 = taskTable == TaskTableType.Task_1
-                    || (taskTable != TaskTableType.Task_2 && TaskHelper.IsTask1(taskid));
-            if (isTask1)
-            {
-                TaskPro taskPro = self.GetTaskById_1(taskid);
-                if (taskPro == null || taskPro.taskStatus != (int)TaskStatuEnum.Accepted)
-                {
-                    return;
-                }
-
-                LDTask_1 ldTask = LDTask_1Category.Instance.Get(taskid);
-                self.CompleteTask1Progress(taskPro, ldTask);
-                self.SendToUpdateTask(new HashSet<int>());
-                return;
-            }
-
-            if (!LDTask_2Category.Instance.Contain(taskid) || LDTask_2Category.Instance.Get(taskid).Is_Close == 1)
-            {
-                return;
-            }
-
-            for (int i = 0; i < self.RoleTaskList_2.Count; i++)
-            {
-                if (self.RoleTaskList_2[i].taskID == taskid)
-                {
-                    self.RoleTaskList_2[i].taskTargetNum_1 = 1;
-                    self.RoleTaskList_2[i].taskStatus = (int)TaskStatuEnum.Completed;
-                }
-            }
-        }
 
         /// <summary>
         /// 放弃任务
@@ -1607,7 +1572,7 @@ namespace ET
 
         /// <summary>
         /// 按 Group 全开：同一子组每条条件可能不同，必须各自记账。有新建时推送客户端。
-        /// 打工组不自动建，只能 C2M_UnionWorkStartRequest。
+        /// 打工组不自动创建。
         /// </summary>
         public static void InitTasksByType(this TaskComponentServer self, int taskType)
         {
