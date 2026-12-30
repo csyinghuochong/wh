@@ -416,7 +416,7 @@ namespace ET
             string bybox = string.Empty;
             string byboxen =  "By Diamond Chest";
            
-            VersionMode version = CommonHelper.GetVersionMode();
+            VersionMode version = CommonConfig.GetVersionMode();
             m2C_SyncChatInfo.ChatInfo.ChatMsg = $"<color=#FDD376>{unit.GetComponent<RoleInfoComponentServer>().RoleInfo.Name} {bybox}</color>拾取<color=#{colorValue}>{numShow}{ItemNewHelper.GetItemName(itemInfo, version)}</color>";
 
             m2C_SyncChatInfo.ChatInfo.ChatMsg_EN = $"<color=#FDD376>{unit.GetComponent<RoleInfoComponentServer>().RoleInfo.Name} {byboxen}</color>pick up<color=#{colorValue}>{numShow}{ItemNewHelper.GetItemName(itemInfo, version, 1)}</color>";

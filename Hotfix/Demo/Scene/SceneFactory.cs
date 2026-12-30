@@ -22,19 +22,14 @@ namespace ET
             {
                 case SceneType.LoginCenter:
                     scene.AddComponent<LoginInfoRecordComponent>();
-                    scene.AddComponent<WeChatOACodeComponent>();
+                    // 登录记录用于内部通信；非 Beta 不启动旧公众号 HTTP 及该场景的外网监听。
+                    if (CommonConfig.GetVersionMode() != VersionMode.Beta)
+                    {
+                        break;
+                    }
 
-                    /*if (!ServerHelper.IsBanHaoServer(0))
-                    {
-                    {
-                        scene.AddComponent<HttpComponent, string>($"http://*:80/");
-                    }*/
-                    //HTTP 协议：默认端口是 80
-                    //例如 http://api.example.com 等价于 http://api.example.com:80
-                    //HTTPS 协议：默认端口是 443
-                    //例如 https://api.example.com 等价于 https://api.example.com:443
+                    scene.AddComponent<WeChatOACodeComponent>();
                     int tapport = CommonHelper.IsInnerNet() ? CommonConfig.TapHttpIneer : CommonConfig.TapHttpOuter;
-                    
                     scene.AddComponent<HttpComponent, string>($"http://*:{tapport}/");
                     AddOuterNet(scene, startSceneConfig);
                     break;
@@ -98,24 +93,19 @@ namespace ET
                     scene.AddComponent<UnionSceneComponent>();
                     break;
                 case SceneType.ReCharge:
-                    if (Game.Options.StartConfig.Contains("BanHao"))
+                    // 非 Beta 环境不初始化支付组件，避免占用支付回调端口。
+                    if (CommonConfig.GetVersionMode() != VersionMode.Beta)
                     {
-                        ;
+                        break;
                     }
-                    else if (Game.Options.StartConfig.Contains("Google"))
-                    {
-                        scene.AddComponent<ReChargeGoogleComponent>();
-                    }
-                    else
-                    {
-                        scene.AddComponent<RechargeSceneComponent>();
-                        scene.AddComponent<ReChargeWXComponent>();
-                        scene.AddComponent<ReChargeQDComponent>();
-                        scene.AddComponent<ReChargeAliComponent>();
-                        scene.AddComponent<ReChargeIOSComponent>();
-                        scene.AddComponent<ReChargeTikTokComponent>();
-                        scene.AddComponent<ReChargeGoogleComponent>();
-                    }
+
+                    scene.AddComponent<RechargeSceneComponent>();
+                    scene.AddComponent<ReChargeWXComponent>();
+                    scene.AddComponent<ReChargeQDComponent>();
+                    scene.AddComponent<ReChargeAliComponent>();
+                    scene.AddComponent<ReChargeIOSComponent>();
+                    scene.AddComponent<ReChargeTikTokComponent>();
+                    scene.AddComponent<ReChargeGoogleComponent>();
                     break;
                 case SceneType.Home:
                     scene.AddComponent<HomeSceneComponent>();
@@ -141,18 +131,20 @@ namespace ET
         }
 
         /// <summary>
-        /// TCP(OuterPort) + WebSocket(OuterPort+10000) 双监听，登录分发共用 Outer Dispatcher。
-        /// OuterPort&lt;=0 的场景（如 LoginCenter）不挂 WS。
+        /// 先启动 KCP(OuterPort)，仅 Beta 且 OuterPort&gt;0 时再启动 WebSocket(OuterPort+10000)。
+        /// 两种连接共用 Outer Dispatcher，非 Beta 环境只使用 KCP。
         /// </summary>
         private static void AddOuterNet(Scene scene, StartSceneConfig startSceneConfig)
         {
             scene.AddComponent<NetKcpComponent, IPEndPoint, int>(startSceneConfig.InnerIPOutPort,
                 SessionStreamDispatcherType.SessionStreamDispatcherServerOuter);
-            if (startSceneConfig.OuterPort > 0)
+            if (CommonConfig.GetVersionMode() != VersionMode.Beta || startSceneConfig.OuterPort <= 0)
             {
-                scene.AddComponent<NetWsComponent, string, int>(startSceneConfig.OuterWsPrefix,
-                    SessionStreamDispatcherType.SessionStreamDispatcherServerOuter);
+                return;
             }
+
+            scene.AddComponent<NetWsComponent, string, int>(startSceneConfig.OuterWsPrefix,
+                SessionStreamDispatcherType.SessionStreamDispatcherServerOuter);
         }
     }
 }

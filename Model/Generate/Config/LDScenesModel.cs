@@ -85,11 +85,14 @@ namespace ET
 		/// <summary>名称</summary>
 		[ProtoMember(2)]
 		public int Name { get; set; }
-		/// <summary>模型</summary>
+		/// <summary>称谓</summary>
 		[ProtoMember(3)]
+		public int Title { get; set; }
+		/// <summary>模型</summary>
+		[ProtoMember(4)]
 		public string Model { get; set; }
 		/// <summary>生命</summary>
-		[ProtoMember(4)]
+		[ProtoMember(5)]
 		public int HP { get; set; }
 
 	}

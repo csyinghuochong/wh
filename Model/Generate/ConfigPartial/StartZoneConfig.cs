@@ -81,7 +81,6 @@ namespace ET
         }
         
         public const long DefaultServerOpenTime = 1786791600000;
-        public const int GameZoneListPortStart = 20325;
 
         public override void AfterEndInit()
         {
@@ -129,9 +128,30 @@ namespace ET
             }
         }
 
+        /// <summary>场景配置初始化及动态扩区后，从实际 Gate 配置重建列表地址，避免端口和 IP 与启动表脱节。</summary>
         public void RebuildServerItems()
         {
             _serverItems.Clear();
+
+            StartSceneConfigCategory scenes = StartSceneConfigCategory.Instance;
+            if (scenes == null)
+            {
+                return;
+            }
+
+            Dictionary<int, StartSceneConfig> gates = new Dictionary<int, StartSceneConfig>();
+            foreach (StartSceneConfig scene in scenes.GetAll().Values)
+            {
+                if (scene.Type != SceneType.Gate)
+                {
+                    continue;
+                }
+
+                if (!gates.TryGetValue(scene.Zone, out StartSceneConfig gate) || scene.Id < gate.Id)
+                {
+                    gates[scene.Zone] = scene;
+                }
+            }
 
             List<StartZoneConfig> gameZones = new List<StartZoneConfig>();
             foreach (StartZoneConfig config in this.GetAll().Values)
@@ -145,41 +165,16 @@ namespace ET
             }
 
             gameZones.Sort((a, b) => a.Id.CompareTo(b.Id));
-            string outerIp = GetListOuterIp();
             for (int i = 0; i < gameZones.Count; i++)
             {
                 StartZoneConfig config = gameZones[i];
-                int port = GameZoneListPortStart + (config.Id - 1) * 10;
-                _serverItems.Add(GetServerItem(config.Id, $"{outerIp}:{port}", GetZoneDisplayName(config), ToOpenTimeStamp(config.OpenTime), 1));
-            }
-        }
-
-        static string GetListOuterIp()
-        {
-            StartMachineConfigCategory machines = StartMachineConfigCategory.Instance;
-            if (machines == null || machines.GetAll().Count == 0)
-            {
-                return "127.0.0.1";
-            }
-
-            if (machines.Contain(1))
-            {
-                string ip = machines.Get(1).OuterIP;
-                if (!string.IsNullOrEmpty(ip))
+                if (!gates.TryGetValue(config.Id, out StartSceneConfig gate))
                 {
-                    return ip;
+                    continue;
                 }
-            }
 
-            foreach (StartMachineConfig machine in machines.GetAll().Values)
-            {
-                if (!string.IsNullOrEmpty(machine.OuterIP))
-                {
-                    return machine.OuterIP;
-                }
+                _serverItems.Add(GetServerItem(config.Id, gate.OuterIPPort.ToString(), GetZoneDisplayName(config), ToOpenTimeStamp(config.OpenTime), 1));
             }
-
-            return "127.0.0.1";
         }
 
         static long ToOpenTimeStamp(string openTime)
