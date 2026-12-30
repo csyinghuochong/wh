@@ -79,7 +79,7 @@ namespace ET
             List<SoloPlayerResultInfo> soloPlayerList  = self.GetSoloResult();
 
             long dbCacheId = DBHelper.GetDbCacheId( self.DomainZone() );
-            VersionMode version = CommonHelper.GetVersionMode();
+            VersionMode version = CommonConfig.GetVersionMode();
             for (int i = 0; i < soloPlayerList.Count; i++)
             {
                 long combat = 0;

@@ -8,6 +8,14 @@ namespace ET
     {
         protected override async ETTask Run(Unit unit, C2M_RechargeRequest request, M2C_RechargeResponse response, Action reply)
         {
+            // 非 Beta 在请求入口关闭支付，不进入旧测试充值或第三方下单流程。
+            if (CommonConfig.GetVersionMode() != VersionMode.Beta)
+            {
+                response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail);
+                reply();
+                return;
+            }
+
             using (await CoroutineLockComponent.Instance.Wait(CoroutineLockType.Recharge, unit.Id))
             {
                 long dbCacheId = DBHelper.GetRealmCenter();
