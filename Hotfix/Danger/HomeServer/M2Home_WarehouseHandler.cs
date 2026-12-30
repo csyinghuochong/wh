@@ -32,7 +32,7 @@ namespace ET
                 }
                 response.WarehouseList = warehouse.WarehouseList;
                 response.WarehouseGold = warehouse.WarehouseGold;
-                response.WarehouseAddedCellNum = warehouse.WarehouseAddedCellNum;
+                response.WarehouseAddedCells = CellNumHelper.ToProto(warehouse.WarehouseAddedCells);
                 reply();
             }
         }
@@ -48,7 +48,8 @@ namespace ET
                 case HomeWarehouseOperation.Take:
                     return Take(warehouse, request, response);
                 case HomeWarehouseOperation.BuyCell:
-                    return BuyCell(warehouse, request, response);
+                    // 当前只接入按 BelongID 分页的字段和协议；购买表尚未提交，费用、上限及容量规则待接入，暂不扣费扩格。
+                    return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Invalid_Data);
                 default:
                     return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Invalid_Data);
             }
@@ -126,28 +127,5 @@ namespace ET
             return ErrorCode.ERR_Success;
         }
 
-        private static int BuyCell(DBHomeWarehouse warehouse, M2Home_WarehouseRequest request, Home2M_WarehouseResponse response)
-        {
-            if (HomeWarehouseHelper.GetCellMax(warehouse, ItemLocType.ItemLocBag) <= 0)
-            {
-                return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Invalid_Data);
-            }
-
-            int error = CellNumHelper.GetBuyCellCost(warehouse.WarehouseAddedCellNum, out RewardItem cost);
-            if (error != ErrorCode.ERR_Success)
-            {
-                return error;
-            }
-            response.Cost = cost;
-            if (!request.Preview)
-            {
-                if (request.AddedCellNum != warehouse.WarehouseAddedCellNum)
-                {
-                    return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Invalid_Data);
-                }
-                warehouse.WarehouseAddedCellNum++;
-            }
-            return ErrorCode.ERR_Success;
-        }
     }
 }

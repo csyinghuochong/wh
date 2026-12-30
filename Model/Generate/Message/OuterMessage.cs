@@ -7913,8 +7913,9 @@ namespace ET
 		[ProtoMember(2)]
 		public long WarehouseGold { get; set; }
 
-		[ProtoMember(3)]
-		public int WarehouseAddedCellNum { get; set; }
+// 字段 3 原单页扩格数停用；不迁移旧数据。
+		[ProtoMember(4)]
+		public List<IntLongPair> WarehouseAddedCells = new List<IntLongPair>();
 
 	}
 
@@ -7958,8 +7959,9 @@ namespace ET
 		[ProtoMember(2)]
 		public long WarehouseGold { get; set; }
 
-		[ProtoMember(3)]
-		public int WarehouseAddedCellNum { get; set; }
+// 字段 3 原单页扩格数停用；不迁移旧数据。
+		[ProtoMember(4)]
+		public List<IntLongPair> WarehouseAddedCells = new List<IntLongPair>();
 
 	}
 
@@ -8003,12 +8005,13 @@ namespace ET
 		[ProtoMember(2)]
 		public long WarehouseGold { get; set; }
 
-		[ProtoMember(3)]
-		public int WarehouseAddedCellNum { get; set; }
+// 字段 3 原单页扩格数停用；不迁移旧数据。
+		[ProtoMember(4)]
+		public List<IntLongPair> WarehouseAddedCells = new List<IntLongPair>();
 
 	}
 
-// 客户端 -> 地图服：按本人个人仓库当前扩容次数扣除个人配置费用，为常规页购买一格，不需要密码。
+// 客户端 -> 地图服：为 BelongID 指定的本人个人仓库页签购买一格，不需要密码；仓库页签配置与扩格规则待接入，未接入时拒绝且不扣费。
 	[ResponseType(nameof(M2C_HomeWarehouseBuyCellResponse))]
 	[Message(OuterOpcode.C2M_HomeWarehouseBuyCellRequest)]
 	[ProtoContract]
@@ -8016,6 +8019,9 @@ namespace ET
 	{
 		[ProtoMember(90)]
 		public int RpcId { get; set; }
+
+		[ProtoMember(1)]
+		public int BelongID { get; set; }
 
 	}
 
@@ -8039,8 +8045,9 @@ namespace ET
 		[ProtoMember(2)]
 		public long WarehouseGold { get; set; }
 
-		[ProtoMember(3)]
-		public int WarehouseAddedCellNum { get; set; }
+// 字段 3 原单页扩格数停用；不迁移旧数据。
+		[ProtoMember(4)]
+		public List<IntLongPair> WarehouseAddedCells = new List<IntLongPair>();
 
 	}
 

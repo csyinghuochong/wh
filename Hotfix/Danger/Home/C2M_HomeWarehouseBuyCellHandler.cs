@@ -6,12 +6,20 @@ namespace ET
     [ActorMessageHandler]
     public class C2M_HomeWarehouseBuyCellHandler : AMActorLocationRpcHandler<Unit, C2M_HomeWarehouseBuyCellRequest, M2C_HomeWarehouseBuyCellResponse>
     {
-        /// <summary>Home 按当前扩格数返回费用，地图服扣除后提交；明确拒绝时退还实际扣除部分。</summary>
+        /// <summary>按仓库页签 BelongID 预检，Home 返回费用后才扣除并提交；页签规则未接入时直接返回错误，不扣费。</summary>
         protected override async ETTask Run(Unit unit, C2M_HomeWarehouseBuyCellRequest request, M2C_HomeWarehouseBuyCellResponse response, Action reply)
         {
+            if (request.BelongID <= 0 || !LDBelongCategory.Instance.Contain(request.BelongID))
+            {
+                response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Invalid_Data);
+                reply();
+                return;
+            }
+
             M2Home_WarehouseRequest innerRequest = new M2Home_WarehouseRequest
             {
                 OperateType = HomeWarehouseOperation.BuyCell,
+                BelongID = request.BelongID,
                 Preview = true,
             };
             Home2M_WarehouseResponse inner = await HomeWarehouseMapHelper.Call(unit, innerRequest);
@@ -64,7 +72,8 @@ namespace ET
             }
 
             innerRequest.Preview = false;
-            innerRequest.AddedCellNum = inner.WarehouseAddedCellNum;
+            IntLongPair addedCells = inner.WarehouseAddedCells.Find(entry => entry.KeyId == request.BelongID);
+            innerRequest.AddedCellNum = addedCells == null ? 0 : (int)addedCells.Value;
             inner = await HomeWarehouseMapHelper.Call(unit, innerRequest);
             response.Error = inner.Error;
             response.Message = inner.Message;
@@ -94,7 +103,7 @@ namespace ET
 
             response.WarehouseList = inner.WarehouseList;
             response.WarehouseGold = inner.WarehouseGold;
-            response.WarehouseAddedCellNum = inner.WarehouseAddedCellNum;
+            response.WarehouseAddedCells = inner.WarehouseAddedCells;
             reply();
         }
 

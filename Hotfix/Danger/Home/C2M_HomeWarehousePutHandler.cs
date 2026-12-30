@@ -114,7 +114,7 @@ namespace ET
             }
             response.WarehouseList = inner.WarehouseList;
             response.WarehouseGold = inner.WarehouseGold;
-            response.WarehouseAddedCellNum = inner.WarehouseAddedCellNum;
+            response.WarehouseAddedCells = inner.WarehouseAddedCells;
             reply();
         }
     }

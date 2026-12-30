@@ -2922,6 +2922,9 @@ namespace ET
 		[ProtoMember(8)]
 		public int AddedCellNum { get; set; }
 
+		[ProtoMember(9)]
+		public int BelongID { get; set; }
+
 	}
 
 // Home -> 地图服：Error=0 时返回最新快照；提交操作等待落库成功才回包，预检不改仓库数据。
@@ -2944,8 +2947,9 @@ namespace ET
 		[ProtoMember(2)]
 		public long WarehouseGold { get; set; }
 
-		[ProtoMember(3)]
-		public int WarehouseAddedCellNum { get; set; }
+// 字段 3 原单页扩格数停用；不迁移旧数据。
+		[ProtoMember(6)]
+		public List<IntLongPair> WarehouseAddedCells = new List<IntLongPair>();
 
 		[ProtoMember(4)]
 		public BagInfo BagInfo { get; set; }

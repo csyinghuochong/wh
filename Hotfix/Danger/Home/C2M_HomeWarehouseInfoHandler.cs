@@ -14,7 +14,7 @@ namespace ET
             response.Message = inner.Message;
             response.WarehouseList = inner.WarehouseList;
             response.WarehouseGold = inner.WarehouseGold;
-            response.WarehouseAddedCellNum = inner.WarehouseAddedCellNum;
+            response.WarehouseAddedCells = inner.WarehouseAddedCells;
             reply();
         }
     }

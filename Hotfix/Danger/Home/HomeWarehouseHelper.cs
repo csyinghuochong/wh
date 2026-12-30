@@ -137,7 +137,8 @@ namespace ET
                 return 0;
             }
 
-            return globals.GetInt(key) + (bagType == ItemLocType.ItemLocBag ? warehouse.WarehouseAddedCellNum : 0);
+            // 按个人仓库 BelongID 扩格的规则待购买表提交后接入；暂沿用基础容量，不复用角色背包 ID。
+            return globals.GetInt(key);
         }
 
         public static void BindStoredItem(BagInfo item)

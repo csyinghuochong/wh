@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using MongoDB.Bson.Serialization.Attributes;
+using MongoDB.Bson.Serialization.Options;
 
 namespace ET
 {
@@ -9,7 +10,10 @@ namespace ET
     {
         public List<BagInfo> WarehouseList = new List<BagInfo>();
         public long WarehouseGold;
-        public int WarehouseAddedCellNum;
+
+        /// <summary>各个人仓库页签已购买的格数，key 为仓库页签 BelongID；不含基础容量，无记录为 0。</summary>
+        [BsonDictionaryOptions(DictionaryRepresentation.ArrayOfArrays)]
+        public Dictionary<int, int> WarehouseAddedCells = new Dictionary<int, int>();
 
         /// <summary>最近 100 个已入账的成交 Id，与余额在同一文档保存，用于防止近期重复入账。</summary>
         public List<long> ConsignIncomeIds = new List<long>();
