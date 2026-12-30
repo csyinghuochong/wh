@@ -238,7 +238,7 @@ namespace ET
         /// <summary>
         /// 装备随机属性：
         /// 1) 必中 Att_Rand_1~6：每个池各抽 1 条（池空则跳过）
-        /// 2) 附加 Att_Rand_Num 次：按组池抽，同属性 id 不重复
+        /// 2) 附加 Att_Rand_Num 次：按组池抽，附加内部同属性 id 不重复；可与必中重复，数值合并为一条
         ///    - ParamX1：组属性码（打包 id/min/max）
         ///    - ParamX2：该组最多抽几条，超过则该组不再进池（0=不限）
         ///    - ParamX3：从第几次附加才加入该组；Num=1 且 ParamX3=2 则永远抽不到
@@ -248,7 +248,7 @@ namespace ET
         {
             List<AttributeItem> result = new List<AttributeItem>();
             LDEquip e = this.Get(equipId);
-            // 已抽出的属性 id，必中/附加共用，避免同 id 抽两次
+            // 已抽出的属性 id：必中、附加各自内部去重，两个阶段之间允许重复。
             HashSet<int> used = new HashSet<int>();
 
             // ---------- 必中：Att_Rand_1~6，每池抽 1 条 ----------
@@ -302,14 +302,11 @@ namespace ET
                     continue;
                 }
 
-                result.Add(new AttributeItem
-                {
-                    AttributeID = ids[idx],
-                    AttributeValue = value,
-                });
+                AddAttribute(result, ids[idx], value);
             }
 
             // ---------- 随机附加：共 Att_Rand_Num 次 ----------
+            used.Clear();
             int addNum = e.Att_Rand_Num;
             if (addNum <= 0)
             {
@@ -422,16 +419,13 @@ namespace ET
                     continue;
                 }
 
-                result.Add(new AttributeItem
-                {
-                    AttributeID = ids[idx],
-                    AttributeValue = value,
-                });
+                AddAttribute(result, ids[idx], value);
             }
 
             return result;
         }
 
+        /// <summary>生成装备属性，固定属性和随机属性的同 ID 数值合并为一条，随机取值规则不变。</summary>
         public List<AttributeItem> GetEquipAttribute(int equipId)
         {
             List<AttributeItem> result = new List<AttributeItem>();
@@ -446,14 +440,27 @@ namespace ET
             {
                 int min = (int)fixedList[i].AttributeValueMin;
                 int max = (int)fixedList[i].AttributeValueMax;
-                result.Add(new AttributeItem
-                {
-                    AttributeID = fixedList[i].AttributeID,
-                    AttributeValue = RandomHelper.RandomNumber(min, max + 1),
-                });
+                long value = RandomHelper.RandomNumber(min, max + 1);
+                AddAttribute(result, fixedList[i].AttributeID, value);
             }
 
             return result;
+        }
+
+        private static void AddAttribute(List<AttributeItem> attributes, int attributeId, long value)
+        {
+            AttributeItem attribute = attributes.Find(item => item.AttributeID == attributeId);
+            if (attribute != null)
+            {
+                attribute.AttributeValue += value;
+                return;
+            }
+
+            attributes.Add(new AttributeItem
+            {
+                AttributeID = attributeId,
+                AttributeValue = value,
+            });
         }
     }
 }
