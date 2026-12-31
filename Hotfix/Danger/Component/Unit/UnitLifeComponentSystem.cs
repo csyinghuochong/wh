@@ -56,15 +56,17 @@ namespace ET
             LDMonster ldMonster = LDMonsterCategory.Instance.Get(unit.ConfigId);
         }
 
+        /// <summary>复活时先恢复存活状态，再同步生命与复活时间；玩家恢复最大生命的 20%（至少 1 点），其他单位仍满血复活。</summary>
         public static void OnRevive(this UnitLifeComponent self, bool bornPostion = false)
         {
             Unit unit = self.GetParent<Unit>();
             NumericComponent numericComponent = unit.GetComponent<NumericComponent>();
             long maxHp = numericComponent.GetAsLong(NumericType.HP_Max_10);
+            long reviveHp = unit.Type == UnitType.Player ? System.Math.Max(1L, maxHp / 5) : maxHp;
 
             numericComponent.ApplyValue(NumericType.Now_Dead, 0);
             numericComponent.SetValueNoSync(NumericType.HP_Current_8, 0);
-            numericComponent.ApplyChange(null, NumericType.HP_Current_8, maxHp, 0);
+            numericComponent.ApplyChange(null, NumericType.HP_Current_8, reviveHp, 0);
             numericComponent.ApplyValue(NumericType.ReviveTime, 0);
             unit.GetComponent<SkillPassiveComponent>()?.Activeted();
             unit.GetComponent<BuffManagerComponent>()?.OnRevive();

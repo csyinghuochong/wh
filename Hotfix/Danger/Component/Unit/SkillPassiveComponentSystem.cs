@@ -93,73 +93,56 @@ namespace ET
             }
         }
 
+        /// <summary>玩家存活时每 5 个秒 Tick 恢复一次：最大生命的 1% 加属性 9；按当前脱战期限判断，脱战时整体乘 5，取整后不超过缺失生命。</summary>
         public static void CheckHuiXue(this SkillPassiveComponent self)
         {
-            self.HuixueTimeNum = self.HuixueTimeNum + 1;
-            //5秒触发一次回血
-            if (self.HuixueTimeNum >= 5)
-            {
-                self.HuixueTimeNum = 0;
-            }
-            else
+            if (self.UnitType != UnitType.Player)
             {
                 return;
             }
 
-            //只有玩家和宠物有回血
-            if (self.UnitType == UnitType.Pet)
+            NumericComponent numeric = self.NumericComponent;
+            long currentHp = numeric.GetAsLong(NumericType.HP_Current_8);
+            if (numeric.GetAsInt(NumericType.Now_Dead) != 0 || currentHp <= 0)
             {
-                long maxHp = self.NumericComponent.GetAsLong(NumericType.Numeric_Error);
-
-                //满血不触发回血
-                if (self.NumericComponent.GetAsLong((int)NumericType.Numeric_Error) >= maxHp)
-                    return;
-
-                long addHpValue = 0;
-                float now_SecHpAddPro = self.NumericComponent.GetAsFloat(NumericType.Numeric_Error);
-                if (now_SecHpAddPro > 0f)
-                {
-                    addHpValue = (long)(maxHp * now_SecHpAddPro);
-                }
-                addHpValue += (long)(maxHp * 0.05f);
-
-                //每5秒恢复5%生命
-                self.NumericComponent.ApplyChange(null, NumericType.Numeric_Error, addHpValue ,0, true);
+                return;
             }
 
-            if (self.UnitType == UnitType.Player)
+            self.HuixueTimeNum++;
+            if (self.HuixueTimeNum < 5)
             {
-                long maxHp = self.NumericComponent.GetAsLong(NumericType.Numeric_Error);
-
-                //满血不触发回血
-                if (self.NumericComponent.GetAsLong((int)NumericType.Numeric_Error) >= maxHp)
-                    return;
-
-                long addHpValue = 0;
-                float now_SecHpAddPro = self.NumericComponent.GetAsFloat(NumericType.Numeric_Error);
-                if (now_SecHpAddPro > 0f)
-                {
-                    addHpValue = (long)(maxHp * now_SecHpAddPro);
-                }
-
-                long now_HuiXue = self.NumericComponent.GetAsLong(NumericType.Numeric_Error);
-                if (now_HuiXue > 0f)
-                {
-                    addHpValue = now_HuiXue * 5;
-                }
-
-                if (addHpValue > 0)
-                {
-                    self.NumericComponent.ApplyChange(null, NumericType.Numeric_Error, addHpValue, 0, true);
-                }
+                return;
             }
+            self.HuixueTimeNum = 0;
+
+            long maxHp = numeric.GetAsLong(NumericType.HP_Max_10);
+            if (currentHp >= maxHp)
+            {
+                return;
+            }
+
+            decimal recovery = maxHp / 100m + numeric.GetAsLong(NumericType.HP_Recovery_9);
+            if (numeric.GetAsLong(NumericType.PlayerBattleEndTime) <= TimeHelper.ServerNow())
+            {
+                recovery *= 5;
+            }
+            if (recovery <= 0)
+            {
+                return;
+            }
+
+            long addHp = (long)Math.Min(recovery, maxHp - currentHp);
+            if (addHp <= 0)
+            {
+                return;
+            }
+            numeric.ApplyChange(null, NumericType.HP_Current_8, addHp, 0, true);
         }
 
+        /// <summary>已有 1 秒定时器推进玩家回血计数，每满 5 次才结算恢复。</summary>
         public static void Check(this SkillPassiveComponent self)
         {
-            Unit unit = self.GetParent<Unit>();
-           
-            //self.CheckHuiXue();
+            self.CheckHuiXue();
             //self.TestCouXue();
             //self.CheckActGailvTime(unit);
         }

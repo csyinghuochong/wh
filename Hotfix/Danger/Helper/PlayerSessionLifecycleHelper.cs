@@ -58,17 +58,11 @@ namespace ET
             numericComponent.Set((int)NumericType.HP_Current_8, numericComponent.GetAsLong((int)NumericType.HP_Max_10), false);
         }
 
+        /// <summary>返回主城只清理 Boss 归属；沿用传送前的生命与死亡状态，不通过切图回血或复活。</summary>
         public static void OnReturn(this Unit unit)
         {
             NumericComponent numericComponent = unit.GetComponent<NumericComponent>();
-            numericComponent.SetValueNoSync(NumericType.Now_Dead, 0);
             numericComponent.SetValueNoSync(NumericType.BossBelongID, 0);
-
-            if (numericComponent.GetAsLong(NumericType.Now_Dead) <= 0)
-            {
-                long maxHp = numericComponent.GetAsLong(NumericType.HP_Max_10);
-                numericComponent.SetValueNoSync(NumericType.HP_Current_8, maxHp);
-            }
         }
 
         public static void OnResetPoint(this Unit unit)
