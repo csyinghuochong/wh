@@ -222,7 +222,7 @@ namespace ET
             {
                 if (Game.Options.AppType == AppType.Server)
                 {
-                    ConsoleShutdownGuard.Initialize(!CommonHelper.IsInnerNet());
+                    ConsoleShutdownGuard.Initialize(!ServerEnvironmentHelper.IsInnerNet());
                 }
 
                 Game.Scene.AddComponent<ConsoleComponent>();

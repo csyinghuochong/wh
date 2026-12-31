@@ -6,37 +6,23 @@ namespace ET
     [ActorMessageHandler]
     public class C2M_RechargeHandler : AMActorLocationRpcHandler<Unit, C2M_RechargeRequest, M2C_RechargeResponse>
     {
+        /// <summary>仅 Beta 外网进入原支付流程；其他环境直接发放配置奖励，均先校验商品并在角色充值锁内处理。</summary>
         protected override async ETTask Run(Unit unit, C2M_RechargeRequest request, M2C_RechargeResponse response, Action reply)
         {
-            // 非 Beta 在请求入口关闭支付，不进入旧测试充值或第三方下单流程。
-            if (CommonConfig.GetVersionMode() != VersionMode.Beta)
-            {
-                response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail);
-                reply();
-                return;
-            }
-
+            VersionMode versionMode = ServerEnvironmentHelper.GetVersionMode();
             using (await CoroutineLockComponent.Instance.Wait(CoroutineLockType.Recharge, unit.Id))
             {
-                long dbCacheId = DBHelper.GetRealmCenter();
-
                 if (!LDPayCategory.Instance.Contain(request.PayID))
                 {
+                    response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Invalid_Data);
                     reply();
                     return;
                 }
 
-                if (ServerHelper.IsBanHaoZone(UnitZoneHelper.GetHomeZone(unit)))
+                // 测试直发仍走原充值奖励、首充、VIP 和存档逻辑，不创建第三方支付订单。
+                if (versionMode != VersionMode.Beta || ServerEnvironmentHelper.IsInnerNet())
                 {
-                    LogHelper.LogWarning($"充值[版号服]SendDiamondToUnit: {unit.Id}");
-                    Console.WriteLine($"充值[版号服]SendDiamondToUnit: {unit.Id}");
-                    RechargeHelp.SendDiamondToUnit(unit, request.PayID, request.RechargeBizType, string.Empty);
-                    reply();
-                    return;
-                }
-
-                if (CommonHelper.IsInnerNet())
-                {
+                    Log.Warning($"充值直发: VersionMode={versionMode} UnitId={unit.Id} PayID={request.PayID} BizType={request.RechargeBizType}");
                     RechargeHelp.SendDiamondToUnit(unit, request.PayID, request.RechargeBizType, string.Empty);
                     reply();
                     return;

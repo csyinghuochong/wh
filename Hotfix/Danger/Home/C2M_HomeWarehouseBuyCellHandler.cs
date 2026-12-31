@@ -6,7 +6,7 @@ namespace ET
     [ActorMessageHandler]
     public class C2M_HomeWarehouseBuyCellHandler : AMActorLocationRpcHandler<Unit, C2M_HomeWarehouseBuyCellRequest, M2C_HomeWarehouseBuyCellResponse>
     {
-        /// <summary>按仓库页签 BelongID 预检，Home 返回费用后才扣除并提交；页签规则未接入时直接返回错误，不扣费。</summary>
+        /// <summary>按仓库页签 BelongID 预检配置费用与上限，扣费后提交；Home 明确拒绝时退还实际消耗，成功回传各页购买格数。</summary>
         protected override async ETTask Run(Unit unit, C2M_HomeWarehouseBuyCellRequest request, M2C_HomeWarehouseBuyCellResponse response, Action reply)
         {
             if (request.BelongID <= 0 || !LDBelongCategory.Instance.Contain(request.BelongID))

@@ -27,7 +27,7 @@ namespace ET
             self.InitDBRankInfo().Coroutine();
 
             long dbTime = TimeHelper.Minute * 30 + RandomHelper.RandomNumber(1000, 10000);
-            if(CommonHelper.IsInnerNet())
+            if(ServerEnvironmentHelper.IsInnerNet())
             {
                 dbTime = TimeHelper.Minute;
             }

@@ -166,7 +166,7 @@ namespace ET
 
         public static void TestCouXue(this SkillPassiveComponent self)
         {
-            if (!CommonHelper.IsInnerNet())
+            if (!ServerEnvironmentHelper.IsInnerNet())
             {
                 return;
             }

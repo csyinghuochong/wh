@@ -58,7 +58,7 @@ namespace ET
 
             Console.WriteLine($"CheckHoliday.1 :  {self.IsHoliday}");
 
-            if (CommonHelper.IsInnerNet() && !self.IsHoliday)
+            if (ServerEnvironmentHelper.IsInnerNet() && !self.IsHoliday)
             {
                 DayOfWeek day = dateTime.DayOfWeek;
                 self.IsHoliday = day == DayOfWeek.Saturday || day == DayOfWeek.Sunday;

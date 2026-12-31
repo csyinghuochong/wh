@@ -77,7 +77,7 @@ namespace ET
             mailInfo.MailId = IdGenerater.Instance.GenerateId();
             mailInfo.ConfigId = LDMailCategory.Instance.GetMailByKey(MailKey.Mail_Exchange_Designate);
             mailInfo.ParamList.Add(consignItem.PlayerName);
-            mailInfo.ParamList.Add(ItemNewHelper.GetItemName(consignItem.BagInfo, CommonConfig.GetVersionMode()));
+            mailInfo.ParamList.Add(ItemNewHelper.GetItemName(consignItem.BagInfo, ServerEnvironmentHelper.GetVersionMode()));
 
             await SendUserMail(UnitZoneHelper.GetHomeZone(consignItem.TargetUserId), consignItem.TargetUserId, mailInfo);
         }
@@ -170,7 +170,7 @@ namespace ET
         /// <summary>寄售和求购成交模板共用参数，依次为商品名称、成交总价、手续费、卖家实收。</summary>
         private static void AddConsignTradeParams(MailInfo mailInfo, BagInfo bagInfo, long totalGold, long sellerGold)
         {
-            mailInfo.ParamList.Add(ItemNewHelper.GetItemName(bagInfo, CommonConfig.GetVersionMode()));
+            mailInfo.ParamList.Add(ItemNewHelper.GetItemName(bagInfo, ServerEnvironmentHelper.GetVersionMode()));
             mailInfo.ParamList.Add(FormatConsignMoney(totalGold));
             mailInfo.ParamList.Add(FormatConsignMoney(totalGold - sellerGold));
             mailInfo.ParamList.Add(FormatConsignMoney(sellerGold));

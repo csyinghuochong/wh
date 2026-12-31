@@ -179,7 +179,7 @@ namespace ET
                         //防沉迷相关
                         string idCardNo = centerPlayerInfo.IdCardNo;
                         int canLogin = CanLogin(idCardNo, IsHoliday, request.LoginType);
-                        if (canLogin != ErrorCode.ERR_Success && !ServerHelper.IsGoogleServer(session.DomainZone()))
+                        if (canLogin != ErrorCode.ERR_Success)
                         {
                             response.Error = canLogin;
                             reply();

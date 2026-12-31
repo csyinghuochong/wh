@@ -30,7 +30,7 @@ namespace ET
                 && request.IdCardNO.EndsWith("8888", StringComparison.Ordinal);
             bool isBanHao = Game.Options.StartConfig.Replace('\\', '/').TrimEnd('/')
                 .Equals("StartConfig/BanHao", StringComparison.OrdinalIgnoreCase);
-            if (isDevelopmentIdCard && ((!CommonHelper.IsInnerNet() && !isBanHao)
+            if (isDevelopmentIdCard && ((!ServerEnvironmentHelper.IsInnerNet() && !isBanHao)
                 || !DateTime.TryParseExact(request.IdCardNO.Substring(6, 8), "yyyyMMdd",
                     CultureInfo.InvariantCulture, DateTimeStyles.None, out _)))
             {
@@ -58,7 +58,7 @@ namespace ET
                 }
 
                 // 开发注册专用身份证跳过真实认证；其他身份证沿用内网放行、外网阿里云核验。
-                if (!isDevelopmentIdCard && !CommonHelper.IsInnerNet())
+                if (!isDevelopmentIdCard && !ServerEnvironmentHelper.IsInnerNet())
                 {
                     RealNameCode result = await FangChenMiHelper.OnDoFangchenmi_2(request.IdCardNO, request.Name);
                     if (session.IsDisposed || result == null || result.errcode != 0
@@ -76,7 +76,7 @@ namespace ET
                 playerInfo.RealNameV2 = 1;
                 await DBHelper.SaveComponent(CommonConfig.CenterZoneId, dbCenterAccountInfo.Id, dbCenterAccountInfo);
                 response.Error = ErrorCode.ERR_Success;
-                Console.WriteLine($"[实名认证] 核验通过并保存成功: AccountId={request.AccountId}, 内网={CommonHelper.IsInnerNet()}");
+                Console.WriteLine($"[实名认证] 核验通过并保存成功: AccountId={request.AccountId}, 内网={ServerEnvironmentHelper.IsInnerNet()}");
             }
             reply();
         }

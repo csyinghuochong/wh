@@ -202,7 +202,7 @@ namespace ET
         {
             self.SceondIndex++;
 
-            int minute = CommonHelper.IsInnerNet() ? 2 : 60;
+            int minute = ServerEnvironmentHelper.IsInnerNet() ? 2 : 60;
             if (self.SceondIndex >= minute)
             { 
                 self.SceondIndex = 0;

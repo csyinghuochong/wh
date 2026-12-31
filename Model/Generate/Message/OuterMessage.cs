@@ -8011,7 +8011,7 @@ namespace ET
 
 	}
 
-// 客户端 -> 地图服：为 BelongID 指定的本人个人仓库页签购买一格，不需要密码；仓库页签配置与扩格规则待接入，未接入时拒绝且不扣费。
+// 客户端 -> 地图服：为 BelongID 指定的本人个人仓库叶子页签购买一格，不需要密码；按 WareHouse_Expansion 的页签及下一格序号读取费用，没有下一格配置时拒绝购买。
 	[ResponseType(nameof(M2C_HomeWarehouseBuyCellResponse))]
 	[Message(OuterOpcode.C2M_HomeWarehouseBuyCellRequest)]
 	[ProtoContract]

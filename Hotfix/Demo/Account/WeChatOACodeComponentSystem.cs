@@ -30,7 +30,7 @@ namespace ET
         {
             await ETTask.CompletedTask;
 
-            if (CommonHelper.IsInnerNet())
+            if (ServerEnvironmentHelper.IsInnerNet())
             {
                 string lastCode = null;
                 foreach (string value in self.WeChatOACodeDict.Values)

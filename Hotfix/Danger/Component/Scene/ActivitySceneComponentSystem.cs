@@ -258,7 +258,7 @@ namespace ET
 
                 if (functonIds[i] == 2000)
                 {
-                    if (CommonHelper.IsInnerNet())
+                    if (ServerEnvironmentHelper.IsInnerNet())
                     {
                         continue;
                     }

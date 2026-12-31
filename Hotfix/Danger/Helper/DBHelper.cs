@@ -188,7 +188,7 @@ namespace ET
 
         public static int GetOpenServerDay(int zone)
         {
-            return ServerHelper.GetOpenServerDay(CommonHelper.IsInnerNet(), zone);
+            return ServerHelper.GetOpenServerDay(ServerEnvironmentHelper.IsInnerNet(), zone);
             //long openSerTime = GetOpenServerTime(zone);
             //if (openSerTime == 0)
             //{

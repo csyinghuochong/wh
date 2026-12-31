@@ -6,26 +6,11 @@ namespace ET
     public static class ServerHelper
     {
 
-        private static int Platform = -1;   //平台
-        private static int VersionMode = 0;
-
         private static List<ServerItem> ServerItems = new List<ServerItem>();
 
         //public static string LocalIp = "192.168.1.16"; 
         public static string LocalIp = "127.0.0.1";
 
-
-        //版号专区
-        public static bool IsBanHaoZone(int zone)
-        {
-            return Game.Options.StartConfig.Contains("BanHao");
-        }
-
-
-        public static bool IsGoogleServer(int zone)
-        {
-            return Platform == 7; 
-        }
 
         //Alpha = 0,              //仅内部人员使用。一般不向外部发布
         //Beta = 1,               //公开测试版
@@ -144,11 +129,6 @@ namespace ET
 
         }
 
-
-        public static bool IsBanHaoServer(int zone)
-        {
-            return VersionMode == 2;
-        }
 
         public static List<ServerItem> GetServerList()
         {

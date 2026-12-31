@@ -713,7 +713,7 @@ namespace ET
             warRankInfo.RoleHeadId = homeRankInfo.RoleHeadId;
             warRankInfo.RoleHeadFrame = homeRankInfo.RoleHeadFrame;
             int homeZone = UnitZoneHelper.GetHomeZone(unit);
-            ServerItem serverItem = ServerHelper.GetGetServerItem(CommonHelper.IsInnerNet(), homeZone);
+            ServerItem serverItem = ServerHelper.GetGetServerItem(ServerEnvironmentHelper.IsInnerNet(), homeZone);
             string serverName = serverItem != null ? serverItem.ServerName : homeZone.ToString();
             warRankInfo.PlayerName = $"[{serverName}]{homeRankInfo.PlayerName}";
 

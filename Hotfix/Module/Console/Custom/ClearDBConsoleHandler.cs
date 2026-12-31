@@ -28,7 +28,7 @@ namespace ET
             // 版号服使用公网对外地址，允许该启动配置清档；数据库仍须通过下面的内网地址检查。
             bool isBanHao = Game.Options.StartConfig.Replace('\\', '/').TrimEnd('/')
                 .Equals("StartConfig/BanHao", StringComparison.OrdinalIgnoreCase);
-            if (!isBanHao && (!CommonHelper.IsInnerNet() || !IsInnerAddress(StartMachineConfigCategory.Instance.Get(1).OuterIP)))
+            if (!isBanHao && (!ServerEnvironmentHelper.IsInnerNet() || !IsInnerAddress(StartMachineConfigCategory.Instance.Get(1).OuterIP)))
             {
                 Log.Console("拒绝清库：只能在内网或 StartConfig/BanHao 启动配置下使用。");
                 return;

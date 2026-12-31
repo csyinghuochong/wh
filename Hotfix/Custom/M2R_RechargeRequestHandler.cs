@@ -9,7 +9,7 @@ namespace ET
         protected override async ETTask Run(Scene scene, M2R_RechargeRequest request, R2M_RechargeResponse response, Action reply)
         {
             // 非 Beta 环境不提供支付，先回包再退出，避免访问未初始化的支付组件。
-            if (CommonConfig.GetVersionMode() != VersionMode.Beta)
+            if (ServerEnvironmentHelper.GetVersionMode() != VersionMode.Beta)
             {
                 response.Error = LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Operation_Fail);
                 reply();

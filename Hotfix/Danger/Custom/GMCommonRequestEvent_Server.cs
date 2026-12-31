@@ -185,7 +185,7 @@ namespace ET
             if (infoList[0] == "savedb")
             {
                 //ArchiveHelper.ExecuteBatchFileOld().Coroutine();
-                if (CommonHelper.IsInnerNet())
+                if (ServerEnvironmentHelper.IsInnerNet())
                 {
                     return;
                 }

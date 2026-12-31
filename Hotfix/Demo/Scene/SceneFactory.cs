@@ -23,13 +23,13 @@ namespace ET
                 case SceneType.LoginCenter:
                     scene.AddComponent<LoginInfoRecordComponent>();
                     // 登录记录用于内部通信；非 Beta 不启动旧公众号 HTTP 及该场景的外网监听。
-                    if (CommonConfig.GetVersionMode() != VersionMode.Beta)
+                    if (ServerEnvironmentHelper.GetVersionMode() != VersionMode.Beta)
                     {
                         break;
                     }
 
                     scene.AddComponent<WeChatOACodeComponent>();
-                    int tapport = CommonHelper.IsInnerNet() ? CommonConfig.TapHttpIneer : CommonConfig.TapHttpOuter;
+                    int tapport = ServerEnvironmentHelper.IsInnerNet() ? CommonConfig.TapHttpIneer : CommonConfig.TapHttpOuter;
                     scene.AddComponent<HttpComponent, string>($"http://*:{tapport}/");
                     AddOuterNet(scene, startSceneConfig);
                     break;
@@ -94,7 +94,7 @@ namespace ET
                     break;
                 case SceneType.ReCharge:
                     // 非 Beta 环境不初始化支付组件，避免占用支付回调端口。
-                    if (CommonConfig.GetVersionMode() != VersionMode.Beta)
+                    if (ServerEnvironmentHelper.GetVersionMode() != VersionMode.Beta)
                     {
                         break;
                     }
@@ -138,7 +138,7 @@ namespace ET
         {
             scene.AddComponent<NetKcpComponent, IPEndPoint, int>(startSceneConfig.InnerIPOutPort,
                 SessionStreamDispatcherType.SessionStreamDispatcherServerOuter);
-            if (CommonConfig.GetVersionMode() != VersionMode.Beta || startSceneConfig.OuterPort <= 0)
+            if (ServerEnvironmentHelper.GetVersionMode() != VersionMode.Beta || startSceneConfig.OuterPort <= 0)
             {
                 return;
             }

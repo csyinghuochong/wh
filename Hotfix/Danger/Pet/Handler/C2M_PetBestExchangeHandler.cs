@@ -22,7 +22,7 @@ namespace ET
             // 扣除消耗前准备文案；三个参数依次为玩家名、兑换功能名称和本次神兽名称。
             int petConfigId = shenshouIds[RandomHelper.RandomNumber(0, shenshouIds.Count)];
             string playerName = unit.GetComponent<RoleInfoComponentServer>().RoleInfo.Name;
-            VersionMode version = CommonConfig.GetVersionMode();
+            VersionMode version = ServerEnvironmentHelper.GetVersionMode();
             string chatMsg = string.Format(LDWord_SystemCategory.Instance.Get(1).CN, playerName,
                     WordHelper.GetShowText(LDBelongCategory.Instance.Get(BelongReddot.Belong_20101).Name, version),
                     WordHelper.GetShowText(LDPetCategory.Instance.Get(petConfigId).Name, version));

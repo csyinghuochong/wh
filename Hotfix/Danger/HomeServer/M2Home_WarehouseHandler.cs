@@ -48,11 +48,46 @@ namespace ET
                 case HomeWarehouseOperation.Take:
                     return Take(warehouse, request, response);
                 case HomeWarehouseOperation.BuyCell:
-                    // 当前只接入按 BelongID 分页的字段和协议；购买表尚未提交，费用、上限及容量规则待接入，暂不扣费扩格。
-                    return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Invalid_Data);
+                    return BuyCell(warehouse, request, response);
                 default:
                     return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Invalid_Data);
             }
+        }
+
+        /// <summary>预检按仓库页签和下一格配置返回费用；地图服扣费后提交，锁内重验该页购买格数，通过才增加一格。</summary>
+        private static int BuyCell(DBHomeWarehouse warehouse, M2Home_WarehouseRequest request, Home2M_WarehouseResponse response)
+        {
+            ItemLocType bagType = ItemNewHelper.GetHomeWarehouseBagType(request.BelongID);
+            if (bagType == ItemLocType.ItemLocMax || !LDBelongCategory.Instance.Contain(request.BelongID))
+            {
+                return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Invalid_Data);
+            }
+
+            int capacity = HomeWarehouseHelper.GetCellMax(warehouse, bagType);
+            if (capacity <= 0 || capacity == int.MaxValue)
+            {
+                return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Exceeds_Limit);
+            }
+
+            int addedCells = CellNumHelper.Get(warehouse.WarehouseAddedCells, request.BelongID);
+            int error = CellNumHelper.GetBuyCellCost(request.BelongID, addedCells, out RewardItem cost);
+            if (error != ErrorCode.ERR_Success)
+            {
+                return error;
+            }
+
+            response.Cost = cost;
+            if (request.Preview)
+            {
+                return ErrorCode.ERR_Success;
+            }
+            if (request.AddedCellNum != addedCells)
+            {
+                return LDWord_PromptCategory.Instance.GetWordId(WordPromptKey.Prompt_Common_Invalid_Data);
+            }
+
+            CellNumHelper.Add(warehouse.WarehouseAddedCells, request.BelongID);
+            return ErrorCode.ERR_Success;
         }
 
         private static int Put(DBHomeWarehouse warehouse, M2Home_WarehouseRequest request)

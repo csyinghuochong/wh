@@ -29,7 +29,7 @@ namespace ET
 
             bool isBanHao = Game.Options.StartConfig.Replace('\\', '/').TrimEnd('/')
                 .Equals("StartConfig/BanHao", StringComparison.OrdinalIgnoreCase);
-            if (!CommonHelper.IsInnerNet() && !isBanHao)
+            if (!ServerEnvironmentHelper.IsInnerNet() && !isBanHao)
             {
                 Console.WriteLine("测试账号注册仅限内网或 StartConfig/BanHao 启动配置。");
                 return;

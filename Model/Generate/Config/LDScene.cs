@@ -154,6 +154,12 @@ namespace ET
 		/// <summary>禁用</summary>
 		[ProtoMember(25)]
 		public int Is_Close { get; set; }
+		/// <summary>X坐标 偏移</summary>
+		[ProtoMember(26)]
+		public double[] Offset_X { get; set; }
+		/// <summary>Y坐标 偏移</summary>
+		[ProtoMember(27)]
+		public double[] Offset_Y { get; set; }
 
 	}
 }

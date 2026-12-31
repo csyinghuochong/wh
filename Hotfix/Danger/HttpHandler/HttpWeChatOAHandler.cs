@@ -44,7 +44,7 @@ namespace ET
 
         public async ETTask Handle(Entity entity, HttpListenerContext context)
         {
-            if (CommonHelper.IsInnerNet())
+            if (ServerEnvironmentHelper.IsInnerNet())
             {
                 entity.GetComponent<WeChatOACodeComponent>().BingWeChatOACodeResult("tt", string.Empty).Coroutine();
                 return;

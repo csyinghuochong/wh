@@ -132,13 +132,16 @@ namespace ET
         {
             string key = $"Global_Warehouse_Capacity_{(int)bagType}";
             LDGlobalValueCategory globals = LDGlobalValueCategory.Instance;
-            if (!ItemNewHelper.IsValideBagLoc((int)bagType) || !globals.ContainKey(key))
+            int belongId = ItemNewHelper.GetHomeWarehouseBelongId(bagType);
+            if (belongId == 0 || !LDBelongCategory.Instance.Contain(belongId)
+                    || !ItemNewHelper.IsValideBagLoc((int)bagType) || !globals.ContainKey(key))
             {
                 return 0;
             }
 
-            // 按个人仓库 BelongID 扩格的规则待购买表提交后接入；暂沿用基础容量，不复用角色背包 ID。
-            return globals.GetInt(key);
+            int addedCells = CellNumHelper.Get(warehouse.WarehouseAddedCells, belongId);
+            long capacity = (long)globals.GetInt(key) + addedCells;
+            return addedCells >= 0 && capacity > 0 && capacity <= int.MaxValue ? (int)capacity : 0;
         }
 
         public static void BindStoredItem(BagInfo item)

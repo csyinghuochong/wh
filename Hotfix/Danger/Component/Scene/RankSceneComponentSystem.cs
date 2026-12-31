@@ -30,7 +30,7 @@ namespace ET
 
 
             long dbTime = TimeHelper.Minute * 30 + RandomHelper.RandomNumber(1000, 10000);
-            if (CommonHelper.IsInnerNet())
+            if (ServerEnvironmentHelper.IsInnerNet())
             {
                 dbTime = TimeHelper.Minute;
             }
@@ -113,7 +113,7 @@ namespace ET
 
         public static void UpdateWorldLv(this RankSceneComponent self)
         {
-            long openTime = ServerHelper.GetOpenServerTime(CommonHelper.IsInnerNet(), self.DomainZone());
+            long openTime = ServerHelper.GetOpenServerTime(ServerEnvironmentHelper.IsInnerNet(), self.DomainZone());
             int worldLv = WorldLvHelper.GetWorldLv(openTime);
             self.DBServerInfo.ServerInfo.WorldLv = worldLv;
             //Console.WriteLine($"UpdateWorldLv: zone:{self.DomainZone()}   worldLv: {worldLv}");

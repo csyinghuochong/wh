@@ -53,11 +53,6 @@ namespace ET
 
         public static string GetRandomName(this RandNameComponent self, int zone)
         {
-            if (ServerHelper.IsGoogleServer(zone))
-            {
-                return self.RandNameNameList_EN[RandomHelper.RandomNumber(0, self.RandNameNameList_EN.Count)];
-            }
-
             int xingXuHao = RandomHelper.RandomNumber(0, self.RandNameXing.Count);
             int nameXuHao = RandomHelper.RandomNumber(0, self.RandNameNameList.Count);
             return self.RandNameXing[xingXuHao] + self.RandNameNameList[nameXuHao];

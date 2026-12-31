@@ -109,8 +109,7 @@ namespace ET
 						long accountCreateTime = centerAccountList[0].CreateTime;
 						long serverNowTime = TimeHelper.ServerNow();
 						long serverOpenTime = ServerHelper.GetOpenServerTime(false, request.ServerId);
-						if (!ServerHelper.IsBanHaoZone(session.DomainZone()) 
-							&& !ServerHelper.IsGoogleServer(session.DomainZone())
+						if (!ServerEnvironmentHelper.IsBanHao()
                             && !GMHelp.GmAccount.Contains(centerAccountList[0].Account))
 						{
                            /* if (!centerAccountList[0].Password.Equals(CommonConfig.RobotPassWord) && accountCrateTime > 0 && (accountCrateTime - serverOpenTime >= TimeHelper.OneDay * 14))
