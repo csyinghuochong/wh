@@ -17,7 +17,7 @@ namespace ET
             , "http://api2.wlc.nppa.gov.cn/behavior/collection/loginout" };
 
 
-        public static RealNameCode OnDoFangchenmi(object args, EType eType)
+        public static async ETTask<RealNameCode> OnDoFangchenmi(object args, EType eType)
         {
             var url = normalUrls[(int)eType];
             var data = "";
@@ -38,36 +38,36 @@ namespace ET
             dic["timestamps"] = timestamps;
             dic["appId"] = FangChenMi_appid;
             dic["bizId"] = FangChenMi_bizid;
-            var res = "";
-
-            Log.Debug($"OnDoFangchenmi2:  {args.ToString()}");
-            if (eType == EType.Query)
-            {
-                dic["ai"] = args.ToString();
-                res = AWebUtils.OnWebRequestGet($"{url}?{strjson}", new Dictionary<string, string>()
-                {
-                    { "appId", FangChenMi_appid },
-                    { "bizId", FangChenMi_bizid},
-                    { "timestamps", timestamps },
-                    { "sign", Fangchenmi.GetSign(data, dic,FangChenMi_secretkey) },
-                });
-            }
-            else
-                res = AWebUtils.OnWebRequestPost_FangChenMi(url, data, "application/json; charset=utf-8", new Dictionary<string, string>()
-            {
-                { "appId", FangChenMi_appid },
-                { "bizId", FangChenMi_bizid},
-                { "timestamps", timestamps },
-                { "sign", Fangchenmi.GetSign(data, dic,FangChenMi_secretkey) },
-            });
-
-            Log.Debug($"Fangchenmi res {res}");
-            Console.WriteLine($"Fangchenmi res {res}");
-            //object data_result = Newtonsoft.Json.JsonConvert.DeserializeObject<object>(res);
-            // 反序列化json
             RealNameCode result_1 = null;
             try
             {
+                // 请求完成后再解析结果；超时和网络异常统一返回核验失败，由事件继续通知等待方。
+                string res;
+                Log.Debug($"OnDoFangchenmi2:  {args.ToString()}");
+                if (eType == EType.Query)
+                {
+                    dic["ai"] = args.ToString();
+                    res = await AWebUtils.OnWebRequestGet($"{url}?{strjson}", new Dictionary<string, string>()
+                    {
+                        { "appId", FangChenMi_appid },
+                        { "bizId", FangChenMi_bizid},
+                        { "timestamps", timestamps },
+                        { "sign", Fangchenmi.GetSign(data, dic,FangChenMi_secretkey) },
+                    });
+                }
+                else
+                {
+                    res = await AWebUtils.OnWebRequestPost_FangChenMi(url, data, "application/json; charset=utf-8", new Dictionary<string, string>()
+                    {
+                        { "appId", FangChenMi_appid },
+                        { "bizId", FangChenMi_bizid},
+                        { "timestamps", timestamps },
+                        { "sign", Fangchenmi.GetSign(data, dic,FangChenMi_secretkey) },
+                    });
+                }
+
+                Log.Debug($"Fangchenmi res {res}");
+                Console.WriteLine($"Fangchenmi res {res}");
                 result_1 = BsonSerializer.Deserialize<RealNameCode>(res);
             }
             catch (Exception ex)

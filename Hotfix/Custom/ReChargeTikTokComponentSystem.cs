@@ -23,7 +23,7 @@ namespace ET
     public static class ReChargeTikTokComponentSystem
     {
 
-        public static string TikTokPay(this ReChargeTikTokComponent self, M2R_RechargeRequest request)
+        public static async ETTask<string> TikTokPay(this ReChargeTikTokComponent self, M2R_RechargeRequest request)
         {
            // Console.WriteLine($"TikTokPay； {request.ToString()} ");
 
@@ -76,7 +76,7 @@ namespace ET
             paramlist.Add("client_ip", request.ClientIp);
             paramlist.Add("sign", sign);
 
-            string result = HttpServerHelper.OnWebRequestPost_Pay( self.TikTokRreOrder, paramlist);
+            string result = await HttpServerHelper.OnWebRequestPost_Pay(self.TikTokRreOrder, paramlist);
             //Log.Console($"sdk_open_id:  {request.Account}");
             //Log.Console($"risk_control_info:  {request.payMessage}");
             //Log.Console($"ReChargeTikTok:  {result}");

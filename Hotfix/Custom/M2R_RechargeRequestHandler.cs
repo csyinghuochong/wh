@@ -36,7 +36,7 @@ namespace ET
                     response.Error = await scene.GetComponent<ReChargeGoogleComponent>().OnGooglePayVerify2(request);
                     break;
                 case PayWayEnum.TikTok:
-                    response.Message = scene.GetComponent<ReChargeTikTokComponent>().TikTokPay(request);
+                    response.Message = await scene.GetComponent<ReChargeTikTokComponent>().TikTokPay(request);
                     break;
             }
 

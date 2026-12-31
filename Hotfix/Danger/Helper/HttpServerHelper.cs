@@ -196,7 +196,7 @@ namespace ET
         }
 
 
-        public static string OnWebRequestPost_Pay(string url, Dictionary<string, string> dic)
+        public static async ETTask<string> OnWebRequestPost_Pay(string url, Dictionary<string, string> dic)
         {
             string result = "";
             try
@@ -216,16 +216,13 @@ namespace ET
                         postData = postData + $"{item.Key}={dic[item.Key]}&";
                     }
                 }
-                //Log.Console($"OnWebRequestPost_Pay:  {postData}");
-                //Log.Warning($"OnWebRequestPost_Pay:  {postData}");
-
-                HttpClient httpClient = new HttpClient();
-                httpClient.Timeout = TimeSpan.FromMinutes(100);
-                HttpContent httpContent = new StringContent(postData);
+                // 下单请求异步等待，10 秒超时后返回原有失败结果。
+                using HttpClient httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+                using HttpContent httpContent = new StringContent(postData);
                 httpContent.Headers.ContentType = new MediaTypeHeaderValue("application/x-www-form-urlencoded");
-                HttpResponseMessage response = httpClient.PostAsync(url, httpContent).Result;
+                using HttpResponseMessage response = await httpClient.PostAsync(url, httpContent);
                 response.EnsureSuccessStatusCode();//用来抛异常的
-                result = response.Content.ReadAsStringAsync().Result;
+                result = await response.Content.ReadAsStringAsync();
             }
             catch (Exception ex)
             {

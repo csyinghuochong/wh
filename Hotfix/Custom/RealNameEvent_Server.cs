@@ -12,7 +12,12 @@ namespace ET
         private async ETTask RunAsync(EventType.RealName args)
         {
             await TimerComponent.Instance.WaitFrameAsync();
-            RealNameCode result_check = FangChenMiHelper.OnDoFangchenmi(new
+            if (args.AccountScene.IsDisposed)
+            {
+                return;
+            }
+
+            RealNameCode result_check = await FangChenMiHelper.OnDoFangchenmi(new
             {
                 ai = args.ai,
                 name = args.name,
@@ -20,6 +25,12 @@ namespace ET
             }, EType.Check);
 
             //RealNameCode result_check = await FangChenMiHelper.OnDoFangchenmi_2(args.idNum, args.name );
+
+            // HTTP 等待期间场景可能已销毁，仍存活时才推进实名认证等待流程。
+            if (args.AccountScene.IsDisposed)
+            {
+                return;
+            }
 
             args.AccountScene.GetComponent<ObjectWait>()?.Notify(new WaitType.WaitRealNameCode
             {
