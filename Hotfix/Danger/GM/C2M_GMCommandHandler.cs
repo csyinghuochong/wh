@@ -38,7 +38,6 @@ namespace ET
 				message.GMMsg = message.GMMsg.Trim();
 				string[] commands = message.GMMsg.Split('#');
  
-				Console.WriteLine($"C2M_GMCommandRequest: {message.GMMsg}");
 
 				if (commands.Length == 0)
 				{
@@ -412,7 +411,6 @@ namespace ET
 						return;
 					}
 
-                    Console.WriteLine($"C2M_GMCommandRequest: titleId; {titleId}");
 
                     if (!LDTitleCategory.Instance.Contain(titleId))
 					{

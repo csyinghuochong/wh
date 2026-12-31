@@ -131,7 +131,6 @@ namespace ET
 
         public static void OnLogin(this DBSaveComponent self)
         {
-            Console.WriteLine($"OnLogin:  {self.Id}");
             PlayerSessionLifecycleHelper.OnLogin(self);
         }
 
