@@ -33,6 +33,7 @@ namespace ET
             }
             TimerComponent.Instance.Remove(ref unit.GetComponent<DBSaveComponent>().Timer);
             unit.GetComponent<SkillPassiveComponent>().Stop();
+            unit.GetComponent<PlayerBattleComponent>()?.Pause();
         }
 
         public void Detach()
@@ -88,6 +89,7 @@ namespace ET
 
             this.unit.GetComponent<DBSaveComponent>().Activeted();
             this.unit.GetComponent<SkillPassiveComponent>().Activeted();
+            this.unit.GetComponent<PlayerBattleComponent>().Restore();
             BuffManagerComponent buffs = this.unit.GetComponent<BuffManagerComponent>();
             if (buffs != null)
             {

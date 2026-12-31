@@ -54,6 +54,7 @@ namespace ET
 				unit.AddComponent<ObjectWait>();
 				unit.AddComponent<SkillManagerComponent>();
 				unit.AddComponent<BuffManagerComponent>();
+                unit.AddComponent<PlayerBattleComponent>();
 				unit.AddComponent<AttackRecordComponent>();
 				unit.AddComponent<UnitLifeComponent>();
 				NumericComponent numericComponent = unit.GetComponent<NumericComponent>();
@@ -214,6 +215,7 @@ namespace ET
                 });
                 // 提交成功才执行切图清除的消失技能，避免失败目标提前结算、源角色回滚后再次结算。
                 unit.GetComponent<BuffManagerComponent>().RestoreBuffs();
+                unit.GetComponent<PlayerBattleComponent>().Restore();
                 createMyUnit.Unit = UnitHelper.CreateUnitInfo(unit);
                 // 传送提交成功才消费新手标记和下线位置；失败回退、重试继续沿用。
                 if (request.SceneType == MapTypeEnum.MainCityScene)

@@ -229,6 +229,9 @@ namespace ET
         public static void OnAddHurtIds(this Skill_TreeEditor self, long unitid)
         {
             self.HurtIds.Add(unitid);
+            // 范围辅助技能在实际选中目标时通知战斗组件，覆盖没有手动目标的群体治疗。
+            PlayerBattleComponentSystem.OnSkillTarget(self.TheUnitFrom, self.LdSkillConf,
+                self.TheUnitFrom.GetParent<UnitComponent>().Get(unitid));
         }
 
         /// <summary>

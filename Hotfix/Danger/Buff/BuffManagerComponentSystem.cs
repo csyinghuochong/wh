@@ -214,7 +214,7 @@ namespace ET
             Unit unit = self.GetParent<Unit>();
             if (unit.Type == UnitType.Player)
             {
-                unit.GetComponent<NumericComponent>().ApplyValue(NumericType.PlayerBattleEndTime, 0);
+                unit.GetComponent<PlayerBattleComponent>().OnDead();
             }
             self.RemoveByCondition(config => config.Remove_Dead == 1);
         }
@@ -225,33 +225,7 @@ namespace ET
             self.RemoveByCondition(config => config.Remove_Move == 1);
         }
 
-        /// <summary>玩家攻击或受击后刷新 5 秒脱战时间；宠物、技能体的攻击归到主人，不修改怪物 AI 的战斗状态。</summary>
-        public static void RefreshPlayerBattle(Unit source)
-        {
-            if (source == null || source.IsDisposed)
-            {
-                return;
-            }
-
-            Unit player = source.Type == UnitType.Player ? source : source.GetParent<UnitComponent>().Get(source.MasterId);
-            if (player == null || player.IsDisposed || player.Type != UnitType.Player)
-            {
-                return;
-            }
-
-            NumericComponent numeric = player.GetComponent<NumericComponent>();
-            if (numeric.GetAsInt(NumericType.Now_Dead) != 0)
-            {
-                return;
-            }
-
-            BuffManagerComponent buffs = player.GetComponent<BuffManagerComponent>();
-            numeric.ApplyValue(NumericType.PlayerBattleEndTime, TimeHelper.ServerNow() + 5000);
-            buffs.OnBattleEnter();
-            buffs.AddTimer();
-        }
-
-        /// <summary>首次进战时移除对应 Buff；怪物由 AI 调用，玩家由攻击或受击触发。</summary>
+        /// <summary>仅处理首次进战的 Buff 清除；怪物由 AI 调用，玩家由 PlayerBattleComponent 统一通知。</summary>
         public static void OnBattleEnter(this BuffManagerComponent self)
         {
             if (self.IsInBattle)
@@ -263,7 +237,7 @@ namespace ET
             self.RemoveByCondition(config => config.Remove_Battle_Enter == 1);
         }
 
-        /// <summary>首次脱战时移除对应 Buff；怪物由 AI 调用，玩家在最后攻击或受击 5 秒后调用。</summary>
+        /// <summary>仅处理首次脱战的 Buff 清除；玩家的 2 秒期限由 PlayerBattleComponent 统一推进。</summary>
         public static void OnBattleLeave(this BuffManagerComponent self)
         {
             if (!self.IsInBattle)
@@ -272,11 +246,6 @@ namespace ET
             }
 
             self.IsInBattle = false;
-            Unit unit = self.GetParent<Unit>();
-            if (unit.Type == UnitType.Player)
-            {
-                unit.GetComponent<NumericComponent>().ApplyValue(NumericType.PlayerBattleEndTime, 0);
-            }
             self.RemoveByCondition(config => config.Remove_Battle_Leave == 1);
         }
 
@@ -311,7 +280,7 @@ namespace ET
                 self.FinishAndRemoveBuff(buff, index, true);
             }
 
-            if (self.m_Buffs.Count == 0 && !(self.GetParent<Unit>().Type == UnitType.Player && self.IsInBattle))
+            if (self.m_Buffs.Count == 0)
             {
                 TimerComponent.Instance.Remove(ref self.Timer);
             }
@@ -748,14 +717,6 @@ namespace ET
         /// <summary>先更新再结束；触发技能可能移动并同步移除 Buff，只继续处理仍在列表中的原实例。</summary>
         public static void Check(this BuffManagerComponent self)
         {
-            // 先结算玩家脱战，再推进 Buff；无 Buff 的战斗玩家也保留计时，怪物仍由 AI 决定脱战。
-            Unit unit = self.GetParent<Unit>();
-            if (unit.Type == UnitType.Player && self.IsInBattle
-                && unit.GetComponent<NumericComponent>().GetAsLong(NumericType.PlayerBattleEndTime) <= TimeHelper.ServerNow())
-            {
-                self.OnBattleLeave();
-            }
-
             int buffcnt = self.m_Buffs.Count;
             for (int i = buffcnt - 1; i >= 0; i--)
             {
@@ -791,7 +752,7 @@ namespace ET
                     self.FinishAndRemoveBuff(buffHandler, index, true);
                 }
             }
-            if (self.m_Buffs.Count == 0 && !(unit.Type == UnitType.Player && self.IsInBattle))
+            if (self.m_Buffs.Count == 0)
             {
                 TimerComponent.Instance?.Remove(ref self.Timer);
             }
@@ -871,8 +832,6 @@ namespace ET
             Unit unit = self.GetParent<Unit>();
             RoleInfoComponentServer roleInfo = unit.GetComponent<RoleInfoComponentServer>();
             long now = TimeHelper.ServerNow();
-            // 切图沿用数值组件携带的脱战期限，不重新触发进战移除。
-            self.IsInBattle = unit.GetComponent<NumericComponent>().GetAsLong(NumericType.PlayerBattleEndTime) > now;
             foreach (BuffTransferData saved in roleInfo.Buffs)
             {
                 BuffData data = new BuffData
@@ -927,7 +886,7 @@ namespace ET
                 }
             }
 
-            if (self.m_Buffs.Count > 0 || self.IsInBattle)
+            if (self.m_Buffs.Count > 0)
             {
                 self.AddTimer();
             }

@@ -122,7 +122,7 @@ namespace ET
             }
 
             decimal recovery = maxHp / 100m + numeric.GetAsLong(NumericType.HP_Recovery_9);
-            if (numeric.GetAsLong(NumericType.PlayerBattleEndTime) <= TimeHelper.ServerNow())
+            if (!PlayerBattleComponentSystem.IsInBattle(self.GetParent<Unit>()))
             {
                 recovery *= 5;
             }

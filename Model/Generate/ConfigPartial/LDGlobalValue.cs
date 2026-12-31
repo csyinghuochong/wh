@@ -75,15 +75,6 @@ namespace ET
                 : 0;
 
             this.MailMaxNum = 100;
-            if (this.ContainKey(GlobalValueKey.Global_Mail_Max_Num))
-            {
-                int maxNum = this.GetInt(GlobalValueKey.Global_Mail_Max_Num);
-                if (maxNum > 0)
-                {
-                    this.MailMaxNum = maxNum;
-                }
-            }
-
             this.TeamMemberMax = 5;
   
             this.BagInitCapacity.Clear();

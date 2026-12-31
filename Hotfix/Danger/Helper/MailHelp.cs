@@ -5,7 +5,7 @@ namespace ET
 {
     public static class MailHelp
     {
-        private const long ConsignMailLifetime = 30 * TimeHelper.OneDay;
+        private const long MailLifetime = 30 * TimeHelper.OneDay;
 
         /// <summary>后台附件：类型~ID~数量~交易码，多项用|分隔；缺少或空第四段按0处理，展示码0/19不可发放。</summary>
         public static bool TryGetGMMailItems(string itemList, out List<BagInfo> items)
@@ -90,7 +90,7 @@ namespace ET
                 MailId = mailId,
                 BelongId = BelongReddot.Belong_10202,
                 SendTime = now,
-                ValidTime = now + ConsignMailLifetime,
+                ValidTime = now + MailLifetime,
             };
         }
 
@@ -116,7 +116,7 @@ namespace ET
             mailInfo.ItemList.Add(bagInfo);
 
             int homeZone = UnitZoneHelper.GetHomeZone(userId);
-            await SendUserMail(homeZone, userId, mailInfo, allowOverLimit: true);
+            await SendUserMail(homeZone, userId, mailInfo);
         }
 
         /// <summary>按剩余求购量退款，沿用求购 ID，重试时能识别已发送的邮件。</summary>
@@ -146,7 +146,7 @@ namespace ET
             mailInfo.ResourceList.Add(new IntLongPair { KeyId = itemId, Value = number });
 
             int homeZone = UnitZoneHelper.GetHomeZone(userId);
-            return await SendUserMail(homeZone, userId, mailInfo, allowOverLimit: isConsign);
+            return await SendUserMail(homeZone, userId, mailInfo);
         }
 
         /// <summary>每 100 铜进 1 银，每 100 银进 1 金。省略为零的币种，总额为零时显示 0 铜币。</summary>
@@ -320,7 +320,7 @@ namespace ET
                     mailInfo.ResourceList.Add(new IntLongPair { KeyId = resource.KeyId, Value = resource.Value });
                 }
 
-                TrimForNewMail(mailBox.MailInfoList, mailInfo);
+                PrepareNewMail(mailBox.MailInfoList, mailInfo);
                 mailBox.MailInfoList.Add(mailInfo);
                 changed = true;
             }
@@ -331,8 +331,8 @@ namespace ET
             return changed;
         }
 
-        /// <summary>按收件人串行写入。允许超限时仍清理过期邮件，保留其余邮件。</summary>
-        public static async ETTask<int> SendUserMail(int zone, long userID, MailInfo mailInfo, bool allowOverLimit = false)
+        /// <summary>按收件人串行写入，不限制邮件数量；清理过期邮件，新邮件最多保留 30 天。</summary>
+        public static async ETTask<int> SendUserMail(int zone, long userID, MailInfo mailInfo)
         {
             using CoroutineLock mailLock = await CoroutineLockComponent.Instance.Wait(CoroutineLockType.Received, userID);
             DBMailInfo mailBox = await DBHelper.GetComponent<DBMailInfo>(zone, userID);
@@ -342,26 +342,19 @@ namespace ET
             }
 
             List<MailInfo> mails = mailBox.MailInfoList;
-            if (allowOverLimit && mailInfo.MailId > 0 && FindMail(mails, mailInfo.MailId) != null)
+            if (mailInfo.MailId > 0 && FindMail(mails, mailInfo.MailId) != null)
             {
                 return ErrorCode.ERR_Success;
             }
 
             mailInfo.BelongId = mailInfo.GetBelongId();
-            if (mailInfo.SendTime <= 0)
-            {
-                mailInfo.SendTime = TimeHelper.ServerNow();
-            }
-
-            TrimForNewMail(mails, mailInfo, allowOverLimit);
+            PrepareNewMail(mails, mailInfo);
             mails.Add(mailInfo);
             await DBHelper.SaveComponent(zone, userID, mailBox);
             return ErrorCode.ERR_Success;
         }
 
-        /// <summary>
-        /// 删掉已过期邮件。ValidTime 小于等于 0 视为永久；小于 1000000 是剩余天数，没有发送时间无法换算，不删。
-        /// </summary>
+        /// <summary>只清理过期邮件，不按数量淘汰；邮件从发送时间起最多保留 30 天。</summary>
         public static bool RemoveExpiredMails(List<MailInfo> mailList, long now)
         {
             if (mailList == null || mailList.Count == 0)
@@ -537,37 +530,20 @@ namespace ET
             return ErrorCode.ERR_Success;
         }
 
-        /// <summary>先删过期邮件。普通邮件只淘汰同页签最老的无奖励或已领取邮件。</summary>
-        public static void TrimForNewMail(List<MailInfo> mailList, MailInfo newMail, bool allowOverLimit = false)
+        /// <summary>投递前清理过期邮件并设置有效期；不限制同页或整箱数量，最长保留 30 天。</summary>
+        public static void PrepareNewMail(List<MailInfo> mailList, MailInfo newMail)
         {
-            if (mailList == null)
+            long now = TimeHelper.ServerNow();
+            RemoveExpiredMails(mailList, now);
+            if (newMail.SendTime <= 0)
             {
-                return;
+                newMail.SendTime = now;
             }
 
-            RemoveExpiredMails(mailList, TimeHelper.ServerNow());
-            if (allowOverLimit)
-            {
-                return;
-            }
-
-            int belongId = GetBelongId(newMail);
-            int count = CountTab(mailList, belongId);
-            int maxNum = LDGlobalValueCategory.Instance.MailMaxNum;
-            for (int i = 0; i < mailList.Count && count >= maxNum;)
-            {
-                MailInfo mail = mailList[i];
-                if (GetBelongId(mail) != belongId || HasUnclaimedReward(mail))
-                {
-                    i++;
-                    continue;
-                }
-
-                mailList.RemoveAt(i);
-                count--;
-            }
+            newMail.ValidTime = GetExpireTime(newMail);
         }
 
+        /// <summary>过期即不可读取或领取；显式有效期早于 30 天时使用较早时间。</summary>
         public static bool IsMailExpired(MailInfo mailInfo, long now)
         {
             if (mailInfo == null)
@@ -575,28 +551,23 @@ namespace ET
                 return true;
             }
 
-            long validTime = mailInfo.ValidTime;
-            if (validTime <= 0 || validTime < 1000000)
-            {
-                return false;
-            }
-
-            long expireTime = validTime > 1000000000000L ? validTime : validTime * 1000;
-            return now >= expireTime;
+            long expireTime = GetExpireTime(mailInfo);
+            return expireTime > 0 && now >= expireTime;
         }
 
-        private static int CountTab(List<MailInfo> mailList, int belongId)
+        private static long GetExpireTime(MailInfo mailInfo)
         {
-            int count = 0;
-            for (int i = 0; i < mailList.Count; i++)
+            long expireTime = mailInfo.SendTime > 0 ? mailInfo.SendTime + MailLifetime : 0;
+            if (mailInfo.ValidTime >= 1000000)
             {
-                if (GetBelongId(mailList[i]) == belongId)
+                long validTime = mailInfo.ValidTime > 1000000000000L ? mailInfo.ValidTime : mailInfo.ValidTime * 1000;
+                if (expireTime == 0 || validTime < expireTime)
                 {
-                    count++;
+                    expireTime = validTime;
                 }
             }
 
-            return count;
+            return expireTime;
         }
     }
 }
